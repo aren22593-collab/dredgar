@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+import { defaultServices } from "@/data/services";
+import { categoriesWithServices, filterServices } from "@/lib/services/serviceSearch";
+
+const ids = (list: Array<{ id: string }>) => list.map((item) => item.id);
+
+describe("procedure search in the doctor's booking form", () => {
+  it("returns everything without a query or category", () => {
+    expect(filterServices(defaultServices, "", "all")).toHaveLength(defaultServices.length);
+  });
+
+  it("finds a procedure in any language, also typed in another script", () => {
+    const botox = defaultServices.find((service) => service.category === "botox")!;
+    for (const query of [botox.name.hy.slice(0, 4), botox.name.ru.slice(0, 4), botox.name.en.toUpperCase()]) {
+      expect(ids(filterServices(defaultServices, query, "all"))).toContain(botox.id);
+    }
+    expect(ids(filterServices(defaultServices, "botulinoterapia", "all"))).toContain(botox.id);
+  });
+
+  it("filters by category and combines it with the query", () => {
+    const lips = filterServices(defaultServices, "", "lips");
+    expect(lips.length).toBeGreaterThan(0);
+    expect(lips.every((service) => service.category === "lips")).toBe(true);
+    expect(filterServices(defaultServices, "zzzz", "lips")).toEqual([]);
+    expect(categoriesWithServices(defaultServices, ["lips", "unknown", "botox"])).toEqual(["lips", "botox"]);
+  });
+});

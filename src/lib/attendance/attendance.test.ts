@@ -1,0 +1,282 @@
+import { createHmac } from "node:crypto";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterAll, beforeAll, describe, expect, it, vi, type MockInstance } from "vitest";
+import { createDefaultAppData } from "@/lib/data/defaultData";
+import { isValidSmsGateSignature } from "@/lib/sms/gatewaySignature";
+import { createDefaultSmsTemplates, renderMessage } from "@/lib/sms/templates";
+import { parseAttendanceCallback } from "@/lib/telegram/clientBot";
+import { isValidWhatsAppSignature, whatsappTemplateLanguage } from "@/lib/whatsapp/cloudApi";
+import type { AppData, Booking, Client } from "@/types/domain";
+import { parseReplyText } from "./attendance";
+
+describe("parseReplyText", () => {
+  it.each([
+    ["1", "yes"],
+    [" Да! ", "yes"],
+    ["այո", "yes"],
+    ["2", "no"],
+    ["Не приду.", "no"],
+    ["չեմ գա", "no"],
+    ["STOP", "stop"],
+    ["Стоп", "stop"],
+    ["заболела", null],
+    ["12", null]
+  ])("%j -> %s", (text, expected) => {
+    expect(parseReplyText(text)).toBe(expected);
+  });
+});
+
+describe("reminder text per channel", () => {
+  const templates = createDefaultSmsTemplates();
+  const variables = { clientName: "Анна", date: "20.10.2026", time: "11:00", doctorName: "Dr. Edgar" };
+
+  it("asks for 1 / 2 in SMS only", () => {
+    const sms = renderMessage(templates, {
+      type: "booking_reminder",
+      language: "ru",
+      variables,
+      channel: "sms",
+      interactive: "attendance"
+    });
+    expect(sms).toBe(
+      "Здравствуйте, Анна! Напоминаем: 20.10.2026 в 11:00 вы записаны к Dr. Edgar. Придёте? Ответьте 1 — приду, 2 — не приду."
+    );
+    const telegram = renderMessage(templates, {
+      type: "booking_reminder",
+      language: "ru",
+      variables,
+      channel: "telegram",
+      interactive: "attendance"
+    });
+    expect(telegram).not.toContain("Ответьте");
+  });
+
+  it("adds the hint even when an edited template lost {{replyHint}}", () => {
+    const edited = templates.map((template) =>
+      template.type === "booking_reminder" && template.language === "en"
+        ? { ...template, body: "See you {{date}}." }
+        : template
+    );
+    expect(
+      renderMessage(edited, {
+        type: "booking_reminder",
+        language: "en",
+        variables,
+        channel: "sms",
+        interactive: "attendance"
+      })
+    ).toBe("See you 20.10.2026. Reply 1 if you will come, 2 if you can't.");
+  });
+
+  it("falls back to Armenian when a language template is disabled", () => {
+    const disabled = templates.map((template) =>
+      template.language === "en" ? { ...template, enabled: false } : template
+    );
+    expect(
+      renderMessage(disabled, { type: "attendance_reason_thanks", language: "en", variables: {} })
+    ).toBe("Շնորհակալություն, փոխանցեցինք բժշկին։");
+  });
+});
+
+describe("webhook signatures and buttons", () => {
+  it("checks SMS gateway signatures with a fresh timestamp", () => {
+    const body = '{"event":"sms:received"}';
+    const timestamp = "1760000000";
+    const signature = createHmac("sha256", "key").update(body + timestamp).digest("hex");
+    expect(isValidSmsGateSignature(body, timestamp, signature, "key", 1760000010)).toBe(true);
+    expect(isValidSmsGateSignature(body, timestamp, signature, "other", 1760000010)).toBe(false);
+    expect(isValidSmsGateSignature(body, timestamp, signature, "key", 1760001000)).toBe(false);
+    expect(isValidSmsGateSignature(body, timestamp, signature, "", 1760000010)).toBe(false);
+  });
+
+  it("checks WhatsApp signatures", () => {
+    const body = '{"entry":[]}';
+    const header = `sha256=${createHmac("sha256", "secret").update(body).digest("hex")}`;
+    expect(isValidWhatsAppSignature(body, header, "secret")).toBe(true);
+    expect(isValidWhatsAppSignature(body, header, "wrong")).toBe(false);
+    expect(isValidWhatsAppSignature(body, null, "secret")).toBe(false);
+    expect(isValidWhatsAppSignature(body, header, "")).toBe(false);
+  });
+
+  it("reads button payloads and template languages", () => {
+    expect(parseAttendanceCallback("att:y:booking_1")).toEqual({ answer: "yes", bookingId: "booking_1" });
+    expect(parseAttendanceCallback("att:n:booking_1")).toEqual({ answer: "no", bookingId: "booking_1" });
+    expect(parseAttendanceCallback("booking_confirm:x")).toBeNull();
+    expect(whatsappTemplateLanguage("ru")).toBe("ru");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The whole flow on a throwaway data folder (never the project's storage/).
+// ---------------------------------------------------------------------------
+
+describe("reminder -> answer -> reason (data copy)", () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "edgar-attendance-"));
+  // Visit on 2026-10-20 11:00 clinic; reminder at 18:00 the day before (14:00Z).
+  const reminderTime = new Date("2026-10-19T14:05:00Z");
+
+  const client = (id: string, patch: Partial<Client>): Client => ({
+    id,
+    fullName: `Client ${id}`,
+    firstName: `Name${id}`,
+    phone: patch.normalizedPhone ?? "",
+    normalizedPhone: "",
+    status: "active",
+    isVip: false,
+    isBlacklisted: false,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+    ...patch
+  });
+
+  const booking = (id: string, c: Client, startTime: string): Booking => ({
+    id,
+    clientId: c.id,
+    firstName: c.firstName ?? "",
+    lastName: "",
+    phone: c.normalizedPhone,
+    selectedServiceIds: [],
+    servicesSnapshot: [],
+    totalDurationMinutes: 30,
+    totalPrice: 0,
+    date: "2026-10-20",
+    startTime,
+    endTime: startTime.replace(/:00$/, ":30"),
+    status: "confirmed",
+    createdAt: "2026-10-10T08:00:00.000Z",
+    updatedAt: "2026-10-10T08:00:00.000Z"
+  });
+
+  let info: MockInstance<typeof console.info>;
+  /** Texts that went to the doctor's bot (logged while no bot token is set). */
+  const doctorMessages = () =>
+    info.mock.calls
+      .filter((call) => call[0] === "[MockTelegram] doctor message")
+      .map((call) => String((call[1] as { text: string }).text));
+
+  const smsClient = client("c1", { normalizedPhone: "+37491000001", language: "ru", preferredChannel: "sms" });
+  const telegramClient = client("c2", {
+    normalizedPhone: "+37491000002",
+    language: "hy",
+    preferredChannel: "telegram"
+  });
+
+  beforeAll(() => {
+    const data: AppData = {
+      ...createDefaultAppData(),
+      clients: [smsClient, telegramClient],
+      bookings: [booking("b1", smsClient, "11:00"), booking("b2", telegramClient, "12:00")]
+    };
+    // Real sending switched on, so the Telegram bot (configured below, no
+    // network needed) fails for a client who never connected it.
+    data.settings = { ...data.settings, smsAutoSendEnabled: true };
+    writeFileSync(path.join(dir, "app-data.json"), JSON.stringify(data));
+    vi.stubEnv("STORAGE_DIR", dir);
+    vi.stubEnv("SMS_PROVIDER", "mock");
+    vi.stubEnv("TELEGRAM_CLIENT_BOT_TOKEN", "test-token");
+    vi.stubEnv("MESSAGES_AUTO_SEND_ENABLED", "true");
+    info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    // The wall clock is the reminder time (outside the quiet hours).
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(reminderTime);
+  });
+
+  afterAll(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("sends reminders at 18:00; Telegram without a connected chat falls back to SMS", async () => {
+    const { createDueReminders, dispatchDueMessages } = await import("@/lib/sms/smsService");
+    const { appRepository } = await import("@/lib/repositories/appRepository");
+
+    expect(await createDueReminders(reminderTime)).toBe(2);
+    await dispatchDueMessages(reminderTime);
+
+    const data = await appRepository.getData();
+    const reminders = data.smsQueue.filter((item) => item.type === "booking_reminder");
+    const toSms = reminders.find((item) => item.bookingId === "b1")!;
+    expect(toSms.status).toBe("sent");
+    expect(toSms.message).toContain("Ответьте 1 — приду, 2 — не приду.");
+
+    const toTelegram = reminders.find((item) => item.bookingId === "b2" && item.channel === "telegram")!;
+    expect(toTelegram.status).toBe("failed");
+    const fallback = reminders.find((item) => item.fallbackOf === toTelegram.id)!;
+    expect(fallback.channel).toBe("sms");
+    expect(fallback.status).toBe("sent");
+    expect(fallback.message).toContain("Պատասխանեք 1՝ կգամ, 2՝ չեմ գա։");
+
+    expect(data.bookings.find((item) => item.id === "b1")?.attendance?.status).toBe("awaiting");
+    // No second reminder for the same visit.
+    expect(await createDueReminders(new Date("2026-10-19T15:00:00Z"))).toBe(0);
+  });
+
+  it('"1" by SMS confirms the visit and thanks the client', async () => {
+    const { handleIncomingText } = await import("./attendance");
+    const { appRepository } = await import("@/lib/repositories/appRepository");
+
+    const result = await handleIncomingText({
+      channel: "sms",
+      phone: "091 000 001",
+      text: "1",
+      now: new Date("2026-10-19T15:00:00Z")
+    });
+    expect(result.handled).toBe("attendance");
+
+    const data = await appRepository.getData();
+    expect(data.bookings.find((item) => item.id === "b1")?.attendance?.status).toBe("confirmed");
+    expect(data.smsQueue.some((item) => item.type === "attendance_confirmed" && item.bookingId === "b1")).toBe(true);
+  });
+
+  it('"2" cancels the visit, frees the time and asks why; the next text is the reason', async () => {
+    const { handleIncomingText } = await import("./attendance");
+    const { appRepository } = await import("@/lib/repositories/appRepository");
+    const now = new Date("2026-10-19T16:00:00Z");
+
+    const declined = await handleIncomingText({ channel: "sms", phone: "+37491000002", text: "2", now });
+    expect(declined.handled).toBe("attendance");
+
+    let data = await appRepository.getData();
+    let b2 = data.bookings.find((item) => item.id === "b2")!;
+    expect(b2.status).toBe("cancelled");
+    expect(b2.cancelledBy).toBe("client");
+    expect(b2.attendance?.status).toBe("declined");
+    // The usual "booking cancelled" text is replaced by the question.
+    expect(data.smsQueue.some((item) => item.bookingId === "b2" && item.type === "booking_cancelled")).toBe(false);
+    expect(data.smsQueue.some((item) => item.bookingId === "b2" && item.type === "attendance_ask_reason")).toBe(true);
+
+    const reason = await handleIncomingText({ channel: "sms", phone: "+37491000002", text: "Заболела", now });
+    expect(reason.handled).toBe("reason");
+    data = await appRepository.getData();
+    b2 = data.bookings.find((item) => item.id === "b2")!;
+    expect(b2.cancellationReason).toBe("Заболела");
+    expect(b2.attendance?.reason).toBe("Заболела");
+
+    // The doctor heard about the cancellation at once, then got the reason.
+    expect(doctorMessages().some((text) => text.includes("Клиент отказался от визита"))).toBe(true);
+    expect(doctorMessages().some((text) => text.includes("«Заболела»"))).toBe(true);
+
+    // A later message is not a reason any more.
+    const other = await handleIncomingText({ channel: "sms", phone: "+37491000002", text: "Спасибо", now });
+    expect(other.handled).toBe("none");
+    // The webhook forwards such a message to the doctor.
+    const { handleUnknownClientMessage } = await import("@/lib/messaging/incoming");
+    await handleUnknownClientMessage({ channel: "sms", text: "Спасибо", client: telegramClient, sender: "+37491000002" });
+    expect(doctorMessages().at(-1)).toContain("«Спасибо»");
+  });
+
+  it("marks reminders without an answer on the morning of the visit", async () => {
+    const { markUnansweredReminders } = await import("./attendance");
+    const { appRepository } = await import("@/lib/repositories/appRepository");
+    await appRepository.updateBooking("b1", { attendance: { status: "awaiting", askedAt: "x" } });
+
+    expect(await markUnansweredReminders(new Date("2026-10-19T19:00:00Z"))).toBe(0); // still the day before
+    expect(await markUnansweredReminders(new Date("2026-10-20T05:00:00Z"))).toBe(1);
+    const data = await appRepository.getData();
+    expect(data.bookings.find((item) => item.id === "b1")?.attendance?.status).toBe("no_response");
+  });
+});

@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import { formatRescheduleOptions } from "@/lib/bookings/messages";
+import { isDispatchAllowed } from "@/lib/sms/smsService";
+import {
+  AVAILABLE_TEMPLATE_VARIABLES,
+  createDefaultSmsTemplates,
+  renderTemplateBody,
+  TEMPLATE_TYPES
+} from "@/lib/sms/templates";
+import { createDefaultAppData } from "@/lib/data/defaultData";
+
+describe("renderTemplateBody", () => {
+  it("fills variables, with or without spaces inside the braces", () => {
+    expect(renderTemplateBody("Բարև {{clientName}}, {{ date }} ժամը {{time}}", {
+      clientName: "Անի",
+      date: "2026-10-01",
+      time: "10:30"
+    })).toBe("Բարև Անի, 2026-10-01 ժամը 10:30");
+  });
+
+  it("drops missing and unknown variables without leaving double spaces", () => {
+    expect(renderTemplateBody("Զեղչ {{discount}} Ձեզ {{unknown}} համար", {})).toBe("Զեղչ Ձեզ համար");
+    expect(renderTemplateBody("  {{customMessage}}  \nՇնորհակալություն ", {})).toBe("\nՇնորհակալություն".trim());
+  });
+
+  it("every default template only uses known variables and renders fully", () => {
+    const known = new Set<string>(AVAILABLE_TEMPLATE_VARIABLES);
+    const templates = createDefaultSmsTemplates();
+    // Every message type has a text in Armenian, Russian and English.
+    expect(templates).toHaveLength(TEMPLATE_TYPES.length * 3);
+    for (const type of TEMPLATE_TYPES) {
+      expect(templates.filter((template) => template.type === type).map((template) => template.language).sort()).toEqual(
+        ["en", "hy", "ru"]
+      );
+    }
+    for (const template of templates) {
+      const used = [...template.body.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((match) => match[1]);
+      used.forEach((name) => expect(known.has(name)).toBe(true));
+      const rendered = renderTemplateBody(template.body, {
+        clientName: "Անի Սարգսյան",
+        date: "2026-10-01",
+        time: "10:30",
+        services: "Մեզոթերապիա",
+        doctorName: "Dr. Edgar",
+        clinicName: "Dr. Edgar",
+        discount: "10%",
+        customMessage: "Սպասում ենք Ձեզ։"
+      });
+      expect(rendered).not.toMatch(/\{\{|\}\}/);
+    }
+  });
+});
+
+describe("formatRescheduleOptions", () => {
+  it("lists the offered slots in order", () => {
+    const text = formatRescheduleOptions([
+      { date: "2026-10-01", startTime: "10:00", endTime: "11:00" },
+      { date: "2026-10-02", startTime: "15:30", endTime: "16:30" }
+    ]);
+    expect(text.split("\n")).toEqual(["1. 01.10.2026 10:00-11:00", "2. 02.10.2026 15:30-16:30"]);
+  });
+});
+
+describe("isDispatchAllowed (safety gate)", () => {
+  const settings = createDefaultAppData().settings;
+
+  it("log-only providers are always safe: mock SMS and demo WhatsApp/Telegram", () => {
+    for (const channel of ["sms", "whatsapp", "telegram"] as const) {
+      expect(isDispatchAllowed({ ...settings, smsAutoSendEnabled: false }, channel)).toBe(true);
+    }
+  });
+});
+
+describe("smsParts", () => {
+  it("counts Latin text by 160/153 and Armenian or Russian by 70/67", async () => {
+    const { smsParts } = await import("@/lib/sms/templates");
+    expect(smsParts("a".repeat(160))).toEqual({ characters: 160, parts: 1, unicode: false });
+    expect(smsParts("a".repeat(161)).parts).toBe(2);
+    expect(smsParts("я".repeat(70))).toEqual({ characters: 70, parts: 1, unicode: true });
+    expect(smsParts("Ա".repeat(71)).parts).toBe(2);
+    expect(smsParts("Ա".repeat(135)).parts).toBe(3);
+    expect(smsParts("").parts).toBe(0);
+  });
+});

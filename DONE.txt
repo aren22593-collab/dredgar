@@ -1,0 +1,16 @@
+oct26-updates — done 2026-10-27
+
+All 8 features from TASKS.md are implemented and verified, quality checks are done (3 review rounds:
+code, security, browser tests incl. phone width, Armenian texts), and the deploy docs are written.
+
+Final checks (commit 1af074d): lint 0 problems, typecheck ok, build ok, unit tests 220/220,
+browser tests 65/65.
+
+Read first:  OWNER-TODO.md  (Armenian: what the owner must buy / do)
+Then:        DEPLOY.md, SETUP-KEYS.md
+Decisions:   REPORT.md
+Log:         PROGRESS.md
+
+Nothing was pushed. Data backup from the start: storage/snapshots/oct26-start/.
+Not testable here without the owner's keys: real Google Calendar, SMS gateway, Telegram, WhatsApp
+(all verified with fakes / demo mode).
