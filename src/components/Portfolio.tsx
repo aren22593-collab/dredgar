@@ -18,7 +18,7 @@ export default function Portfolio({ language, items }: PortfolioProps) {
   const activeItem = activeIndex === null ? null : portfolioItems[activeIndex];
 
   return (
-    <section className="section-shell pt-0">
+    <section id="portfolio" className="section-shell scroll-mt-4 pt-0">
       <div className="mb-7 flex items-end justify-between gap-4">
         <div>
           <p className="text-sm font-semibold text-sage">{t.subtitle}</p>

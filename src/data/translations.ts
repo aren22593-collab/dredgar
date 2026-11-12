@@ -27,6 +27,9 @@ export const translations = {
   hy: {
     common: {
       book: "Գրանցվել",
+      aboutMe: "Իմ մասին",
+      works: "Աշխատանքներ",
+      contact: "Կապ",
       instagram: "Instagram",
       call: "Զանգահարել",
       select: "Ընտրել",
@@ -144,6 +147,9 @@ export const translations = {
   ru: {
     common: {
       book: "Записаться",
+      aboutMe: "Обо мне",
+      works: "Работы",
+      contact: "Связь",
       instagram: "Instagram",
       call: "Позвонить",
       select: "Выбрать",
@@ -257,6 +263,9 @@ export const translations = {
   en: {
     common: {
       book: "Book now",
+      aboutMe: "About me",
+      works: "My work",
+      contact: "Contact",
       instagram: "Instagram",
       call: "Call",
       select: "Select",

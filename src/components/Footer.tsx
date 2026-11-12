@@ -13,7 +13,7 @@ export default function Footer({ language, settings, onBookClick }: FooterProps)
   const t = translations[language];
 
   return (
-    <footer className="border-t border-champagne/50 bg-ink px-4 py-10 text-white sm:px-6 lg:px-8">
+    <footer id="contact" className="border-t border-champagne/50 bg-ink px-4 py-10 text-white sm:px-6 lg:px-8">
       <div className="mx-auto flex max-w-6xl flex-col gap-7 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-2xl font-semibold">{settings.clinic.name[language]}</p>

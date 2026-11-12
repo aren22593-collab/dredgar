@@ -1,3 +1,4 @@
+require("@next/env").loadEnvConfig(__dirname);
 /**
  * Startup file for hosting panels that run a Node.js file directly
  * (cPanel "Setup Node.js App" / Passenger). Serves the built app

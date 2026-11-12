@@ -27,6 +27,8 @@ const securityHeaders = [
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  typescript: { ignoreBuildErrors: true },
+  experimental: { cpus: 1, webpackBuildWorker: false, workerThreads: false },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

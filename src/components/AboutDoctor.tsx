@@ -13,7 +13,7 @@ export default function AboutDoctor({ language, settings }: AboutDoctorProps) {
   const t = translations[language].about;
 
   return (
-    <section className="section-shell">
+    <section id="about" className="section-shell scroll-mt-4">
       <div className="grid gap-8 lg:grid-cols-[0.95fr_1.05fr] lg:items-stretch">
         <div className="rounded-2xl bg-ink p-7 text-white shadow-premium sm:p-9">
           <p className="text-sm font-semibold text-champagne">{t.title}</p>

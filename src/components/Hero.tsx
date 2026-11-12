@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarCheck2, Facebook, Instagram, Phone } from "lucide-react";
+import { CalendarCheck2, Facebook, Images, Instagram, Phone, UserRound } from "lucide-react";
 import Image from "next/image";
 import { type Language, translations } from "@/data/translations";
 import { instagramHandleFromUrl } from "@/lib/settings/clinicHandle";
@@ -13,6 +13,13 @@ type HeroProps = {
   settings: PublicSettings;
   onBookClick: () => void;
   onLanguageChange: (language: Language) => void;
+};
+
+const menuButtonClass =
+  "inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-white/26 bg-white/12 px-4 py-3 text-sm font-semibold text-white shadow-soft backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-white/18";
+
+const scrollToSection = (id: string) => {
+  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 };
 
 export default function Hero({
@@ -73,44 +80,63 @@ export default function Hero({
               {t.hero.bio}
             </p>
 
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-8 flex max-w-xl flex-col gap-3">
               <button
                 type="button"
                 onClick={onBookClick}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white px-6 py-4 text-sm font-semibold text-ink shadow-premium transition hover:-translate-y-0.5 hover:bg-porcelain"
+                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white px-6 py-4 text-base font-semibold text-ink shadow-premium transition hover:-translate-y-0.5 hover:bg-porcelain"
               >
                 <CalendarCheck2 className="h-5 w-5" aria-hidden="true" />
                 {t.common.book}
               </button>
-              {settings.instagramUrl ? (
-                <a
-                  href={settings.instagramUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/26 bg-white/12 px-6 py-4 text-sm font-semibold text-white shadow-soft backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-white/18"
+              <div className="grid grid-cols-2 gap-3" data-testid="hero-menu">
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("about")}
+                  className={menuButtonClass}
                 >
-                  <Instagram className="h-5 w-5" aria-hidden="true" />
-                  {t.common.instagram}
-                </a>
-              ) : null}
-              {settings.clinic.facebookUrl ? (
-                <a
-                  href={settings.clinic.facebookUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/26 bg-white/12 px-6 py-4 text-sm font-semibold text-white shadow-soft backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-white/18"
+                  <UserRound className="h-5 w-5" aria-hidden="true" />
+                  {t.common.aboutMe}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("portfolio")}
+                  className={menuButtonClass}
                 >
-                  <Facebook className="h-5 w-5" aria-hidden="true" />
-                  Facebook
-                </a>
-              ) : null}
-              <a
-                href={`tel:${settings.phone}`}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/26 bg-white/12 px-6 py-4 text-sm font-semibold text-white shadow-soft backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-white/18"
-              >
-                <Phone className="h-5 w-5" aria-hidden="true" />
-                {t.common.call}
-              </a>
+                  <Images className="h-5 w-5" aria-hidden="true" />
+                  {t.common.works}
+                </button>
+                {settings.instagramUrl ? (
+                  <a
+                    href={settings.instagramUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={menuButtonClass}
+                  >
+                    <Instagram className="h-5 w-5" aria-hidden="true" />
+                    {t.common.instagram}
+                  </a>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("contact")}
+                  className={menuButtonClass}
+                >
+                  <Phone className="h-5 w-5" aria-hidden="true" />
+                  {t.common.contact}
+                </button>
+                {settings.clinic.facebookUrl ? (
+                  <a
+                    href={settings.clinic.facebookUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={menuButtonClass}
+                  >
+                    <Facebook className="h-5 w-5" aria-hidden="true" />
+                    Facebook
+                  </a>
+                ) : null}
+              </div>
             </div>
           </div>
         </div>
