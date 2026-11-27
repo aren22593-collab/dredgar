@@ -1,9 +1,9 @@
 "use client";
 
-import { CalendarCheck2, Facebook, Images, Instagram, Phone, UserRound } from "lucide-react";
+import { CalendarCheck2, Images, Instagram, Newspaper, Phone, UserRound } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { type Language, translations } from "@/data/translations";
-import { instagramHandleFromUrl } from "@/lib/settings/clinicHandle";
 import type { PublicSettings } from "@/types/domain";
 import LanguageSwitcher from "./LanguageSwitcher";
 import ClinicAddressLink from "./ClinicAddressLink";
@@ -15,12 +15,12 @@ type HeroProps = {
   onLanguageChange: (language: Language) => void;
 };
 
+// Small square buttons in one row: on a phone the doctor's face stays visible above them.
 const menuButtonClass =
-  "inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-white/26 bg-white/12 px-4 py-3 text-sm font-semibold text-white shadow-soft backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-white/18";
-
-const scrollToSection = (id: string) => {
-  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-};
+  "flex min-h-[3.75rem] flex-auto flex-col items-center justify-center gap-1 rounded-2xl border border-white/24 bg-white/12 px-2 py-2 text-white shadow-soft backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-white/20 sm:min-h-16 sm:gap-1.5";
+const menuIconClass = "h-5 w-5 shrink-0";
+const menuLabelClass =
+  "whitespace-nowrap text-center text-[10.5px] font-semibold leading-tight sm:text-xs";
 
 export default function Hero({
   language,
@@ -33,8 +33,7 @@ export default function Hero({
     name: settings.clinic.name[language],
     doctorName: settings.clinic.doctorName[language],
     specialization: settings.clinic.specialization[language],
-    address: settings.clinic.address[language],
-    handle: instagramHandleFromUrl(settings.instagramUrl)
+    address: settings.clinic.address[language]
   };
 
   return (
@@ -60,83 +59,69 @@ export default function Hero({
       </div>
 
       <div className="relative z-10 flex min-h-[94svh] items-end">
-        <div className="mx-auto w-full max-w-6xl px-4 pb-14 pt-28 sm:px-6 lg:px-8 lg:pb-20">
+        <div className="mx-auto w-full max-w-6xl px-4 pb-6 pt-28 sm:px-6 sm:pb-14 lg:px-8 lg:pb-20">
           <div className="max-w-3xl animate-fade-up">
+            {/* On a phone the address stays in the footer, so the doctor's face is not covered. */}
             <ClinicAddressLink
               address={clinic.address}
               title={t.footer.openMap}
-              className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-full border border-white/22 bg-white/12 px-4 py-2 text-sm font-medium text-white/90 backdrop-blur-xl transition hover:bg-white/20"
+              className="mb-4 hidden min-h-11 items-center gap-2 rounded-full border border-white/22 bg-white/12 px-4 py-2 text-sm font-medium text-white/90 backdrop-blur-xl transition hover:bg-white/20 sm:inline-flex"
             />
-            <h1 className="text-5xl font-semibold leading-[0.98] text-white sm:text-6xl lg:text-7xl">
+            <h1 className="text-4xl font-semibold leading-[0.98] text-white sm:text-6xl lg:text-7xl">
               {clinic.doctorName}
             </h1>
-            {clinic.handle ? (
-              <p className="mt-3 text-lg font-semibold text-white/86">{clinic.handle}</p>
-            ) : null}
-            <p className="mt-4 text-xl font-medium text-champagne sm:text-2xl">
+            <p className="mt-2 text-lg font-medium text-champagne sm:mt-4 sm:text-2xl">
               {clinic.specialization}
             </p>
-            <p className="mt-5 max-w-2xl text-base leading-7 text-white/84 sm:text-lg">
+            <p className="mt-5 hidden max-w-2xl text-base leading-7 text-white/84 sm:block sm:text-lg">
               {t.hero.bio}
             </p>
 
-            <div className="mt-8 flex max-w-xl flex-col gap-3">
+            <div className="mt-5 flex max-w-xl flex-col gap-3 sm:mt-8">
               <button
                 type="button"
                 onClick={onBookClick}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white px-6 py-4 text-base font-semibold text-ink shadow-premium transition hover:-translate-y-0.5 hover:bg-porcelain"
+                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white px-6 py-3.5 text-base font-semibold text-ink shadow-premium transition hover:-translate-y-0.5 hover:bg-porcelain sm:py-4"
+                data-testid="hero-book"
               >
                 <CalendarCheck2 className="h-5 w-5" aria-hidden="true" />
                 {t.common.book}
               </button>
-              <div className="grid grid-cols-2 gap-3" data-testid="hero-menu">
-                <button
-                  type="button"
-                  onClick={() => scrollToSection("about")}
-                  className={menuButtonClass}
-                >
-                  <UserRound className="h-5 w-5" aria-hidden="true" />
-                  {t.common.aboutMe}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollToSection("portfolio")}
-                  className={menuButtonClass}
-                >
-                  <Images className="h-5 w-5" aria-hidden="true" />
-                  {t.common.works}
-                </button>
+              {/* Each button opens its own page (or Instagram / a call), not a part of this page. */}
+              <nav className="flex gap-1.5 sm:gap-2" data-testid="hero-menu" aria-label={clinic.name}>
+                <Link href="/about" className={menuButtonClass} data-testid="hero-about">
+                  <UserRound className={menuIconClass} aria-hidden="true" />
+                  <span className={menuLabelClass}>{t.common.aboutMe}</span>
+                </Link>
+                <Link href="/works" className={menuButtonClass} data-testid="hero-works">
+                  <Images className={menuIconClass} aria-hidden="true" />
+                  <span className={menuLabelClass}>{t.common.works}</span>
+                </Link>
+                <Link href="/blog" className={menuButtonClass} data-testid="hero-blog">
+                  <Newspaper className={menuIconClass} aria-hidden="true" />
+                  <span className={menuLabelClass}>{t.common.blog}</span>
+                </Link>
                 {settings.instagramUrl ? (
                   <a
                     href={settings.instagramUrl}
                     target="_blank"
                     rel="noreferrer"
                     className={menuButtonClass}
+                    data-testid="hero-instagram"
                   >
-                    <Instagram className="h-5 w-5" aria-hidden="true" />
-                    {t.common.instagram}
+                    <Instagram className={menuIconClass} aria-hidden="true" />
+                    <span className={menuLabelClass}>{t.common.instagram}</span>
                   </a>
                 ) : null}
-                <button
-                  type="button"
-                  onClick={() => scrollToSection("contact")}
+                <a
+                  href={settings.phone ? `tel:${settings.phone}` : "#contact"}
                   className={menuButtonClass}
+                  data-testid="hero-contact"
                 >
-                  <Phone className="h-5 w-5" aria-hidden="true" />
-                  {t.common.contact}
-                </button>
-                {settings.clinic.facebookUrl ? (
-                  <a
-                    href={settings.clinic.facebookUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={menuButtonClass}
-                  >
-                    <Facebook className="h-5 w-5" aria-hidden="true" />
-                    Facebook
-                  </a>
-                ) : null}
-              </div>
+                  <Phone className={menuIconClass} aria-hidden="true" />
+                  <span className={menuLabelClass}>{t.common.contact}</span>
+                </a>
+              </nav>
             </div>
           </div>
         </div>

@@ -2,15 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarCheck2 } from "lucide-react";
-import AboutDoctor from "@/components/AboutDoctor";
 import BookingForm from "@/components/BookingForm";
 import Footer from "@/components/Footer";
 import Hero from "@/components/Hero";
-import Portfolio from "@/components/Portfolio";
 import Services from "@/components/Services";
 import { defaultServices } from "@/data/services";
 import { translations } from "@/data/translations";
 import { useStoredLanguage } from "@/lib/i18n/languageStore";
+import { useDocumentTitle } from "@/lib/site/useDocumentTitle";
 import { defaultClinicProfile, defaultPortfolio, defaultSettings } from "@/lib/data/defaultData";
 import type { AvailabilityResponse } from "@/types/booking";
 import type { PublicSiteData, TimeSlot } from "@/types/domain";
@@ -44,6 +43,8 @@ export default function HomePage() {
   const [selectedSlot, setSelectedSlot] = useState<TimeSlot | null>(null);
   const [isFindingSlots, setIsFindingSlots] = useState(false);
   const bookingRef = useRef<HTMLDivElement>(null);
+  // The phone's bottom "Book" bar appears once the big "Book" button of the first screen is scrolled away.
+  const [showStickyBook, setShowStickyBook] = useState(false);
   const availabilityRequestIdRef = useRef(0);
 
   const t = translations[language];
@@ -79,12 +80,28 @@ export default function HomePage() {
   }, []);
 
   // The tab title is the clinic's name from Settings (the page is rendered in the browser).
+  const clinicProfile = siteData.settings.clinic;
+  useDocumentTitle(clinicProfile ? `${clinicProfile.name[language]} — ${clinicProfile.specialization[language]}` : "");
+
+  // "Book" on the separate pages links to /#services: scroll there once the page is drawn.
   useEffect(() => {
-    const clinic = siteData.settings.clinic;
-    if (clinic) {
-      document.title = `${clinic.name[language]} — ${clinic.specialization[language]}`;
+    if (window.location.hash === "#services") {
+      const timer = window.setTimeout(() => {
+        document.getElementById("services")?.scrollIntoView({ block: "start" });
+      }, 120);
+      return () => window.clearTimeout(timer);
     }
-  }, [siteData.settings.clinic, language]);
+  }, []);
+
+  useEffect(() => {
+    const target = document.querySelector('[data-testid="hero-book"]');
+    if (!target || typeof IntersectionObserver === "undefined") {
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => setShowStickyBook(!entry.isIntersecting));
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, []);
 
   const scrollToBooking = () => {
     bookingRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -186,8 +203,6 @@ export default function HomePage() {
         }}
         onLanguageChange={setLanguage}
       />
-      <AboutDoctor language={language} settings={siteData.settings} />
-      <Portfolio language={language} items={siteData.portfolio} />
       <Services
         language={language}
         services={siteData.services}
@@ -226,7 +241,8 @@ export default function HomePage() {
         onBookClick={scrollToBooking}
       />
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-champagne/60 bg-porcelain/94 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-16px_36px_rgba(32,28,26,0.12)] backdrop-blur-xl md:hidden">
+      <div className={`fixed inset-x-0 bottom-0 z-40 transition-transform duration-300 ${showStickyBook ? "translate-y-0" : "pointer-events-none translate-y-full"}`} inert={!showStickyBook}>
+      <div className="border-t border-champagne/60 bg-porcelain/94 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-16px_36px_rgba(32,28,26,0.12)] backdrop-blur-xl md:hidden">
         <button
           type="button"
           onClick={scrollToBooking}
@@ -239,6 +255,7 @@ export default function HomePage() {
               : t.common.book}
           </span>
         </button>
+      </div>
       </div>
     </main>
   );

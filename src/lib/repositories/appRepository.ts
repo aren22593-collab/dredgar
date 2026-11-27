@@ -125,6 +125,8 @@ const mergeWithDefaults = (data: Partial<AppData>): AppData => {
     calendarNotes: data.calendarNotes ?? defaults.calendarNotes,
     googleEvents: data.googleEvents ?? defaults.googleEvents,
     portfolio: useDefaultPortfolio ? defaults.portfolio : data.portfolio!,
+    // The doctor's blog (listed here, otherwise it would be dropped on every write).
+    blogPosts: data.blogPosts ?? [],
     settings,
     // SMS collections must be listed explicitly here, otherwise they would be
     // dropped on every write. Default templates are added for every message

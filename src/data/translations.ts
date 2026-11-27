@@ -29,6 +29,8 @@ export const translations = {
       book: "Գրանցվել",
       aboutMe: "Իմ մասին",
       works: "Աշխատանքներ",
+      blog: "Բլոգ",
+      home: "Գլխավոր էջ",
       contact: "Կապ",
       instagram: "Instagram",
       call: "Զանգահարել",
@@ -61,9 +63,17 @@ export const translations = {
         "Պրեմիում դասի խնամք"
       ]
     },
+    blog: {
+      title: "Բլոգ",
+      subtitle: "Բժշկի գրառումները՝ խնամքի, պրոցեդուրաների և գեղեցկության մասին",
+      empty: "Գրառումներ դեռ չկան։",
+      readMore: "Կարդալ",
+      backToBlog: "Բոլոր գրառումները",
+      notFound: "Գրառումը չի գտնվել։"
+    },
     portfolio: {
       title: "Աշխատանքներ",
-      subtitle: "Նախադիտում Instagram-ի ոճով",
+      subtitle: "Բժշկի կատարած աշխատանքները",
       close: "Փակել"
     },
     services: {
@@ -149,6 +159,8 @@ export const translations = {
       book: "Записаться",
       aboutMe: "Обо мне",
       works: "Работы",
+      blog: "Блог",
+      home: "Главная",
       contact: "Связь",
       instagram: "Instagram",
       call: "Позвонить",
@@ -180,9 +192,17 @@ export const translations = {
         "Уход премиум-класса"
       ]
     },
+    blog: {
+      title: "Блог",
+      subtitle: "Заметки врача об уходе, процедурах и красоте",
+      empty: "Записей пока нет.",
+      readMore: "Читать",
+      backToBlog: "Все записи",
+      notFound: "Запись не найдена."
+    },
     portfolio: {
       title: "Работы",
-      subtitle: "Превью в стиле Instagram",
+      subtitle: "Работы врача",
       close: "Закрыть"
     },
     services: {
@@ -265,6 +285,8 @@ export const translations = {
       book: "Book now",
       aboutMe: "About me",
       works: "My work",
+      blog: "Blog",
+      home: "Home",
       contact: "Contact",
       instagram: "Instagram",
       call: "Call",
@@ -296,9 +318,17 @@ export const translations = {
         "Premium class care"
       ]
     },
+    blog: {
+      title: "Blog",
+      subtitle: "The doctor's notes on care, treatments and beauty",
+      empty: "No posts yet.",
+      readMore: "Read",
+      backToBlog: "All posts",
+      notFound: "Post not found."
+    },
     portfolio: {
       title: "Works",
-      subtitle: "Instagram-style preview",
+      subtitle: "The doctor's work",
       close: "Close"
     },
     services: {

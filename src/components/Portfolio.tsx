@@ -9,16 +9,19 @@ import type { PortfolioItem } from "@/types/domain";
 type PortfolioProps = {
   language: Language;
   items: PortfolioItem[];
+  /** The page header already shows the title (the separate Works page). */
+  showHeading?: boolean;
 };
 
-export default function Portfolio({ language, items }: PortfolioProps) {
+export default function Portfolio({ language, items, showHeading = true }: PortfolioProps) {
   const t = translations[language].portfolio;
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const portfolioItems = items.filter((item) => item.active).sort((a, b) => a.order - b.order);
   const activeItem = activeIndex === null ? null : portfolioItems[activeIndex];
 
   return (
-    <section id="portfolio" className="section-shell scroll-mt-4 pt-0">
+    <section id="portfolio" className={`section-shell scroll-mt-4 ${showHeading ? "pt-0" : "pt-8 lg:pt-12"}`}>
+      {showHeading ? (
       <div className="mb-7 flex items-end justify-between gap-4">
         <div>
           <p className="text-sm font-semibold text-sage">{t.subtitle}</p>
@@ -27,6 +30,7 @@ export default function Portfolio({ language, items }: PortfolioProps) {
           </h2>
         </div>
       </div>
+      ) : null}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         {portfolioItems.map((item, index) => (

@@ -474,10 +474,27 @@ export type PublicSettings = Pick<
   retentionYears: number;
 };
 
+/** A blog post the doctor writes in the admin (/admin/blog), shown on /blog. */
+export type BlogPost = {
+  id: string;
+  /** Any language may be empty: the site shows the visitor's language, else another one. */
+  title: LocalizedText;
+  body: LocalizedText;
+  /** Optional photo (uploaded like portfolio photos, served from /media/portfolio/). */
+  imageUrl?: string;
+  published: boolean;
+  /** The date shown on the post (YYYY-MM-DD). */
+  date: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type AppData = {
   services: Service[];
   bookings: Booking[];
   clients: Client[];
+  /** Missing in data files from before the blog. */
+  blogPosts?: BlogPost[];
   clientProcedureRecords: ClientProcedureRecord[];
   clientNotes: ClientNote[];
   clientPhotos: ClientPhoto[];

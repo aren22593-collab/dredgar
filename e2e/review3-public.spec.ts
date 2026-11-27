@@ -55,7 +55,9 @@ test.describe("review3: address links everywhere (390 px, hy default)", () => {
       await expect(link).toHaveAttribute("href", href("hy"));
       await expect(link).toHaveAttribute("target", "_blank");
     }
-    await expect(links.first()).toBeVisible();
+    // On a phone the hero shows no address (the doctor's face stays visible): the footer has it.
+    await expect(links.first()).toBeHidden();
+    await expect(links.last()).toBeVisible();
     await noOverflow(page, "landing hy 390");
     await page.goto("/privacy");
     await expect(page.getByTestId("privacy-policy").getByTestId("clinic-address-link").first()).toHaveAttribute("href", href("hy"));

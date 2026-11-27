@@ -6,11 +6,13 @@ import { aboutStatsFor, resolveAboutSection } from "@/lib/settings/aboutSection"
 type AboutDoctorProps = {
   language: Language;
   settings: PublicSettings;
+  /** The page header already shows the title (the separate About me page). */
+  showTitle?: boolean;
 };
 
 const statIcons = [Award, HeartPulse, ShieldCheck, Sparkles];
 
-export default function AboutDoctor({ language, settings }: AboutDoctorProps) {
+export default function AboutDoctor({ language, settings, showTitle = true }: AboutDoctorProps) {
   const t = translations[language].about;
   // Everything here is edited by the doctor in Settings -> "About me".
   const section = resolveAboutSection(settings);
@@ -23,8 +25,8 @@ export default function AboutDoctor({ language, settings }: AboutDoctorProps) {
     <section id="about" className="section-shell scroll-mt-4">
       <div className="grid gap-8 lg:grid-cols-[0.95fr_1.05fr] lg:items-stretch">
         <div className="rounded-2xl bg-ink p-7 text-white shadow-premium sm:p-9">
-          {title ? <p className="text-sm font-semibold text-champagne">{title}</p> : null}
-          <h2 className="mt-5 text-3xl font-semibold leading-tight sm:text-4xl">
+          {title && showTitle ? <p className="mb-5 text-sm font-semibold text-champagne">{title}</p> : null}
+          <h2 className=" text-3xl font-semibold leading-tight sm:text-4xl">
             {settings.aboutDoctor?.[language] || t.lead}
           </h2>
           <div className="mt-8 h-px bg-white/16" />

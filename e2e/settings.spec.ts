@@ -80,9 +80,13 @@ test.describe("clinic settings", () => {
     await page.getByRole("button", { name: "Сохранить настройки" }).click();
     await expect(page.getByText("Сохранено")).toBeVisible();
 
+    // The home page has no About section any more: the button opens its own page.
     await page.goto("/");
+    await expect(page.locator("#about")).toHaveCount(0);
+    await page.getByTestId("hero-about").click();
+    await expect(page).toHaveURL(/\/about$/);
+    await expect(page.locator("h1")).toHaveText("Обо мне");
     const section = page.locator("#about");
-    await expect(section).toContainText("Обо мне");
     await expect(section).toContainText("Доктор Эдгар, косметолог.");
     await expect(section).toContainText("Принимаю по записи.");
     await expect(section).toContainText("Сертифицированные препараты");

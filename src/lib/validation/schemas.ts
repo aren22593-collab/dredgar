@@ -319,6 +319,25 @@ export const aboutSectionSchema = z.object({
   stats: z.array(optionalLocalizedTextSchema(120)).max(12)
 });
 
+/** A blog post from the admin. At least one language must have a title. */
+export const blogPostInputSchema = z
+  .object({
+    title: optionalLocalizedTextSchema(200),
+    body: optionalLocalizedTextSchema(20000),
+    imageUrl: z
+      .string()
+      .trim()
+      .regex(/^\/(media|uploads)\/portfolio\/[A-Za-z0-9][A-Za-z0-9_-]*\.(jpe?g|png|webp)$/i)
+      .optional()
+      .or(z.literal("")),
+    published: z.boolean(),
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+  })
+  .refine((post) => Boolean(post.title.hy || post.title.ru || post.title.en), {
+    message: "title_required",
+    path: ["title"]
+  });
+
 export const settingsSchema = z.object({
   address: z.string().optional(),
   clinic: clinicProfileSchema.optional(),

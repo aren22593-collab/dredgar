@@ -59,6 +59,7 @@ export type AdminTranslation = {
     | "services"
     | "schedule"
     | "portfolio"
+    | "blog"
     | "sms"
     | "settings"
     | "logout"
@@ -883,6 +884,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       services: "Ծառայություններ",
       schedule: "Գրաֆիկ",
       portfolio: "Պորտֆոլիո",
+      blog: "Բլոգ",
       sms: "SMS",
       settings: "Կարգավորումներ",
       logout: "Դուրս գալ",
@@ -1764,6 +1766,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       services: "Услуги",
       schedule: "График",
       portfolio: "Портфолио",
+      blog: "Блог",
       sms: "SMS",
       settings: "Настройки",
       logout: "Выйти",
@@ -2645,6 +2648,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       services: "Services",
       schedule: "Schedule",
       portfolio: "Portfolio",
+      blog: "Blog",
       sms: "SMS",
       settings: "Settings",
       logout: "Logout",
