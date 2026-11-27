@@ -89,6 +89,35 @@ test.describe("clients: rules, VIP and discounts", () => {
     expect(errors).toEqual([]);
   });
 
+  test("group message manually in WhatsApp: a ready link per client, nothing is queued", async ({ page }) => {
+    const errors = trackPageErrors(page);
+    await loginAsAdmin(page);
+    await page.goto("/admin/clients");
+    const maria = SEED.clients.maria;
+    const before = ((await (await page.request.get("/api/admin/sms")).json()).queue as unknown[]).length;
+
+    await page.getByTestId("clients-select-filtered").click();
+    await page.getByTestId("clients-send-message").click();
+    const modal = page.getByTestId("group-message-modal");
+    await modal.getByTestId("group-message-mode-whatsapp").click();
+    await expect(modal).toContainText("Ничего не отправляется автоматически");
+    await modal.getByLabel(/Важная информация/).check();
+    await modal.getByTestId("group-message-text").fill("{{clientName}}, в субботу клиника закрыта.");
+    const link = modal.getByTestId(`group-whatsapp-open-${maria.id}`);
+    const digits = maria.phone.replace(/\D/g, "");
+    await expect(link).toHaveAttribute(
+      "href",
+      `https://wa.me/${digits}?text=${encodeURIComponent("Мария, в субботу клиника закрыта.")}`
+    );
+    // No send button: the doctor opens WhatsApp for each client himself.
+    await expect(modal.getByRole("button", { name: "Отправить", exact: true })).toHaveCount(0);
+    await snap(page, "admin-group-message-whatsapp-ru");
+
+    const after = ((await (await page.request.get("/api/admin/sms")).json()).queue as unknown[]).length;
+    expect(after).toBe(before);
+    expect(errors).toEqual([]);
+  });
+
   test("clients: online vs doctor-added tabs, archive and restore, blacklist, remove all inactive", async ({ page }) => {
     const errors = trackPageErrors(page);
     await loginAsAdmin(page);

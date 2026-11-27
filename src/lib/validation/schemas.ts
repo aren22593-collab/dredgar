@@ -304,6 +304,21 @@ export const clinicProfileSchema = z.object({
   facebookUrl: optionalUrlSchema.default("")
 });
 
+/** Texts the doctor may leave empty in a language (that part is then hidden). */
+const optionalLocalizedTextSchema = (max: number) =>
+  z.object({
+    hy: z.string().trim().max(max),
+    ru: z.string().trim().max(max),
+    en: z.string().trim().max(max)
+  });
+
+export const aboutSectionSchema = z.object({
+  title: optionalLocalizedTextSchema(120),
+  body: optionalLocalizedTextSchema(2000),
+  note: optionalLocalizedTextSchema(1000),
+  stats: z.array(optionalLocalizedTextSchema(120)).max(12)
+});
+
 export const settingsSchema = z.object({
   address: z.string().optional(),
   clinic: clinicProfileSchema.optional(),
@@ -315,5 +330,6 @@ export const settingsSchema = z.object({
   bookingHorizonDays: z.number().int().min(7).max(60).default(7),
   minBookingLeadMinutes: z.number().int().min(0).max(1440).default(60),
   aboutDoctor: localizedTextSchema,
+  aboutSection: aboutSectionSchema.optional(),
   clientRules: clientRulesSchema.optional()
 });

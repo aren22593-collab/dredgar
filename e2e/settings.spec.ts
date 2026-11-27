@@ -56,4 +56,48 @@ test.describe("clinic settings", () => {
     await expect(page.getByText("Сохранено")).toBeVisible();
     expect(errors).toEqual([]);
   });
+
+  test("the doctor edits the whole About me section in every language; the site shows it", async ({ page, context }) => {
+    await presetLanguage(context, "ru");
+    const errors = trackPageErrors(page);
+    await loginAsAdmin(page);
+    await page.goto("/admin/settings");
+
+    const about = page.getByTestId("settings-about");
+    await expect(about).toContainText("Раздел «Обо мне» на сайте");
+    await about.getByTestId("settings-about-lang-ru").click();
+    await about.getByTestId("settings-about-title").fill("Обо мне");
+    await about.getByTestId("settings-about-lead").fill("Доктор Эдгар, косметолог.");
+    await about.getByTestId("settings-about-body").fill("");
+    await about.getByTestId("settings-about-note").fill("Принимаю по записи.");
+    // Remove the first highlight, add a new one.
+    await about.getByTestId("settings-about-stat-remove-0").click();
+    await about.getByTestId("settings-about-stat-add").click();
+    await about.getByTestId("settings-about-stat-input-3").fill("Сертифицированные препараты");
+    // Armenian is edited separately.
+    await about.getByTestId("settings-about-lang-hy").click();
+    await about.getByTestId("settings-about-title").fill("Իմ մասին");
+    await page.getByRole("button", { name: "Сохранить настройки" }).click();
+    await expect(page.getByText("Сохранено")).toBeVisible();
+
+    await page.goto("/");
+    const section = page.locator("#about");
+    await expect(section).toContainText("Обо мне");
+    await expect(section).toContainText("Доктор Эдгар, косметолог.");
+    await expect(section).toContainText("Принимаю по записи.");
+    await expect(section).toContainText("Сертифицированные препараты");
+    await expect(section).not.toContainText("15+ лет опыта");
+
+    // Back to the original texts (other tests see the default page).
+    await page.goto("/admin/settings");
+    page.once("dialog", (dialog) => void dialog.accept());
+    await page.getByTestId("settings-about-reset").click();
+    await page.getByTestId("settings-about-lang-ru").click();
+    await page.getByTestId("settings-about-lead").fill(
+      "Врач сочетает медицинский опыт, современные косметологические технологии и персональную консультацию, чтобы каждый визит был спокойным, доверительным и премиальным."
+    );
+    await page.getByRole("button", { name: "Сохранить настройки" }).click();
+    await expect(page.getByText("Сохранено")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
 });

@@ -9,6 +9,8 @@ import { useLanguage } from "@/lib/i18n/useLanguage";
 import { defaultSettings } from "@/lib/data/defaultData";
 import type { Settings } from "@/types/domain";
 import ClientRulesSettings from "@/components/admin/ClientRulesSettings";
+import AboutSectionSettings from "@/components/admin/AboutSectionSettings";
+import { resolveAboutSection } from "@/lib/settings/aboutSection";
 import ClinicAddressLink from "@/components/ClinicAddressLink";
 import { resolveClientRules } from "@/lib/clients/clientSegments";
 import { resolveClinicProfile } from "@/lib/settings/clinicProfile";
@@ -59,7 +61,8 @@ export default function AdminSettingsPage() {
           clinic,
           // The old one-language field follows the Armenian address.
           address: clinic.address.hy,
-          clientRules: resolveClientRules(settings)
+          clientRules: resolveClientRules(settings),
+          aboutSection: resolveAboutSection(settings)
         })
       });
       const data = await response.json();
@@ -221,28 +224,12 @@ export default function AdminSettingsPage() {
           {t.settings.integrationWarning}
         </p>
 
-        <div className="mt-5 grid gap-4 lg:grid-cols-3">
-          {languageOptions.map((option) => (
-            <label key={option.code}>
-              <span className="field-label">
-                {t.settings.doctorAbout} ({option.shortLabel})
-              </span>
-              <textarea
-                className="field-control min-h-32"
-                value={settings.aboutDoctor[option.code]}
-                onChange={(event) =>
-                  setSettings({
-                    ...settings,
-                    aboutDoctor: {
-                      ...settings.aboutDoctor,
-                      [option.code]: event.target.value
-                    }
-                  })
-                }
-              />
-            </label>
-          ))}
-        </div>
+        <AboutSectionSettings
+          section={resolveAboutSection(settings)}
+          lead={settings.aboutDoctor}
+          onChange={(aboutSection) => setSettings({ ...settings, aboutSection })}
+          onLeadChange={(aboutDoctor) => setSettings({ ...settings, aboutDoctor })}
+        />
 
         <ClientRulesSettings
           rules={resolveClientRules(settings)}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Send, X } from "lucide-react";
+import { Check, ExternalLink, MessageCircle, Send, X } from "lucide-react";
 import { adminFetch } from "@/lib/admin/adminFetch";
 import { translateApiError } from "@/lib/i18n/apiError";
 import { useLanguage } from "@/lib/i18n/useLanguage";
@@ -9,6 +9,45 @@ import { smsParts } from "@/lib/sms/templates";
 import type { Client, MessageChannel } from "@/types/domain";
 import type { GroupDeliveryResult, GroupMessagePurpose } from "@/lib/messaging/groupMessage";
 import { ChannelBadge } from "@/components/ChannelIcon";
+import type { Language } from "@/data/translations";
+import { whatsappLink } from "@/lib/messaging/whatsappLink";
+
+/** "Manually in WhatsApp": WhatsApp is never sent automatically (November 2026). */
+const waLabels: Record<
+  Language,
+  { auto: string; manual: string; manualHint: string; list: string; open: string; opened: string; invalidPhone: string; skippedNoConsent: string }
+> = {
+  hy: {
+    auto: "Ավտոմատ (SMS / Telegram)",
+    manual: "Ձեռքով WhatsApp-ով",
+    manualHint: "Ոչինչ ավտոմատ չի ուղարկվում։ Գրեք տեքստը, հետո յուրաքանչյուր հաճախորդի մոտ սեղմեք «Բացել WhatsApp-ը»՝ կբացվի պատրաստ տեքստով, և ինքներդ կուղարկեք։",
+    list: "Հաճախորդներ",
+    open: "Բացել WhatsApp-ը",
+    opened: "Բացված է",
+    invalidPhone: "Հեռախոսահամարը սխալ է",
+    skippedNoConsent: "Ակցիաների համաձայնություն չկա"
+  },
+  ru: {
+    auto: "Автоматически (SMS / Telegram)",
+    manual: "Вручную в WhatsApp",
+    manualHint: "Ничего не отправляется автоматически. Напишите текст, затем у каждого клиента нажмите «Открыть WhatsApp»: откроется с готовым текстом, и вы отправите сами.",
+    list: "Клиенты",
+    open: "Открыть WhatsApp",
+    opened: "Открыто",
+    invalidPhone: "Неверный номер телефона",
+    skippedNoConsent: "Нет согласия на акции"
+  },
+  en: {
+    auto: "Automatically (SMS / Telegram)",
+    manual: "Manually in WhatsApp",
+    manualHint: "Nothing is sent automatically. Write the text, then press \"Open WhatsApp\" next to each client: it opens with the text ready and you send it yourself.",
+    list: "Clients",
+    open: "Open WhatsApp",
+    opened: "Opened",
+    invalidPhone: "Invalid phone number",
+    skippedNoConsent: "No consent to offers"
+  }
+};
 
 /** Clients per request: matches GROUP_MESSAGE_CHUNK on the server. */
 const CHUNK = 25;
@@ -28,8 +67,11 @@ export default function GroupMessageModal({
   clients: Client[];
   onClose: () => void;
 }) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const g = t.groupMessage;
+  const w = waLabels[language];
+  const [mode, setMode] = useState<"auto" | "whatsapp">("auto");
+  const [opened, setOpened] = useState<Set<string>>(new Set());
   const [text, setText] = useState("");
   const [purpose, setPurpose] = useState<GroupMessagePurpose>("offer");
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
@@ -167,8 +209,26 @@ export default function GroupMessageModal({
           </div>
         ) : (
           <div className="mt-5 grid gap-4">
+            <div className="grid grid-cols-2 gap-2" role="radiogroup">
+              {(["auto", "whatsapp"] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={mode === value}
+                  onClick={() => setMode(value)}
+                  className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border px-3 text-sm font-semibold ${
+                    mode === value ? "border-ink bg-white text-ink ring-2 ring-ink" : "border-champagne/70 bg-white/70 text-ink"
+                  }`}
+                  data-testid={`group-message-mode-${value}`}
+                >
+                  {value === "whatsapp" ? <MessageCircle className="h-4 w-4 text-[#1f9d55]" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
+                  {value === "auto" ? w.auto : w.manual}
+                </button>
+              ))}
+            </div>
             <p className="rounded-2xl bg-white/80 p-3 text-sm text-graphite/80">
-              {fill(g.byChannel, channelCounts)}
+              {mode === "auto" ? fill(g.byChannel, channelCounts) : w.manualHint}
             </p>
             <fieldset>
               <legend className="field-label">{g.purpose}</legend>
@@ -209,6 +269,60 @@ export default function GroupMessageModal({
               </span>
             </label>
             {error ? <p className="rounded-2xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{error}</p> : null}
+            {mode === "whatsapp" ? (
+              <div data-testid="group-whatsapp-list">
+                <p className="field-label">{w.list}</p>
+                <ul className="grid gap-2">
+                  {clients.map((client) => {
+                    const name = client.firstName || client.fullName;
+                    const noConsent =
+                      purpose === "offer" && (client.marketingConsent !== true || client.isBlacklisted === true);
+                    const href = whatsappLink(
+                      client.normalizedPhone || client.phone,
+                      text.replaceAll("{{clientName}}", name)
+                    );
+                    return (
+                      <li
+                        key={client.id}
+                        className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-2xl bg-white/85 px-3 py-2"
+                        data-testid={`group-whatsapp-${client.id}`}
+                      >
+                        <span className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere]">
+                          {client.fullName}
+                          <span className="block text-xs font-normal text-graphite/60">{client.normalizedPhone || client.phone}</span>
+                        </span>
+                        {noConsent ? (
+                          <span className="text-xs font-semibold text-amber-800">{w.skippedNoConsent}</span>
+                        ) : href ? (
+                          <a
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(event) => {
+                              if (!text.trim()) {
+                                event.preventDefault();
+                                return;
+                              }
+                              setOpened((current) => new Set(current).add(client.id));
+                            }}
+                            aria-disabled={!text.trim()}
+                            className={`inline-flex min-h-10 items-center gap-2 rounded-2xl px-3 text-sm font-semibold text-white ${
+                              opened.has(client.id) ? "bg-emerald-700" : "bg-[#1f9d55]"
+                            } ${text.trim() ? "" : "pointer-events-none opacity-50"}`}
+                            data-testid={`group-whatsapp-open-${client.id}`}
+                          >
+                            {opened.has(client.id) ? <Check className="h-4 w-4" aria-hidden="true" /> : <ExternalLink className="h-4 w-4" aria-hidden="true" />}
+                            {opened.has(client.id) ? w.opened : w.open}
+                          </a>
+                        ) : (
+                          <span className="text-xs font-semibold text-[#7A342F]">{w.invalidPhone}</span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ) : (
             <button
               type="button"
               onClick={() => void send()}
@@ -218,6 +332,7 @@ export default function GroupMessageModal({
               <Send className="h-4 w-4" aria-hidden="true" />
               {progress ? fill(g.sending, progress) : g.send}
             </button>
+            )}
           </div>
         )}
       </section>

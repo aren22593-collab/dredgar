@@ -403,6 +403,16 @@ export type ClinicProfile = {
   facebookUrl: string;
 };
 
+/** The site's "About me" section, edited in Settings (see lib/settings/aboutSection.ts). */
+export type AboutSection = {
+  title: LocalizedText;
+  /** Empty in a language: that paragraph is not shown. */
+  body: LocalizedText;
+  note: LocalizedText;
+  /** Short highlights ("15+ years of experience"); the doctor adds and removes them. */
+  stats: LocalizedText[];
+};
+
 export type Settings = {
   /** Old single-language address; clinic.address replaces it (kept as a fallback). */
   address?: string;
@@ -419,6 +429,8 @@ export type Settings = {
    */
   minBookingLeadMinutes?: number;
   aboutDoctor: LocalizedText;
+  /** Title, texts and highlights of "About me" (the main text is aboutDoctor). */
+  aboutSection?: AboutSection;
   /**
    * SMS controls. Auto-send is a hard safety gate: with a real provider no SMS
    * is dispatched unless smsAutoSendEnabled is true (the mock provider only
@@ -457,6 +469,7 @@ export type PublicSettings = Pick<
   "phone" | "instagramUrl" | "aboutDoctor" | "bookingHorizonDays"
 > & {
   clinic: ClinicProfile;
+  aboutSection?: AboutSection;
   /** For the privacy policy: years without visits before the data is reviewed. */
   retentionYears: number;
 };
