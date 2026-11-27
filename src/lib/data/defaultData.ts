@@ -99,6 +99,22 @@ const portfolioTitles: Array<PortfolioItem["title"]> = [
   }
 ];
 
+/**
+ * Procedure category of each starting portfolio item, for the filters on the
+ * Works page only (the admin keeps them uncategorized until the doctor edits them).
+ */
+export const DEFAULT_PORTFOLIO_CATEGORIES: Record<string, string | undefined> = {
+  "work-1": "lips",
+  "work-2": "ultraformer",
+  "work-3": "skincare",
+  "work-4": "botox",
+  "work-5": "biorevitalization",
+  "work-6": "ultraformer",
+  "work-7": "fillers",
+  "work-8": "mesotherapy",
+  "work-9": "collagen"
+};
+
 export const defaultPortfolio: PortfolioItem[] = portfolioTitles.map((title, index) => ({
   id: `work-${index + 1}`,
   imageUrl: "/images/doctor.jpg",

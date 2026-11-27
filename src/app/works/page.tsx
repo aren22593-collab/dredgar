@@ -20,7 +20,7 @@ export default function WorksPage() {
       subtitle={t.subtitle}
       onLanguageChange={setLanguage}
     >
-      {loaded ? <Portfolio language={language} items={siteData.portfolio} showHeading={false} /> : <div className="min-h-[40vh]" />}
+      {loaded ? <Portfolio language={language} items={siteData.portfolio} showHeading={false} withFilters /> : <div className="min-h-[40vh]" />}
     </SitePage>
   );
 }

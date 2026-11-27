@@ -6,6 +6,7 @@ import {
   Check,
   ClipboardList,
   Phone,
+  Search,
   RotateCcw,
   Save,
   UserX,
@@ -23,6 +24,36 @@ import WhatsAppWriteButton from "./WhatsAppWriteButton";
 import ServiceCategoryBadge from "./ServiceCategoryBadge";
 import { formatDateTitle, formatMoney, parseDateKey } from "./calendarUtils";
 import { formatDate, formatDateTime as formatInstant } from "@/lib/i18n/formatDate";
+import { minutesFromTime, timeFromMinutes } from "@/lib/availability/time";
+import type { Language } from "@/data/translations";
+
+/** Words of the procedures editor (search, new totals, the time limit). */
+const serviceEditLabels: Record<
+  Language,
+  { search: string; newTotal: string; until: string; limitHint: string; nothing: string }
+> = {
+  hy: {
+    search: "Որոնել պրոցեդուրա",
+    newTotal: "Նոր ընդհանուրը",
+    until: "մինչև",
+    limitHint: "Եթե նոր տևողությունը չի տեղավորվում (հաջորդ գրանցում, ընդմիջում կամ աշխատանքային օրվա ավարտ), փոփոխությունը չի պահպանվի։",
+    nothing: "Ոչինչ չի գտնվել։"
+  },
+  ru: {
+    search: "Поиск процедуры",
+    newTotal: "Новый итог",
+    until: "до",
+    limitHint: "Если новая длительность не помещается (следующая запись, перерыв или конец рабочего дня), изменение не сохранится.",
+    nothing: "Ничего не найдено."
+  },
+  en: {
+    search: "Search procedures",
+    newTotal: "New total",
+    until: "until",
+    limitHint: "If the new duration does not fit (the next booking, a break or the end of the working day), the change is not saved.",
+    nothing: "Nothing found."
+  }
+};
 
 const formatValue = (value?: string) => value || "—";
 
@@ -71,6 +102,7 @@ export default function BookingDetailsDrawer({
   const { language, t } = useLanguage();
   const [draftServiceIds, setDraftServiceIds] = useState<string[]>([]);
   const [draftComment, setDraftComment] = useState("");
+  const [serviceQuery, setServiceQuery] = useState("");
   // The client's discount / VIP / blacklist by the clinic's rules.
   const [loadedStats, setLoadedStats] = useState<{ clientId: string; stats: ClientStats } | null>(null);
   const discountLabel = useDiscountLabel();
@@ -103,6 +135,7 @@ export default function BookingDetailsDrawer({
 
     const timeoutId = window.setTimeout(() => {
       setDraftServiceIds(booking.selectedServiceIds);
+      setServiceQuery("");
       setDraftComment(booking.comment ?? "");
     }, 0);
 
@@ -119,6 +152,24 @@ export default function BookingDetailsDrawer({
       .filter((service) => service.active || selectedIds.has(service.id))
       .sort((a, b) => a.name[language].localeCompare(b.name[language]));
   }, [booking, draftServiceIds, language, services]);
+
+  const shownServices = useMemo(() => {
+    const query = serviceQuery.trim().toLocaleLowerCase();
+    if (!query) return editableServices;
+    // The chosen procedures always stay in the list.
+    return editableServices.filter(
+      (service) =>
+        draftServiceIds.includes(service.id) ||
+        [service.name.hy, service.name.ru, service.name.en].join(" ").toLocaleLowerCase().includes(query)
+    );
+  }, [draftServiceIds, editableServices, serviceQuery]);
+
+  const draftTotals = useMemo(() => {
+    const chosen = editableServices.filter((service) => draftServiceIds.includes(service.id));
+    const minutes = chosen.reduce((sum, service) => sum + service.durationMinutes, 0);
+    const price = chosen.reduce((sum, service) => sum + service.price, 0);
+    return { minutes, price };
+  }, [draftServiceIds, editableServices]);
 
   if (!booking) {
     return null;
@@ -399,8 +450,37 @@ export default function BookingDetailsDrawer({
               </button>
             </div>
 
+            {editableServices.length > 6 ? (
+              <label className="relative mt-4 block">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-sage" aria-hidden="true" />
+                <input
+                  type="search"
+                  value={serviceQuery}
+                  onChange={(event) => setServiceQuery(event.target.value)}
+                  placeholder={serviceEditLabels[language].search}
+                  aria-label={serviceEditLabels[language].search}
+                  className="field-control pl-9"
+                  data-testid="booking-services-search"
+                />
+              </label>
+            ) : null}
+
+            {servicesCanChange && draftTotals.minutes > 0 ? (
+              <p className="mt-3 rounded-2xl bg-pearl px-3 py-2 text-sm" data-testid="booking-services-total">
+                <span className="font-semibold">{serviceEditLabels[language].newTotal}:</span>{" "}
+                {draftTotals.minutes} {t.common.minutes} · {formatMoney(draftTotals.price, t.common.amd)} ·{" "}
+                {booking.startTime}–{timeFromMinutes(minutesFromTime(booking.startTime) + draftTotals.minutes)}
+                {detailsDirty ? (
+                  <span className="mt-1 block text-xs text-graphite/60">{serviceEditLabels[language].limitHint}</span>
+                ) : null}
+              </p>
+            ) : null}
+
             <div className="mt-4 grid gap-2">
-              {editableServices.map((service) => (
+              {shownServices.length === 0 ? (
+                <p className="text-sm text-graphite/60">{serviceEditLabels[language].nothing}</p>
+              ) : null}
+              {shownServices.map((service) => (
                 <label
                   key={service.id}
                   className={`flex items-start gap-3 rounded-2xl border px-3 py-3 text-sm transition ${

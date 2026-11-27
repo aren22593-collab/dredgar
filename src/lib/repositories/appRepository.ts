@@ -1,6 +1,6 @@
 import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import { createDefaultAppData } from "@/lib/data/defaultData";
+import { createDefaultAppData, DEFAULT_PORTFOLIO_CATEGORIES } from "@/lib/data/defaultData";
 import { withMissingDefaultTemplates } from "@/lib/sms/templates";
 import { migrateChannel } from "@/lib/messaging/channels";
 import { clinicToday, toUtcIso } from "@/lib/time/clinicTime";
@@ -245,7 +245,15 @@ export const appRepository = {
       })),
       // A client's photo disappears from the site as soon as the consent is withdrawn.
       portfolio: publicPortfolio(data.portfolio, data.clients)
-        .map(({ id, imageUrl, title, order, active }) => ({ id, imageUrl, title, order, active }))
+        // The category is for the filters on the Works page (starting items get theirs by id).
+        .map(({ id, imageUrl, title, order, active, category }) => ({
+          id,
+          imageUrl,
+          title,
+          order,
+          active,
+          category: category || DEFAULT_PORTFOLIO_CATEGORIES[id]
+        }))
         .sort((a, b) => a.order - b.order),
       settings: {
         clinic: resolveClinicProfile(data.settings),

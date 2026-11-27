@@ -13,7 +13,7 @@ import {
   StickyNote
 } from "lucide-react";
 import { adminFetch } from "@/lib/admin/adminFetch";
-import type { Booking } from "@/types/domain";
+import type { Booking, Service } from "@/types/domain";
 import type { CalendarDaySchedule } from "@/lib/availability/calendarSchedule";
 import { translateApiError } from "@/lib/i18n/apiError";
 import { useLanguage } from "@/lib/i18n/useLanguage";
@@ -88,6 +88,8 @@ export default function AdminCalendar() {
   const [loadingAction, setLoadingAction] = useState("");
   const [dayDrawerOpen, setDayDrawerOpen] = useState(false);
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
+  // For changing a booking's procedures in the drawer.
+  const [services, setServices] = useState<Service[]>([]);
   const [manualBookingOpen, setManualBookingOpen] = useState(false);
   const [manualBookingClientId, setManualBookingClientId] = useState<string>();
   const [manualBookingTime, setManualBookingTime] = useState<string>();
@@ -131,6 +133,19 @@ export default function AdminCalendar() {
 
     return () => window.clearTimeout(timeoutId);
   }, [loadBookings]);
+
+  useEffect(() => {
+    let active = true;
+    adminFetch("/api/admin/services")
+      .then((response) => response.json())
+      .then((data) => {
+        if (active) setServices((data.services ?? []) as Service[]);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     adminFetch("/api/admin/google/sync")
@@ -358,8 +373,10 @@ export default function AdminCalendar() {
             ? t.channels.saved
             : t.common.saved
       });
-      // A channel change keeps the drawer open on the updated booking.
-      setSelectedBooking(action === "setChannel" && data.booking ? data.booking : null);
+      // A channel or procedures change keeps the drawer open on the updated booking.
+      setSelectedBooking(
+        (action === "setChannel" || action === "updateDetails") && data.booking ? data.booking : null
+      );
       await loadBookings();
     } catch (error) {
       setNotice({
@@ -664,6 +681,7 @@ export default function AdminCalendar() {
       <BookingDetailsDrawer
         booking={selectedBooking}
         loadingAction={loadingAction}
+        services={services}
         onClose={() => setSelectedBooking(null)}
         onRunAction={runAction}
       />

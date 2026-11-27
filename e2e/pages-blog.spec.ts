@@ -92,3 +92,66 @@ test.describe("home page buttons, separate pages and the blog", () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe("works filters and changing a booking's procedures", () => {
+  test("Works page: category filters and the search", async ({ page, context }) => {
+    await presetLanguage(context, "ru");
+    const errors = trackPageErrors(page);
+    await page.goto("/works");
+    const cards = page.locator("#portfolio button.group");
+    await expect(cards.first()).toBeVisible();
+    const total = await cards.count();
+    expect(total).toBeGreaterThan(1);
+    await expect(page.getByTestId("works-filter-all")).toHaveAttribute("aria-pressed", "true");
+    await page.getByTestId("works-filter-lips").click();
+    await expect(cards).toHaveCount(1);
+    await expect(cards.first()).toContainText("Коррекция губ");
+    await page.getByTestId("works-filter-all").click();
+    await expect(cards).toHaveCount(total);
+    await page.getByTestId("works-search-toggle").click();
+    await page.getByTestId("works-search").fill("мезо");
+    await expect(cards).toHaveCount(1);
+    await expect(cards.first()).toContainText("Мезотерапия");
+    await page.getByTestId("works-search").fill("zzzz");
+    await expect(page.getByTestId("works-empty")).toBeVisible();
+    await snap(page, "works-filters-ru");
+    expect(errors).toEqual([]);
+  });
+
+  test("the doctor changes a booking's procedures from the bookings list; a duration that does not fit is refused", async ({
+    page,
+    context
+  }) => {
+    await presetLanguage(context, "ru");
+    const errors = trackPageErrors(page);
+    await loginAsAdmin(page);
+    await page.goto("/admin/bookings");
+    const id = "booking_e2e_pending";
+    await page.locator(`[data-testid="booking-open-${id}"]:visible`).first().click();
+    await expect(page.getByTestId("booking-services-search")).toBeVisible();
+    await page.getByTestId("booking-services-search").fill("ботулино");
+    const botox = page.locator("label").filter({ hasText: "Ботулинотерапия лица" }).first();
+    await botox.locator("input[type=checkbox]").check();
+    await expect(page.getByTestId("booking-services-total")).toContainText("11:00");
+    await page.getByRole("button", { name: "Сохранить", exact: true }).click();
+    // Either it fits and is saved, or the time after the visit is taken and the change is refused.
+    const saved = page.getByText("Сохранено");
+    const refused = page.getByText("Это время уже занято. Выберите другое.");
+    await expect(saved.or(refused)).toBeVisible();
+    const bookings = (await (await page.request.get("/api/admin/bookings")).json()).bookings as Array<{
+      id: string;
+      selectedServiceIds: string[];
+      endTime: string;
+    }>;
+    const updated = bookings.find((item) => item.id === id)!;
+    if (await saved.isVisible()) {
+      expect(updated.selectedServiceIds.length).toBe(2);
+      expect(updated.endTime > "11:30").toBe(true);
+    } else {
+      expect(updated.selectedServiceIds.length).toBe(1);
+      expect(updated.endTime).toBe("11:30");
+    }
+    // A refusal answers 409 on purpose (the browser logs it).
+    expect(errors.filter((text) => !text.includes("409"))).toEqual([]);
+  });
+});

@@ -19,13 +19,31 @@ export async function sendDoctorMessage(text: string): Promise<boolean> {
     return true;
   }
 
-  try {
-    const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+  const send = (chat: string) =>
+    fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: chatId, text: body }),
+      body: JSON.stringify({ chat_id: chat, text: body }),
       signal: AbortSignal.timeout(15_000)
     });
+
+  try {
+    let response = await send(chatId);
+    if (!response.ok) {
+      // The doctor's group became a supergroup and got a new id: Telegram
+      // answers 400 with migrate_to_chat_id. Send there once and log the new
+      // id, so TELEGRAM_CHAT_ID can be updated on the server.
+      const data = (await response.json().catch(() => null)) as {
+        parameters?: { migrate_to_chat_id?: number | string };
+      } | null;
+      const migrated = data?.parameters?.migrate_to_chat_id;
+      if (migrated) {
+        console.warn("[doctorBot] chat migrated to a supergroup; set TELEGRAM_CHAT_ID to the new id", {
+          newChatId: String(migrated)
+        });
+        response = await send(String(migrated));
+      }
+    }
     if (!response.ok) {
       console.warn("[doctorBot] sendMessage failed", { status: response.status });
     }

@@ -74,7 +74,10 @@ export const translations = {
     portfolio: {
       title: "Աշխատանքներ",
       subtitle: "Բժշկի կատարած աշխատանքները",
-      close: "Փակել"
+      close: "Փակել",
+      search: "Որոնել աշխատանքներում",
+      openSearch: "Որոնում",
+      nothingFound: "Ոչինչ չի գտնվել։"
     },
     services: {
       title: "Ծառայություններ",
@@ -203,7 +206,10 @@ export const translations = {
     portfolio: {
       title: "Работы",
       subtitle: "Работы врача",
-      close: "Закрыть"
+      close: "Закрыть",
+      search: "Поиск по работам",
+      openSearch: "Поиск",
+      nothingFound: "Ничего не найдено."
     },
     services: {
       title: "Услуги",
@@ -329,7 +335,10 @@ export const translations = {
     portfolio: {
       title: "Works",
       subtitle: "The doctor's work",
-      close: "Close"
+      close: "Close",
+      search: "Search the works",
+      openSearch: "Search",
+      nothingFound: "Nothing found."
     },
     services: {
       title: "Services",

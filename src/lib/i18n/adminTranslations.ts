@@ -1041,8 +1041,8 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       bookingId: "Գրանցման ID",
       markCompleted: "Նշել կատարվածը",
       createHistory: "Ստեղծել պատմություն",
-      crmDetailsTitle: "CRM մանրամասներ",
-      crmDetailsSubtitle: "Փաստացի ծառայությունները և մեկնաբանությունը",
+      crmDetailsTitle: "Պրոցեդուրաներ",
+      crmDetailsSubtitle: "Փոխել պրոցեդուրաները (եթե հաճախորդը սխալ է ընտրել) և մեկնաբանությունը",
       markNoShow: "Չներկայացավ",
       markCameAfterAll: "Այնուամենայնիվ եկավ",
       noShowNotStarted: "Կարելի է նշել միայն այցի սկսվելուց հետո"
@@ -1923,8 +1923,8 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       bookingId: "ID записи",
       markCompleted: "Отметить выполненной",
       createHistory: "Создать историю",
-      crmDetailsTitle: "Детали CRM",
-      crmDetailsSubtitle: "Фактические услуги и комментарий",
+      crmDetailsTitle: "Процедуры",
+      crmDetailsSubtitle: "Изменить процедуры (если клиент выбрал не те) и комментарий",
       markNoShow: "Не пришёл",
       markCameAfterAll: "Всё-таки пришёл",
       noShowNotStarted: "Можно отметить только после начала визита"
@@ -2805,8 +2805,8 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       bookingId: "Booking ID",
       markCompleted: "Mark completed",
       createHistory: "Create history",
-      crmDetailsTitle: "CRM details",
-      crmDetailsSubtitle: "Actual services and comment",
+      crmDetailsTitle: "Procedures",
+      crmDetailsSubtitle: "Change the procedures (if the client picked the wrong ones) and the comment",
       markNoShow: "No-show",
       markCameAfterAll: "Came after all",
       noShowNotStarted: "Available only after the visit has started"

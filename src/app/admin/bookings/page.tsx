@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   CalendarClock,
   Check,
+  ListChecks,
   Phone,
   RotateCcw,
   Search,
@@ -13,10 +14,11 @@ import {
 import { adminFetch } from "@/lib/admin/adminFetch";
 import AdminShell from "@/components/admin/AdminShell";
 import BookingStatusBadge from "@/components/admin/BookingStatusBadge";
+import BookingDetailsDrawer from "@/components/admin/BookingDetailsDrawer";
 import ServiceCategoryBadge, { SERVICE_CATEGORY_COLORS } from "@/components/admin/ServiceCategoryBadge";
 import { translateApiError } from "@/lib/i18n/apiError";
 import { useLanguage } from "@/lib/i18n/useLanguage";
-import type { Booking, BookingStatus } from "@/types/domain";
+import type { Booking, BookingStatus, Service } from "@/types/domain";
 import { canMarkNoShow, canTransition } from "@/lib/bookings/bookingStatus";
 import { formatDate, formatDateTime as formatInstant, formatNumber } from "@/lib/i18n/formatDate";
 
@@ -41,6 +43,9 @@ export default function AdminBookingsPage() {
   const [status, setStatus] = useState<BookingStatus | "all">("all");
   const [date, setDate] = useState("");
   const [category, setCategory] = useState("all");
+  // The booking opened in the drawer (to change its procedures and the rest).
+  const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
+  const [services, setServices] = useState<Service[]>([]);
   const [notice, setNotice] = useState<{
     type: "success" | "error";
     text: string;
@@ -54,6 +59,19 @@ export default function AdminBookingsPage() {
   };
 
   useEffect(loadBookings, []);
+
+  useEffect(() => {
+    let active = true;
+    adminFetch("/api/admin/services")
+      .then((response) => response.json())
+      .then((data) => {
+        if (active) setServices((data.services ?? []) as Service[]);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filteredBookings = useMemo(() => {
     const normalizedQuery = query.toLowerCase().trim();
@@ -95,6 +113,12 @@ export default function AdminBookingsPage() {
           ? data.warnings.join(", ")
           : t.common.saved
       });
+      // The drawer stays open on the updated booking after a procedures/channel change.
+      setSelectedBooking((current) =>
+        current && (action === "updateDetails" || action === "setChannel") && data.booking
+          ? data.booking
+          : null
+      );
       loadBookings();
     } catch (error) {
       setNotice({
@@ -140,6 +164,15 @@ export default function AdminBookingsPage() {
 
     return (
     <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+      <button
+        type="button"
+        onClick={() => setSelectedBooking(booking)}
+        className="inline-flex min-h-10 items-center justify-center gap-2 rounded-2xl border border-champagne/70 bg-white px-3 py-2 text-xs font-semibold text-ink"
+        data-testid={`booking-open-${booking.id}`}
+      >
+        <ListChecks className="h-4 w-4" aria-hidden="true" />
+        {isOpen ? t.bookings.crmDetailsTitle : t.common.details}
+      </button>
       {canComplete ? (
         <button
           onClick={() => runAction(booking.id, "complete")}
@@ -363,6 +396,13 @@ export default function AdminBookingsPage() {
           </article>
         ))}
       </section>
+      <BookingDetailsDrawer
+        booking={selectedBooking}
+        loadingAction={loadingAction}
+        services={services}
+        onClose={() => setSelectedBooking(null)}
+        onRunAction={(bookingId, action, extra) => runAction(bookingId, action, extra)}
+      />
     </AdminShell>
   );
 }

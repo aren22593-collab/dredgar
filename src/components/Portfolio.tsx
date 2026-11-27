@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Search, X } from "lucide-react";
 import Image from "next/image";
-import { type Language, translations } from "@/data/translations";
+import { type CategoryKey, categoryKeys, type Language, translations } from "@/data/translations";
 import type { PortfolioItem } from "@/types/domain";
 
 type PortfolioProps = {
@@ -11,12 +11,39 @@ type PortfolioProps = {
   items: PortfolioItem[];
   /** The page header already shows the title (the separate Works page). */
   showHeading?: boolean;
+  /** Category filters and a search (the Works page). */
+  withFilters?: boolean;
 };
 
-export default function Portfolio({ language, items, showHeading = true }: PortfolioProps) {
+export default function Portfolio({ language, items, showHeading = true, withFilters = false }: PortfolioProps) {
   const t = translations[language].portfolio;
+  const categoryNames = translations[language].services.categories;
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
-  const portfolioItems = items.filter((item) => item.active).sort((a, b) => a.order - b.order);
+  const [category, setCategory] = useState<string>("all");
+  const [query, setQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const allItems = useMemo(
+    () => items.filter((item) => item.active).sort((a, b) => a.order - b.order),
+    [items]
+  );
+  // Only the categories that have works, in the same order as the services.
+  const categories = categoryKeys.filter(
+    (key) => key !== "all" && allItems.some((item) => item.category === key)
+  );
+  const normalizedQuery = query.trim().toLocaleLowerCase();
+  const portfolioItems = allItems.filter((item) => {
+    if (category !== "all" && item.category !== category) return false;
+    if (!normalizedQuery) return true;
+    const haystack = [
+      item.title.hy,
+      item.title.ru,
+      item.title.en,
+      item.category ? categoryNames[item.category as CategoryKey] ?? "" : ""
+    ]
+      .join(" ")
+      .toLocaleLowerCase();
+    return haystack.includes(normalizedQuery);
+  });
   const activeItem = activeIndex === null ? null : portfolioItems[activeIndex];
 
   return (
@@ -30,6 +57,74 @@ export default function Portfolio({ language, items, showHeading = true }: Portf
           </h2>
         </div>
       </div>
+      ) : null}
+
+      {withFilters ? (
+        <div className="mb-6" data-testid="works-filters">
+          <div className="flex items-center gap-2">
+            <div className="-mx-4 flex min-w-0 flex-1 gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+              {(["all", ...categories] as string[]).map((key) => {
+                const isActive = category === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => {
+                      setCategory(key);
+                      setActiveIndex(null);
+                    }}
+                    aria-pressed={isActive}
+                    className={`min-h-11 shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition ${
+                      isActive
+                        ? "border-ink bg-ink text-white shadow-soft"
+                        : "border-champagne/70 bg-white/72 text-graphite hover:border-ink/30 hover:bg-white"
+                    }`}
+                    data-testid={`works-filter-${key}`}
+                  >
+                    {categoryNames[key as CategoryKey] ?? key}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              onClick={() => setSearchOpen((open) => !open)}
+              aria-expanded={searchOpen}
+              aria-label={t.openSearch}
+              title={t.openSearch}
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition ${
+                searchOpen || query ? "border-ink bg-ink text-white" : "border-champagne/70 bg-white text-ink"
+              }`}
+              data-testid="works-search-toggle"
+            >
+              <Search className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+          {searchOpen ? (
+            <label className="relative mt-3 block">
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sage" aria-hidden="true" />
+              <input
+                type="search"
+                autoFocus
+                value={query}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setActiveIndex(null);
+                }}
+                placeholder={t.search}
+                aria-label={t.search}
+                className="field-control pl-12"
+                data-testid="works-search"
+              />
+            </label>
+          ) : null}
+        </div>
+      ) : null}
+
+      {withFilters && portfolioItems.length === 0 ? (
+        <p className="rounded-2xl border border-champagne/60 bg-white/80 p-6 text-graphite/70" data-testid="works-empty">
+          {t.nothingFound}
+        </p>
       ) : null}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
