@@ -43,3 +43,6 @@ night.ps1
 # Playwright output (screenshots, traces)
 test-results/
 playwright-report/
+
+push-deploy.bat
+push-result.txt

@@ -68,6 +68,7 @@ describe("group messages", () => {
     vi.stubEnv("TELEGRAM_CLIENT_BOT_TOKEN", "test-token");
     vi.stubEnv("WHATSAPP_ACCESS_TOKEN", "test-token");
     vi.stubEnv("WHATSAPP_PHONE_NUMBER_ID", "123");
+    vi.stubEnv("WHATSAPP_AUTO_ENABLED", "true");
     vi.stubEnv("MESSAGES_AUTO_SEND_ENABLED", "true");
     await appRepository.updateSettings({ smsAutoSendEnabled: true });
 
@@ -80,6 +81,18 @@ describe("group messages", () => {
     });
     expect(results.get("6")).toMatchObject({ channel: "whatsapp", deliveredBy: "sms", status: "sent_sms_fallback" });
     expect(results.get("6")?.error).toContain("24-hour window");
+  });
+
+  it("WhatsApp is manual only: a WhatsApp client gets the automatic message as SMS", async () => {
+    // Even with Cloud API keys, nothing goes to WhatsApp without WHATSAPP_AUTO_ENABLED=true.
+    vi.stubEnv("WHATSAPP_ACCESS_TOKEN", "test-token");
+    vi.stubEnv("WHATSAPP_PHONE_NUMBER_ID", "123");
+    const [result] = await sendGroupMessage({ clientIds: ["6"], text: "Новости", purpose: "info" });
+    expect(result).toMatchObject({ channel: "whatsapp", deliveredBy: "sms", status: "sent" });
+    const data = await appRepository.getData();
+    expect(data.smsQueue.map((item) => item.channel)).toEqual(["sms"]);
+    // The client keeps WhatsApp as the chosen channel.
+    expect(data.clients.find((item) => item.id === "6")?.preferredChannel).toBe("whatsapp");
   });
 
   it("waits for the morning during quiet hours", async () => {

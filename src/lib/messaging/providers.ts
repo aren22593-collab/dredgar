@@ -11,6 +11,7 @@ import {
   sendClientTelegramMessage
 } from "@/lib/telegram/clientBot";
 import {
+  isWhatsAppAutoEnabled,
   isWhatsAppConfigured,
   isWhatsAppWindowOpen,
   sendWhatsAppButtons,
@@ -216,8 +217,19 @@ export function getChannelProvider(channel: MessageChannel): MessageProvider {
   if (channel === "telegram") {
     return isClientBotConfigured() ? telegramProvider : new DemoChannelProvider("telegram");
   }
-  return isWhatsAppConfigured() ? whatsappProvider : new DemoChannelProvider("whatsapp");
+  return isWhatsAppAutomatic() ? whatsappProvider : new DemoChannelProvider("whatsapp");
 }
+
+/** Automatic WhatsApp is on only with the flag AND the Cloud API keys. */
+export const isWhatsAppAutomatic = () => isWhatsAppAutoEnabled() && isWhatsAppConfigured();
+
+/**
+ * The channel an automatic message really goes by. WhatsApp is manual only
+ * (November 2026), so a client who chose WhatsApp gets the automatic message
+ * as an SMS. The client keeps WhatsApp as the chosen channel.
+ */
+export const automaticChannel = (channel: MessageChannel): MessageChannel =>
+  channel === "whatsapp" && !isWhatsAppAutomatic() ? "sms" : channel;
 
 export type ChannelStatus = {
   channel: MessageChannel;

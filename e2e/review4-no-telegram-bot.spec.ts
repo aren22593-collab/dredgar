@@ -62,14 +62,16 @@ test.describe("review4: no clients' bot configured", () => {
     child?.kill();
   });
 
-  test("the form at 390 px shows SMS and WhatsApp only; a Telegram choice sent anyway gets no link", async ({ page, request }) => {
+  test("the form at 390 px has no channel choice (SMS only); a Telegram choice sent anyway gets no link", async ({ page, request }) => {
     const site = await (await request.get(`${BASE}/api/site-data`)).json();
     expect(site.telegramAvailable).not.toBe(true);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${BASE}/`);
     await page.getByTestId("service-toggle-consultation-primary").click();
-    await expect(page.getByTestId("booking-channel-sms")).toBeVisible();
-    await expect(page.getByTestId("booking-channel-whatsapp")).toBeVisible();
+    // Without the clients' bot SMS is the only automatic channel: nothing to pick.
+    await expect(page.getByTestId("booking-first-name")).toBeVisible();
+    await expect(page.getByTestId("booking-channel")).toHaveCount(0);
+    await expect(page.getByTestId("booking-channel-whatsapp")).toHaveCount(0);
     await expect(page.getByTestId("booking-channel-telegram")).toHaveCount(0);
     const { sw, iw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
     expect(sw).toBeLessThanOrEqual(iw);

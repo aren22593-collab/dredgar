@@ -33,6 +33,8 @@ import type { ClientStats } from "@/lib/clients/clientSegments";
 import { translateApiError } from "@/lib/i18n/apiError";
 import { useLanguage } from "@/lib/i18n/useLanguage";
 import { ChannelBadge } from "@/components/ChannelIcon";
+import WhatsAppWriteButton from "@/components/admin/WhatsAppWriteButton";
+import { clinicToday } from "@/lib/time/clinicTime";
 import type {
   Booking,
   Client,
@@ -212,6 +214,18 @@ export default function AdminClientProfilePage() {
         `${b.date} ${b.startTime}`.localeCompare(`${a.date} ${a.startTime}`)
       );
   }, [bookings, client]);
+
+  // The nearest coming visit, for the WhatsApp reminder text.
+  const nextBooking = useMemo(() => {
+    const today = clinicToday();
+    const coming = linkedBookings
+      .filter(
+        (booking) =>
+          booking.date >= today && (booking.status === "pending" || booking.status === "confirmed")
+      )
+      .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
+    return coming[0] ?? null;
+  }, [linkedBookings]);
 
   const preparations = useMemo(
     () =>
@@ -520,6 +534,13 @@ export default function AdminClientProfilePage() {
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
+                <WhatsAppWriteButton
+                  phone={client.normalizedPhone || client.phone}
+                  name={client.firstName || client.fullName}
+                  clientLanguage={client.language ?? "hy"}
+                  booking={nextBooking}
+                  testId="client-whatsapp-write"
+                />
                 <button type="button" onClick={() => router.push(`/admin/calendar?clientId=${client.id}`)} className="inline-flex min-h-11 items-center gap-2 rounded-2xl bg-ink px-4 text-sm font-semibold text-white"><CalendarDays className="h-4 w-4" />{t.clients.addBooking}</button>
                 <a href={clientExportHref(client.id, "excel")} className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 text-sm font-semibold text-emerald-800"><Download className="h-4 w-4" />{t.clients.exportExcel}</a>
                 <a href={clientExportHref(client.id, "access")} className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-champagne/70 bg-white px-4 text-sm font-semibold text-ink"><FileArchive className="h-4 w-4" />{t.clients.exportAccess}</a>

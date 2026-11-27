@@ -10,7 +10,8 @@ and the rest of the app keeps working:
 | `PUBLIC_SITE_URL` | Messages have no booking link; the SMS auto-reply is not sent at all. |
 | Google keys | The calendar shows "Google Calendar not connected"; nothing is synced. |
 | SMS gateway | SMS are only written to the log (Messages page). |
-| Telegram / WhatsApp | That channel is "not connected"; messages for such clients go by SMS. |
+| Telegram | That channel is "not connected"; messages for such clients go by SMS. |
+| WhatsApp | Manual only (November 2026): "Write in WhatsApp" in the admin; automatic messages go by SMS. |
 | `MESSAGES_AUTO_SEND_ENABLED` not `true` | Messages are queued and logged but not sent. |
 
 After changing `.env.local`, restart the app.
@@ -72,7 +73,14 @@ Webhooks, needed for incoming SMS (replies "1"/"2", STOP, and the auto-reply wit
   A client gets Telegram messages only after opening the bot from that link. Until then, messages for that client
   go by SMS automatically.
 
-## 5. WhatsApp Cloud API (Meta)
+## 5. WhatsApp Cloud API (Meta) — not used
+
+**Decision of November 2026: WhatsApp is not connected.** No Cloud API, no intermediary, no new number.
+Automatic messages go only by SMS and Telegram; the doctor writes WhatsApp messages himself with the
+"Write in WhatsApp" button (client card, booking card). Clients who chose WhatsApp get automatic messages
+by SMS. Keep `WHATSAPP_AUTO_ENABLED=false` (or unset). The rest of this section applies only if this
+decision is changed: set `WHATSAPP_AUTO_ENABLED=true` together with the keys below.
+
 
 `docs/setup-messaging.ru.md`, section 3. Variables: `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`,
 `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, approved template names `WHATSAPP_TEMPLATE_*`.

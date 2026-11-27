@@ -25,6 +25,14 @@ export const whatsappConfig = () => ({
   }
 });
 
+/**
+ * Automatic WhatsApp messages are switched off (decision of November 2026: no
+ * Cloud API, no intermediary). WhatsApp is written by hand from the admin
+ * ("Write in WhatsApp"). Set WHATSAPP_AUTO_ENABLED=true together with the
+ * Cloud API keys only if this decision is ever changed.
+ */
+export const isWhatsAppAutoEnabled = () => process.env.WHATSAPP_AUTO_ENABLED === "true";
+
 export const isWhatsAppConfigured = () => {
   const { accessToken, phoneNumberId } = whatsappConfig();
   return Boolean(accessToken && phoneNumberId);

@@ -569,18 +569,23 @@ export default function BookingForm({
               ) : null}
             </label>
 
-            <fieldset className="mt-5 min-w-0" data-testid="booking-channel">
-              <legend className="field-label">{t.booking.channelLabel}</legend>
-              <p className="-mt-1 mb-3 text-xs leading-5 text-graphite/65">
-                {t.booking.channelHint}
-              </p>
-              <ChannelPicker
-                value={channel}
-                onChange={setChannel}
-                name="booking-channel"
-                channels={telegramAvailable ? undefined : ["sms", "whatsapp"]}
-              />
-            </fieldset>
+            {/* Automatic messages go only by SMS and Telegram (WhatsApp is written
+                by hand from the admin). Without the clients' Telegram bot SMS is
+                the only choice, so there is nothing to pick. */}
+            {telegramAvailable ? (
+              <fieldset className="mt-5 min-w-0" data-testid="booking-channel">
+                <legend className="field-label">{t.booking.channelLabel}</legend>
+                <p className="-mt-1 mb-3 text-xs leading-5 text-graphite/65">
+                  {t.booking.channelHint}
+                </p>
+                <ChannelPicker
+                  value={channel}
+                  onChange={setChannel}
+                  name="booking-channel"
+                  channels={["sms", "telegram"]}
+                />
+              </fieldset>
+            ) : null}
 
             <label className="mt-5 block min-w-0">
               <span className="field-label">{t.booking.comment}</span>

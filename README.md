@@ -37,7 +37,8 @@ built in everywhere.
   time zone (`Asia/Yerevan`).
 - Past times cannot be booked; two clients booking the same slot at once — one wins, the
   other gets a clear "slot is taken" (HTTP 409).
-- The client chooses where to get reminders: SMS, WhatsApp or Telegram; consent to data
+- The client chooses where to get reminders: SMS or Telegram (Telegram only when the clients' bot
+  is set up); consent to data
   processing is required, offers and greetings are a separate opt-in; privacy policy at `/privacy`.
 - Armenian / Russian / English, remembered per browser.
 
@@ -57,13 +58,17 @@ built in everywhere.
 - Client card: bookings, procedure history (preparation, dose, area, doctor's notes),
   pinned notes, before/after photos (private, EXIF stripped), per-client export.
 - Messages: templates in Armenian, Russian and English, queue and log by channel. The evening
-  before a visit the client is asked "Will you come?" (buttons in Telegram and WhatsApp, "1 / 2"
+  before a visit the client is asked "Will you come?" (buttons in Telegram, "1 / 2"
   in SMS); "I can't come" frees the time and asks for the reason. A channel that cannot reach
   the client falls back to SMS. Quiet hours 21:00–09:00. Birthday greetings with a discount.
 - Built-in scheduler (no external cron): reminders, morning summary, birthdays, daily backups
   of the data file (30 kept), closing finished visits. A damaged data file is never overwritten.
-- Channels: SMS from the doctor's Android phone (SMS Gateway for Android), a Telegram bot for
-  clients, WhatsApp Cloud API. Without keys every channel is a demo that only logs.
+- Channels: SMS from the doctor's Android phone (SMS Gateway for Android) and a Telegram bot for
+  clients. **WhatsApp is manual only** (decision of November 2026): the "Write in WhatsApp" button
+  in the client card and the booking card opens WhatsApp on the doctor's phone with a ready text
+  (reminder, greeting or free text in the client's language); the doctor decides whether to send.
+  Automatic messages for clients who chose WhatsApp go by SMS. The Cloud API code is kept but off
+  (`WHATSAPP_AUTO_ENABLED=false`). Without keys a channel is a demo that only logs.
 - Services, working hours, breaks and blocked days, portfolio, settings.
 - Telegram bot for the doctor (optional): new requests arrive with confirm / cancel /
   reschedule buttons, plus the morning summary, cancellations with reasons and birthdays.
@@ -126,7 +131,8 @@ there. The important ones:
 | `BACKUP_ENCRYPTION_KEY` | Password that encrypts daily backups (keep a copy off the server). Decrypt: `npx tsx scripts/decrypt-backup.ts <file>`. |
 | `TELEGRAM_CLIENT_BOT_*` | Optional Telegram bot for clients (reminders with buttons). |
 | `SMS_PROVIDER`, `SMSGATE_*` | `mock` only logs; `smsgate` sends from the doctor's Android phone. |
-| `WHATSAPP_*` | Optional WhatsApp Cloud API. |
+| `WHATSAPP_AUTO_ENABLED` | `false` (default): WhatsApp is manual only, automatic messages go by SMS. |
+| `WHATSAPP_*` | WhatsApp Cloud API, used only with `WHATSAPP_AUTO_ENABLED=true` (not used now). |
 | `MESSAGES_AUTO_SEND_ENABLED` | Real sending needs it **and** "Auto-send" in the admin. |
 
 Step-by-step setup of the channels (in Russian): [docs/setup-messaging.ru.md](docs/setup-messaging.ru.md).

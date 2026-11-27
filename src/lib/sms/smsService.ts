@@ -5,6 +5,7 @@ import { smsRepository } from "@/lib/repositories/smsRepository";
 import { getSmsProviderName, isMockProvider, isSmsDemoMode } from "@/lib/sms/providers";
 import { DEFAULT_MESSAGE_CHANNEL, channelOf } from "@/lib/messaging/channels";
 import {
+  automaticChannel,
   channelStatuses,
   getChannelProvider,
   type MessageSendResult
@@ -187,7 +188,7 @@ export type EnqueueResult = {
  */
 export async function enqueueSms(input: EnqueueInput, settings?: Settings): Promise<EnqueueResult> {
   const resolvedSettings = settings ?? (await appRepository.getData()).settings;
-  const channel = input.channel ?? DEFAULT_MESSAGE_CHANNEL;
+  const channel = automaticChannel(input.channel ?? DEFAULT_MESSAGE_CHANNEL);
   const normalizedPhone = normalizePhoneNumber(input.phone ?? "");
 
   if (!normalizedPhone) {
@@ -453,7 +454,10 @@ export async function sendClientMessage(params: {
     }
   }
   const language = messageLanguage(client, params.booking);
-  const channel = params.channel ?? (client ? channelOf(client) : channelOf(params.booking));
+  // WhatsApp is manual only: the automatic message goes as SMS (rendered for SMS).
+  const channel = automaticChannel(
+    params.channel ?? (client ? channelOf(client) : channelOf(params.booking))
+  );
   // Clinic name, doctor, phone and address come from Settings, in the client's language.
   const clinic = clinicTemplateVariables(data.settings, language);
   const variables = params.booking
