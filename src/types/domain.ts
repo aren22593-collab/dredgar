@@ -474,6 +474,16 @@ export type PublicSettings = Pick<
   retentionYears: number;
 };
 
+/** A photo, an uploaded video or a YouTube video inside a blog post, with a caption under it. */
+export type BlogMedia = {
+  id: string;
+  kind: "image" | "video" | "youtube";
+  /** Image: /media/portfolio/..., video: /media/blog/..., YouTube: the 11-character video id. */
+  src: string;
+  /** Any language may be empty. */
+  caption: LocalizedText;
+};
+
 /** A blog post the doctor writes in the admin (/admin/blog), shown on /blog. */
 export type BlogPost = {
   id: string;
@@ -482,6 +492,8 @@ export type BlogPost = {
   body: LocalizedText;
   /** Optional photo (uploaded like portfolio photos, served from /media/portfolio/). */
   imageUrl?: string;
+  /** Photos and videos under the text, each with its caption. */
+  media?: BlogMedia[];
   published: boolean;
   /** The date shown on the post (YYYY-MM-DD). */
   date: string;

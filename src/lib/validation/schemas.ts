@@ -319,6 +319,28 @@ export const aboutSectionSchema = z.object({
   stats: z.array(optionalLocalizedTextSchema(120)).max(12)
 });
 
+/** A photo / video / YouTube block of a blog post; only files uploaded here or a YouTube id. */
+export const blogMediaSchema = z.discriminatedUnion("kind", [
+  z.object({
+    id: z.string().trim().min(1).max(80),
+    kind: z.literal("image"),
+    src: z.string().regex(/^\/(media|uploads)\/portfolio\/[A-Za-z0-9][A-Za-z0-9_-]*\.(jpe?g|png|webp)$/i),
+    caption: optionalLocalizedTextSchema(1000)
+  }),
+  z.object({
+    id: z.string().trim().min(1).max(80),
+    kind: z.literal("video"),
+    src: z.string().regex(/^\/media\/blog\/[A-Za-z0-9][A-Za-z0-9_-]*\.(mp4|webm|mov)$/),
+    caption: optionalLocalizedTextSchema(1000)
+  }),
+  z.object({
+    id: z.string().trim().min(1).max(80),
+    kind: z.literal("youtube"),
+    src: z.string().regex(/^[A-Za-z0-9_-]{11}$/),
+    caption: optionalLocalizedTextSchema(1000)
+  })
+]);
+
 /** A blog post from the admin. At least one language must have a title. */
 export const blogPostInputSchema = z
   .object({
@@ -330,6 +352,7 @@ export const blogPostInputSchema = z
       .regex(/^\/(media|uploads)\/portfolio\/[A-Za-z0-9][A-Za-z0-9_-]*\.(jpe?g|png|webp)$/i)
       .optional()
       .or(z.literal("")),
+    media: z.array(blogMediaSchema).max(30).optional(),
     published: z.boolean(),
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
   })

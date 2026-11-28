@@ -9,9 +9,12 @@ import { useEffect } from "react";
  */
 export function useDocumentTitle(title: string) {
   useEffect(() => {
-    if (!title) return;
+    // The browser trims and collapses spaces in document.title: compare the same
+    // form, or setting it would trigger the observer again forever.
+    const wanted = title.replace(/\s+/g, " ").trim();
+    if (!wanted) return;
     const apply = () => {
-      if (document.title !== title) document.title = title;
+      if (document.title !== wanted) document.title = wanted;
     };
     apply();
     const observer = new MutationObserver(apply);

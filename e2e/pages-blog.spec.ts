@@ -108,7 +108,6 @@ test.describe("works filters and changing a booking's procedures", () => {
     await expect(cards.first()).toContainText("Коррекция губ");
     await page.getByTestId("works-filter-all").click();
     await expect(cards).toHaveCount(total);
-    await page.getByTestId("works-search-toggle").click();
     await page.getByTestId("works-search").fill("мезо");
     await expect(cards).toHaveCount(1);
     await expect(cards.first()).toContainText("Мезотерапия");
@@ -153,5 +152,96 @@ test.describe("works filters and changing a booking's procedures", () => {
     }
     // A refusal answers 409 on purpose (the browser logs it).
     expect(errors.filter((text) => !text.includes("409"))).toEqual([]);
+  });
+});
+
+test.describe("blog media and the calendar for the doctor", () => {
+  test("a post with a photo, a video and a YouTube video, each with a caption", async ({ page, context }) => {
+    await presetLanguage(context, "ru");
+    const errors = trackPageErrors(page);
+    // No internet in the test run: YouTube pictures and the player are answered empty.
+    await page.route(/youtube|ytimg/, (route) => route.fulfill({ status: 204, body: "" }));
+    await loginAsAdmin(page);
+    await page.goto("/admin/blog");
+    await page.getByTestId("blog-new").click();
+    await page.getByTestId("blog-lang-ru").click();
+    await page.getByTestId("blog-title").fill("Видео о процедуре");
+    await page.getByTestId("blog-body").fill("Смотрите, как проходит процедура.");
+
+    await page.getByTestId("blog-media-add-photo").setInputFiles("e2e/fixtures/photo-a.png");
+    await expect(page.getByTestId("blog-media-item-0")).toBeVisible();
+    await page.getByTestId("blog-media-caption-0").fill("До процедуры");
+
+    // A tiny MP4 (the server checks the "ftyp" signature).
+    const mp4 = Buffer.concat([
+      Buffer.from([0, 0, 0, 24]),
+      Buffer.from("ftypisom"),
+      Buffer.alloc(2048, 1)
+    ]);
+    await page.getByTestId("blog-media-add-video").setInputFiles({ name: "clip.mp4", mimeType: "video/mp4", buffer: mp4 });
+    await expect(page.getByTestId("blog-media-item-1")).toBeVisible();
+    await page.getByTestId("blog-media-caption-1").fill("Сама процедура");
+
+    page.once("dialog", (dialog) => void dialog.accept("https://youtu.be/dQw4w9WgXcQ"));
+    await page.getByTestId("blog-media-add-youtube").click();
+    await expect(page.getByTestId("blog-media-item-2")).toBeVisible();
+    await page.getByTestId("blog-media-caption-2").fill("Интервью");
+
+    await page.getByTestId("blog-save").click();
+    await expect(page.getByText("Сохранено")).toBeVisible();
+
+    const posts = (await (await page.request.get("/api/blog")).json()).posts as Array<{
+      id: string;
+      media: Array<{ kind: string; src: string; caption: { ru: string } }>;
+    }>;
+    const post = posts.find((item) => item.media?.length === 3)!;
+    expect(post.media.map((item) => item.kind)).toEqual(["image", "video", "youtube"]);
+    expect(post.media[2].src).toBe("dQw4w9WgXcQ");
+
+    // The video file is served with Range support.
+    const range = await page.request.get(post.media[1].src, { headers: { Range: "bytes=0-99" } });
+    expect(range.status()).toBe(206);
+    expect(range.headers()["content-range"]).toBe(`bytes 0-99/${mp4.length}`);
+    // A non-video upload is refused.
+    const bad = await page.request.post("/api/admin/blog/upload", {
+      headers: { "Content-Type": "video/mp4" },
+      data: Buffer.from("<html>not a video</html>")
+    });
+    expect(bad.status()).toBe(400);
+
+    await page.goto(`/blog/${post.id}`, { waitUntil: "domcontentloaded" });
+    const media = page.getByTestId("blog-media");
+    await expect(media.locator("figcaption")).toHaveText(["До процедуры", "Сама процедура", "Интервью"]);
+    await expect(media.locator("video")).toHaveCount(1);
+    await expect(media.locator("iframe")).toHaveAttribute("src", /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/);
+    // A direct link keeps the page responsive and sets the tab title.
+    await expect(page).toHaveTitle(/^Видео о процедуре — /);
+    expect(errors.filter((text) => !/video|media|Failed to load resource/i.test(text))).toEqual([]);
+  });
+
+  test("calendar: go to any date; the doctor books on a non-working day", async ({ page, context }) => {
+    await presetLanguage(context, "ru");
+    await loginAsAdmin(page);
+    await page.goto("/admin/calendar");
+    // Next Sunday (a day off in the seed schedule).
+    const sunday = new Date();
+    sunday.setDate(sunday.getDate() + ((7 - sunday.getDay()) % 7 || 7));
+    const key = `${sunday.getFullYear()}-${String(sunday.getMonth() + 1).padStart(2, "0")}-${String(sunday.getDate()).padStart(2, "0")}`;
+    await page.getByTestId("calendar-go-to-date").fill(key);
+    await expect(page.getByTestId(`calendar-column-${key}`)).toBeVisible();
+    await expect(page.getByTestId(`calendar-day-off-${key}`)).toHaveText("Нерабочий день");
+
+    await page.getByTestId(`calendar-cell-${key}-12:00`).click();
+    await page.getByTestId("manual-booking-full-name").fill("Воскресный Клиент");
+    await page.getByTestId("manual-booking-phone").fill("099 777 123");
+    await page.getByTestId("manual-booking-service-search").fill("konsultacia");
+    await page.getByTestId("manual-booking-services").locator("button, label").filter({ hasText: "Консультация косметолога" }).first().click();
+    await page.getByRole("button", { name: "Сохранить" }).click();
+    await expect(page.getByTestId(`calendar-column-${key}`).getByText("12:00–12:30")).toBeVisible();
+    const created = ((await (await page.request.get("/api/admin/bookings")).json()).bookings as Array<{
+      date: string;
+      startTime: string;
+    }>).find((item) => item.date === key && item.startTime === "12:00");
+    expect(created).toBeTruthy();
   });
 });

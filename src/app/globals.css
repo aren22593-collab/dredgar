@@ -47,3 +47,12 @@ textarea {
     @apply w-full rounded-2xl border border-champagne/60 bg-white/90 px-4 py-3 text-base text-ink shadow-sm outline-none transition focus:border-ink focus:ring-4 focus:ring-blush/20;
   }
 }
+
+/* Horizontal chip rows (e.g. the Works filters): scroll without a visible bar. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

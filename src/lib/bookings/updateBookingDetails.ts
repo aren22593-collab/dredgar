@@ -90,6 +90,8 @@ export async function updateBookingDetails(
           endTime
         },
         excludeBookingId: fresh.id,
+        // The doctor may use any day and hour; only another booking at that time stops him.
+        ignoreSchedule: true,
         services: resolvedServices
       });
 

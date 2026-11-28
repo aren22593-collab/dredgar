@@ -34,7 +34,7 @@ export default function PrivacyPage() {
   });
 
   return (
-    <main className="min-h-screen bg-porcelain px-4 py-8 text-ink sm:px-6 lg:px-8" lang={language}>
+    <main className="min-h-screen overflow-x-clip bg-porcelain px-4 py-8 text-ink sm:px-6 lg:px-8" lang={language}>
       <div className="mx-auto max-w-3xl">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
@@ -61,8 +61,8 @@ export default function PrivacyPage() {
           </div>
         </div>
 
-        <article className="mt-6 rounded-3xl border border-champagne/60 bg-white p-6 shadow-soft sm:p-8" data-testid="privacy-policy">
-          <h1 className="flex items-center gap-3 text-3xl font-semibold">
+        <article className="mt-6 min-w-0 rounded-3xl border border-champagne/60 bg-white p-5 shadow-soft [overflow-wrap:anywhere] sm:p-8" data-testid="privacy-policy">
+          <h1 className="flex min-w-0 items-center gap-3 text-2xl font-semibold sm:text-3xl">
             <ShieldCheck className="h-7 w-7 shrink-0 text-sage" aria-hidden="true" />
             {text.title}
           </h1>

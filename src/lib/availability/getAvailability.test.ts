@@ -140,6 +140,37 @@ describe("assertSlotAvailableInData", () => {
   });
 });
 
+describe("assertSlotAvailableInData for the doctor (ignoreSchedule)", () => {
+  const data = baseData({ bookings: [booking("10:00", "11:00")] });
+  const doctor = (date: string, startTime: string, endTime: string, ids = ["hour"]) =>
+    assertSlotAvailableInData(data, [{ date, startTime: "08:00", endTime: "22:00" }], {
+      selectedServiceIds: ids,
+      slot: { date, startTime, endTime },
+      ignoreSchedule: true
+    });
+
+  it("allows a day off, the break, hours outside the schedule and Google busy time", () => {
+    expect(doctor(SUNDAY, "12:00", "13:00").totalDurationMinutes).toBe(60);
+    expect(doctor(WEDNESDAY, "13:00", "14:00").slots).toHaveLength(1);
+    expect(doctor(WEDNESDAY, "20:00", "21:00").totalPrice).toBe(50000);
+  });
+
+  it("still refuses another booking at the same time", () => {
+    expect(() => doctor(WEDNESDAY, "10:30", "11:30")).toThrow(SLOT_TAKEN);
+  });
+
+  it("still refuses a time before notBefore", () => {
+    expect(() =>
+      assertSlotAvailableInData(data, [], {
+        selectedServiceIds: ["hour"],
+        slot: { date: WEDNESDAY, startTime: "12:00", endTime: "13:00" },
+        notBefore: { date: WEDNESDAY, minutes: 13 * 60 },
+        ignoreSchedule: true
+      })
+    ).toThrow(SLOT_UNAVAILABLE);
+  });
+});
+
 describe("getPublicBookingWindow", () => {
   const settings = createDefaultAppData().settings;
 

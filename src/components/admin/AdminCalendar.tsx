@@ -76,6 +76,12 @@ const viewModes: CalendarViewMode[] = ["day", "week", "month"];
 
 const normalize = (value: string) => value.toLowerCase().replace(/\s+/g, " ").trim();
 
+const goToDateLabel: Record<"hy" | "ru" | "en", string> = {
+  hy: "Գնալ ամսաթվին",
+  ru: "Перейти к дате",
+  en: "Go to date"
+};
+
 export default function AdminCalendar() {
   const { language, t } = useLanguage();
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -519,6 +525,22 @@ export default function AdminCalendar() {
               <CalendarDays className="h-4 w-4" aria-hidden="true" />
               {t.calendar.today}
             </button>
+            {/* Jump straight to any date (e.g. the 29th or the 30th): opens that day. */}
+            <label
+              className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-champagne/70 bg-white px-3 py-1 text-sm font-semibold text-ink"
+              title={goToDateLabel[language]}
+            >
+              <span className="whitespace-nowrap">{goToDateLabel[language]}</span>
+              <input
+                type="date"
+                value={selectedDateKey}
+                onChange={(event) => {
+                  if (/^\d{4}-\d{2}-\d{2}$/.test(event.target.value)) openDay(event.target.value);
+                }}
+                className="min-h-9 rounded-xl border border-champagne/60 bg-porcelain px-2 text-sm"
+                data-testid="calendar-go-to-date"
+              />
+            </label>
             <button
               type="button"
               onClick={loadBookings}

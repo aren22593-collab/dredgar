@@ -2,10 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, CalendarDays } from "lucide-react";
+import { ArrowRight, CalendarDays, PlayCircle } from "lucide-react";
 import SitePage from "@/components/SitePage";
 import { translations } from "@/data/translations";
-import { excerpt, textIn } from "@/lib/blog/blog";
+import { coverOf, excerpt, textIn } from "@/lib/blog/blog";
 import { formatDate } from "@/lib/i18n/formatDate";
 import { useStoredLanguage } from "@/lib/i18n/languageStore";
 import { usePublicSiteData } from "@/lib/site/usePublicSiteData";
@@ -35,6 +35,8 @@ export default function BlogPage() {
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {posts.map((post) => {
               const title = textIn(post.title, language);
+              const cover = coverOf(post);
+              const hasVideo = (post.media ?? []).some((item) => item.kind !== "image");
               return (
                 <Link
                   key={post.id}
@@ -42,9 +44,16 @@ export default function BlogPage() {
                   className="group flex flex-col overflow-hidden rounded-2xl border border-champagne/50 bg-white shadow-soft transition hover:-translate-y-1 hover:shadow-premium"
                   data-testid={`blog-card-${post.id}`}
                 >
-                  {post.imageUrl ? (
+                  {cover ? (
                     <div className="relative aspect-[4/3] bg-champagne-glow">
-                      <Image src={post.imageUrl} alt={title} fill unoptimized sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="object-cover" />
+                      <Image src={cover} alt={title} fill unoptimized sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="object-cover" />
+                      {hasVideo ? (
+                        <PlayCircle className="absolute bottom-3 right-3 h-9 w-9 text-white drop-shadow" aria-hidden="true" />
+                      ) : null}
+                    </div>
+                  ) : hasVideo ? (
+                    <div className="flex aspect-[4/3] items-center justify-center bg-ink text-white">
+                      <PlayCircle className="h-14 w-14" aria-hidden="true" />
                     </div>
                   ) : null}
                   <div className="flex flex-1 flex-col p-5">

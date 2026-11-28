@@ -246,16 +246,27 @@ export default function CalendarTimeGrid({
               style={{ height }}
               data-testid={`calendar-column-${dateKey}`}
             >
+              {/* Any empty half hour opens a new booking: the doctor may book on a day off,
+                  in a closed day or outside the hours (the free slots above are the
+                  public ones). */}
               {rows.map((minutes) => (
-                <div
+                <button
                   key={minutes}
-                  className={`border-b ${minutes % 60 === 0 ? "border-champagne/50" : "border-champagne/25"}`}
+                  type="button"
+                  tabIndex={-1}
+                  onClick={() => onSelectFreeSlot(dateKey, label(minutes))}
+                  className={`block w-full cursor-copy border-b hover:bg-sage/[0.06] ${minutes % 60 === 0 ? "border-champagne/50" : "border-champagne/25"}`}
                   style={{ height: ROW_HEIGHT }}
+                  aria-label={`${label(minutes)}`}
+                  data-testid={`calendar-cell-${dateKey}-${label(minutes)}`}
                 />
               ))}
 
               {schedule?.working === false ? (
-                <p className="absolute inset-x-2 top-3 text-center text-xs font-semibold text-graphite/50">
+                <p
+                  className="pointer-events-none absolute inset-x-2 top-3 text-center text-xs font-semibold text-graphite/50"
+                  data-testid={`calendar-day-off-${dateKey}`}
+                >
                   {t.calendar.dayOff}
                 </p>
               ) : null}

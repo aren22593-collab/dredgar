@@ -8,11 +8,12 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const data = await appRepository.getData();
-    const posts = publishedPosts(data.blogPosts).map(({ id, title, body, imageUrl, date }) => ({
+    const posts = publishedPosts(data.blogPosts).map(({ id, title, body, imageUrl, media, date }) => ({
       id,
       title,
       body,
       imageUrl,
+      media: media ?? [],
       date
     }));
     return ok({ posts });

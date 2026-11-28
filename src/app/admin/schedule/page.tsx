@@ -145,7 +145,7 @@ export default function AdminSchedulePage() {
         {workingHours.map((day, index) => (
           <article
             key={day.dayOfWeek}
-            className="rounded-3xl border border-champagne/60 bg-white/86 p-5 shadow-soft"
+            className="min-w-0 rounded-3xl border border-champagne/60 bg-white/86 p-4 shadow-soft sm:p-5"
           >
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-xl font-semibold">{t.weekdays[day.dayOfWeek]}</h2>
@@ -159,19 +159,19 @@ export default function AdminSchedulePage() {
               </label>
             </div>
             <div className="mt-4 grid grid-cols-2 gap-3">
-              <label>
+              <label className="min-w-0">
                 <span className="field-label">{t.schedule.start}</span>
                 <input
-                  className="field-control min-h-12"
+                  className="field-control min-h-12 w-full min-w-0"
                   type="time"
                   value={day.startTime}
                   onChange={(event) => updateDay(index, { startTime: event.target.value })}
                 />
               </label>
-              <label>
+              <label className="min-w-0">
                 <span className="field-label">{t.schedule.end}</span>
                 <input
-                  className="field-control min-h-12"
+                  className="field-control min-h-12 w-full min-w-0"
                   type="time"
                   value={day.endTime}
                   onChange={(event) => updateDay(index, { endTime: event.target.value })}
@@ -193,9 +193,9 @@ export default function AdminSchedulePage() {
               <div className="mt-3 grid gap-2">
                 {day.breaks.length ? (
                   day.breaks.map((breakTime, breakIndex) => (
-                    <div key={`${day.dayOfWeek}-${breakIndex}`} className="grid grid-cols-[1fr_1fr_auto] gap-2">
+                    <div key={`${day.dayOfWeek}-${breakIndex}`} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2">
                       <input
-                        className="field-control min-h-11"
+                        className="field-control min-h-11 w-full min-w-0"
                         type="time"
                         value={breakTime.startTime}
                         onChange={(event) =>
@@ -203,7 +203,7 @@ export default function AdminSchedulePage() {
                         }
                       />
                       <input
-                        className="field-control min-h-11"
+                        className="field-control min-h-11 w-full min-w-0"
                         type="time"
                         value={breakTime.endTime}
                         onChange={(event) =>

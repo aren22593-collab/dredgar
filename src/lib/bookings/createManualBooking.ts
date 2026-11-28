@@ -31,7 +31,9 @@ export async function createManualBooking(input: unknown) {
     slot,
     // The doctor is not bound by the public notice or horizon, only by "not
     // in the past".
-    notBefore: earliestStartFromNow(0)
+    notBefore: earliestStartFromNow(0),
+    // Days off, closed days and hours outside the schedule are allowed for the doctor.
+    ignoreSchedule: true
   };
   // Fail fast before touching the client card; the binding check is below.
   await assertSlotIsAvailable(slotCheck);

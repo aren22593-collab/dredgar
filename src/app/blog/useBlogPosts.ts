@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { BlogPost } from "@/types/domain";
 
-export type PublicBlogPost = Pick<BlogPost, "id" | "title" | "body" | "imageUrl" | "date">;
+export type PublicBlogPost = Pick<BlogPost, "id" | "title" | "body" | "imageUrl" | "media" | "date">;
 
 /** Published posts from /api/blog; null while loading. */
 export function useBlogPosts() {

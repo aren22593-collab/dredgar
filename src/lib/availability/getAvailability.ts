@@ -219,6 +219,12 @@ export type SlotCheckInput = {
   excludeBookingId?: string;
   notBefore?: SlotLowerBound;
   services?: Service[];
+  /**
+   * The doctor booking from the admin: working hours, days off, breaks and
+   * Google busy time do not stop him (he may call a client in on a Sunday);
+   * only another active booking at the same time (or a time in the past) does.
+   */
+  ignoreSchedule?: boolean;
 };
 
 /**
@@ -233,8 +239,31 @@ export type SlotCheckInput = {
 export function assertSlotAvailableInData(
   data: AppData,
   googleBusy: TimeSlot[],
-  { selectedServiceIds, slot, excludeBookingId, notBefore, services }: SlotCheckInput
+  { selectedServiceIds, slot, excludeBookingId, notBefore, services, ignoreSchedule }: SlotCheckInput
 ): Availability {
+  if (ignoreSchedule) {
+    const chosen = resolveServices(data, selectedServiceIds, services);
+    const requested = slotToInterval(slot);
+    if (
+      notBefore &&
+      (slot.date < notBefore.date ||
+        (slot.date === notBefore.date && requested.start < notBefore.minutes))
+    ) {
+      throw new Error(SLOT_UNAVAILABLE);
+    }
+    const overlaps = data.bookings.some(
+      (booking) =>
+        booking.id !== excludeBookingId &&
+        booking.date === slot.date &&
+        busyStatuses.includes(booking.status) &&
+        intervalsOverlap(requested, slotToInterval(booking))
+    );
+    if (overlaps) {
+      throw new Error(SLOT_TAKEN);
+    }
+    return { services: chosen, ...calculateTotals(chosen), slots: [slot] } as Availability;
+  }
+
   const availability = computeAvailability(data, googleBusy, {
     selectedServiceIds,
     dateFrom: slot.date,

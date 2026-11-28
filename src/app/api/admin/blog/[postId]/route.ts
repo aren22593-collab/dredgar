@@ -26,6 +26,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
           title: input.title,
           body: input.body,
           imageUrl: input.imageUrl || undefined,
+          media: input.media ?? [],
           published: input.published,
           date: input.date,
           updatedAt: new Date().toISOString()

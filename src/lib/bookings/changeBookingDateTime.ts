@@ -49,6 +49,8 @@ export async function changeBookingDateTime(bookingId: string, slot: TimeSlot) {
       selectedServiceIds: fresh.selectedServiceIds,
       slot,
       excludeBookingId: fresh.id,
+      // The doctor may use any day and hour; only another booking at that time stops him.
+      ignoreSchedule: true,
       notBefore,
       // Moving a booking keeps its agreed services, duration and price.
       services: fresh.servicesSnapshot

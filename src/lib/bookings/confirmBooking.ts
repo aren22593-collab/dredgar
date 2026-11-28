@@ -56,6 +56,8 @@ export async function confirmBooking(bookingId: string) {
         endTime: fresh.endTime
       },
       excludeBookingId: fresh.id,
+      // The doctor may use any day and hour; only another booking at that time stops him.
+      ignoreSchedule: true,
       // Agreed services/duration, even if the service was edited or
       // deactivated since the request.
       services: fresh.servicesSnapshot

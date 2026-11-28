@@ -31,6 +31,7 @@ export async function POST(request: NextRequest) {
       title: input.title,
       body: input.body,
       imageUrl: input.imageUrl || undefined,
+      media: input.media ?? [],
       published: input.published,
       date: input.date,
       createdAt: now,

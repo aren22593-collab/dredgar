@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useParams } from "next/navigation";
+import BlogMediaView from "@/components/BlogMediaView";
 import SitePage from "@/components/SitePage";
 import { translations } from "@/data/translations";
 import { textIn } from "@/lib/blog/blog";
@@ -39,6 +40,7 @@ export default function BlogPostPage() {
               </div>
             ) : null}
             <div className="whitespace-pre-line text-lg leading-8 text-graphite">{textIn(post.body, language)}</div>
+            <BlogMediaView media={post.media ?? []} language={language} />
           </>
         ) : posts === null ? (
           <div className="min-h-[40vh]" />

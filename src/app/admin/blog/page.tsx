@@ -2,16 +2,16 @@
 
 import { type ChangeEvent, useCallback, useEffect, useState } from "react";
 import Image from "next/image";
-import { Eye, EyeOff, ImagePlus, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, Film, ImagePlus, Pencil, Plus, Trash2, X, Youtube } from "lucide-react";
 import AdminShell from "@/components/admin/AdminShell";
 import { languageOptions, type Language } from "@/data/translations";
 import { adminFetch } from "@/lib/admin/adminFetch";
-import { textIn } from "@/lib/blog/blog";
+import { textIn, youtubeId } from "@/lib/blog/blog";
 import { translateApiError } from "@/lib/i18n/apiError";
 import { formatDate } from "@/lib/i18n/formatDate";
 import { useLanguage } from "@/lib/i18n/useLanguage";
 import { clinicToday } from "@/lib/time/clinicTime";
-import type { BlogPost, LocalizedText } from "@/types/domain";
+import type { BlogMedia, BlogPost, LocalizedText } from "@/types/domain";
 
 /**
  * The doctor's blog: write, edit, hide and delete posts. Every post can have a
@@ -47,6 +47,19 @@ const labels: Record<
     language: string;
     oneLanguageHint: string;
     openSite: string;
+    photo2: string;
+    media: string;
+    mediaHint: string;
+    addMediaPhoto: string;
+    addVideo: string;
+    addYoutube: string;
+    youtubePrompt: string;
+    youtubeInvalid: string;
+    caption: string;
+    uploading: string;
+    videoTooLarge: string;
+    up: string;
+    down: string;
   }
 > = {
   hy: {
@@ -74,7 +87,20 @@ const labels: Record<
     titleRequired: "Գրեք վերնագիրը գոնե մեկ լեզվով։",
     language: "Լեզու",
     oneLanguageHint: "Բավական է գրել մեկ լեզվով. մյուս լեզուներով կայքը ցույց կտա այդ տեքստը։",
-    openSite: "Բացել բլոգը կայքում"
+    openSite: "Բացել բլոգը կայքում",
+    photo2: "Գլխավոր նկար (ցուցակում)",
+    media: "Նկարներ և տեսանյութեր",
+    mediaHint: "Տեքստից ներքև։ Ամեն նկարի կամ տեսանյութի տակ կարող եք գրել բացատրություն։",
+    addMediaPhoto: "Նկար",
+    addVideo: "Տեսանյութ",
+    addYoutube: "YouTube հղում",
+    youtubePrompt: "Տեղադրեք YouTube տեսանյութի հղումը",
+    youtubeInvalid: "Սա YouTube տեսանյութի հղում չէ։",
+    caption: "Տեքստ նկարի / տեսանյութի տակ",
+    uploading: "Վերբեռնվում է…",
+    videoTooLarge: "Տեսանյութը մեծ է (առավելագույնը 200 ՄԲ)։ Մեծ տեսանյութերի համար օգտագործեք YouTube հղում։",
+    up: "Վերև",
+    down: "Ներքև"
   },
   ru: {
     title: "Блог",
@@ -101,7 +127,20 @@ const labels: Record<
     titleRequired: "Напишите заголовок хотя бы на одном языке.",
     language: "Язык",
     oneLanguageHint: "Достаточно одного языка: на других языках сайт покажет этот текст.",
-    openSite: "Открыть блог на сайте"
+    openSite: "Открыть блог на сайте",
+    photo2: "Главное фото (в списке)",
+    media: "Фото и видео",
+    mediaHint: "Под текстом. Под каждым фото или видео можно написать подпись.",
+    addMediaPhoto: "Фото",
+    addVideo: "Видео",
+    addYoutube: "Ссылка YouTube",
+    youtubePrompt: "Вставьте ссылку на видео YouTube",
+    youtubeInvalid: "Это не ссылка на видео YouTube.",
+    caption: "Текст под фото / видео",
+    uploading: "Загружается…",
+    videoTooLarge: "Видео слишком большое (максимум 200 МБ). Для больших видео используйте ссылку YouTube.",
+    up: "Выше",
+    down: "Ниже"
   },
   en: {
     title: "Blog",
@@ -128,7 +167,20 @@ const labels: Record<
     titleRequired: "Write the title in at least one language.",
     language: "Language",
     oneLanguageHint: "One language is enough: in the others the site shows that text.",
-    openSite: "Open the blog on the site"
+    openSite: "Open the blog on the site",
+    photo2: "Main photo (in the list)",
+    media: "Photos and videos",
+    mediaHint: "Below the text. You can write a caption under each photo or video.",
+    addMediaPhoto: "Photo",
+    addVideo: "Video",
+    addYoutube: "YouTube link",
+    youtubePrompt: "Paste the YouTube video link",
+    youtubeInvalid: "This is not a YouTube video link.",
+    caption: "Text under the photo / video",
+    uploading: "Uploading…",
+    videoTooLarge: "The video is too large (200 MB at most). Use a YouTube link for large videos.",
+    up: "Up",
+    down: "Down"
   }
 };
 
@@ -137,6 +189,7 @@ type Draft = {
   title: LocalizedText;
   body: LocalizedText;
   imageUrl: string;
+  media: BlogMedia[];
   published: boolean;
   date: string;
 };
@@ -147,6 +200,7 @@ const newDraft = (): Draft => ({
   title: emptyText(),
   body: emptyText(),
   imageUrl: "",
+  media: [],
   published: true,
   date: clinicToday()
 });
@@ -156,6 +210,7 @@ const draftOf = (post: BlogPost): Draft => ({
   title: { ...emptyText(), ...post.title },
   body: { ...emptyText(), ...post.body },
   imageUrl: post.imageUrl ?? "",
+  media: (post.media ?? []).map((item) => ({ ...item, caption: { ...emptyText(), ...item.caption } })),
   published: post.published,
   date: post.date
 });
@@ -164,6 +219,7 @@ const toInput = (draft: Draft) => ({
   title: draft.title,
   body: draft.body,
   imageUrl: draft.imageUrl,
+  media: draft.media,
   published: draft.published,
   date: draft.date
 });
@@ -260,6 +316,100 @@ export default function AdminBlogPage() {
       setBusy(false);
     }
   };
+
+  const mediaId = () => `m_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+
+  const addMedia = (item: Omit<BlogMedia, "id" | "caption">) =>
+    setDraft((current) =>
+      current ? { ...current, media: [...current.media, { ...item, id: mediaId(), caption: emptyText() }] } : current
+    );
+
+  const uploadMediaPhoto = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const formData = new FormData();
+      formData.set("file", file);
+      const response = await adminFetch("/api/admin/portfolio/upload", { method: "POST", body: formData });
+      const data = await response.json();
+      if (!response.ok || data.success !== true || typeof data.imageUrl !== "string") {
+        throw new Error(translateApiError(data, t));
+      }
+      addMedia({ kind: "image", src: data.imageUrl });
+    } catch (error) {
+      setNotice({ type: "error", text: error instanceof Error ? error.message : t.clients.somethingWentWrong });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const uploadVideo = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+    if (file.size > 200 * 1024 * 1024) {
+      setNotice({ type: "error", text: l.videoTooLarge });
+      return;
+    }
+    setBusy(true);
+    setNotice({ type: "success", text: l.uploading });
+    try {
+      // The file is the body: the server streams it to disk.
+      const response = await adminFetch("/api/admin/blog/upload", {
+        method: "POST",
+        headers: { "Content-Type": file.type || "video/mp4" },
+        body: file
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.success !== true || typeof data.url !== "string") {
+        throw new Error(data.code === "file_too_large" ? l.videoTooLarge : translateApiError(data, t));
+      }
+      addMedia({ kind: "video", src: data.url });
+      setNotice(null);
+    } catch (error) {
+      setNotice({ type: "error", text: error instanceof Error ? error.message : t.clients.somethingWentWrong });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const addYoutube = () => {
+    const link = window.prompt(l.youtubePrompt);
+    if (!link) return;
+    const id = youtubeId(link);
+    if (!id) {
+      setNotice({ type: "error", text: l.youtubeInvalid });
+      return;
+    }
+    addMedia({ kind: "youtube", src: id });
+  };
+
+  const updateMedia = (id: string, change: (item: BlogMedia) => BlogMedia | null) =>
+    setDraft((current) =>
+      current
+        ? {
+            ...current,
+            media: current.media.flatMap((item) => {
+              if (item.id !== id) return [item];
+              const next = change(item);
+              return next ? [next] : [];
+            })
+          }
+        : current
+    );
+
+  const moveMedia = (index: number, direction: -1 | 1) =>
+    setDraft((current) => {
+      if (!current) return current;
+      const target = index + direction;
+      if (target < 0 || target >= current.media.length) return current;
+      const media = [...current.media];
+      [media[index], media[target]] = [media[target], media[index]];
+      return { ...current, media };
+    });
 
   return (
     <AdminShell title={l.title} subtitle={l.subtitle}>
@@ -366,7 +516,7 @@ export default function AdminBlogPage() {
           </div>
 
           <div className="mt-4">
-            <span className="field-label">{l.photo}</span>
+            <span className="field-label">{l.photo2}</span>
             {draft.imageUrl ? (
               <div className="mt-1 flex flex-wrap items-end gap-3">
                 <div className="relative h-32 w-44 overflow-hidden rounded-2xl bg-champagne-glow">
@@ -395,6 +545,124 @@ export default function AdminBlogPage() {
                 />
               </label>
             )}
+          </div>
+
+          <div className="mt-5" data-testid="blog-media-editor">
+            <span className="field-label">{l.media}</span>
+            <p className="-mt-1 mb-2 text-xs text-graphite/60">{l.mediaHint}</p>
+            <div className="grid gap-3">
+              {draft.media.map((item, index) => (
+                <div
+                  key={item.id}
+                  className="grid gap-3 rounded-2xl border border-champagne/60 bg-pearl/60 p-3 sm:grid-cols-[11rem_1fr]"
+                  data-testid={`blog-media-item-${index}`}
+                >
+                  <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-ink">
+                    {item.kind === "image" ? (
+                      <Image src={item.src} alt="" fill unoptimized sizes="176px" className="object-cover" />
+                    ) : item.kind === "video" ? (
+                      <video src={item.src} muted playsInline preload="metadata" className="h-full w-full object-cover" />
+                    ) : (
+                      <Image
+                        src={`https://i.ytimg.com/vi/${item.src}/hqdefault.jpg`}
+                        alt=""
+                        fill
+                        unoptimized
+                        sizes="176px"
+                        className="object-cover"
+                      />
+                    )}
+                    <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white">
+                      {item.kind === "image" ? l.addMediaPhoto : item.kind === "video" ? l.addVideo : "YouTube"}
+                    </span>
+                  </div>
+                  <div className="min-w-0">
+                    <label className="block">
+                      <span className="text-xs font-semibold text-graphite/60">{l.caption}</span>
+                      <textarea
+                        className="field-control mt-1 min-h-20"
+                        value={item.caption[editLanguage]}
+                        maxLength={1000}
+                        onChange={(event) =>
+                          updateMedia(item.id, (current) => ({
+                            ...current,
+                            caption: { ...current.caption, [editLanguage]: event.target.value }
+                          }))
+                        }
+                        data-testid={`blog-media-caption-${index}`}
+                      />
+                    </label>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => moveMedia(index, -1)}
+                        disabled={index === 0}
+                        aria-label={l.up}
+                        title={l.up}
+                        className="rounded-xl border border-champagne/70 bg-white p-2 disabled:opacity-30"
+                      >
+                        <ArrowUp className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moveMedia(index, 1)}
+                        disabled={index === draft.media.length - 1}
+                        aria-label={l.down}
+                        title={l.down}
+                        className="rounded-xl border border-champagne/70 bg-white p-2 disabled:opacity-30"
+                      >
+                        <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateMedia(item.id, () => null)}
+                        className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700"
+                        data-testid={`blog-media-remove-${index}`}
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        {l.remove}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl border border-champagne/70 bg-white px-4 text-sm font-semibold text-ink">
+                <ImagePlus className="h-4 w-4" aria-hidden="true" />
+                {l.addMediaPhoto}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  onChange={(event) => void uploadMediaPhoto(event)}
+                  disabled={busy}
+                  data-testid="blog-media-add-photo"
+                />
+              </label>
+              <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl border border-champagne/70 bg-white px-4 text-sm font-semibold text-ink">
+                <Film className="h-4 w-4" aria-hidden="true" />
+                {busy ? l.uploading : l.addVideo}
+                <input
+                  type="file"
+                  accept="video/mp4,video/webm,video/quicktime"
+                  className="sr-only"
+                  onChange={(event) => void uploadVideo(event)}
+                  disabled={busy}
+                  data-testid="blog-media-add-video"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={addYoutube}
+                disabled={busy}
+                className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-champagne/70 bg-white px-4 text-sm font-semibold text-ink"
+                data-testid="blog-media-add-youtube"
+              >
+                <Youtube className="h-4 w-4" aria-hidden="true" />
+                {l.addYoutube}
+              </button>
+            </div>
           </div>
 
           <div className="mt-5 flex flex-wrap gap-2">

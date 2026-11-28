@@ -21,7 +21,6 @@ export default function Portfolio({ language, items, showHeading = true, withFil
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [category, setCategory] = useState<string>("all");
   const [query, setQuery] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
   const allItems = useMemo(
     () => items.filter((item) => item.active).sort((a, b) => a.order - b.order),
     [items]
@@ -60,64 +59,47 @@ export default function Portfolio({ language, items, showHeading = true, withFil
       ) : null}
 
       {withFilters ? (
-        <div className="mb-6" data-testid="works-filters">
-          <div className="flex items-center gap-2">
-            <div className="-mx-4 flex min-w-0 flex-1 gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-              {(["all", ...categories] as string[]).map((key) => {
-                const isActive = category === key;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => {
-                      setCategory(key);
-                      setActiveIndex(null);
-                    }}
-                    aria-pressed={isActive}
-                    className={`min-h-11 shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition ${
-                      isActive
-                        ? "border-ink bg-ink text-white shadow-soft"
-                        : "border-champagne/70 bg-white/72 text-graphite hover:border-ink/30 hover:bg-white"
-                    }`}
-                    data-testid={`works-filter-${key}`}
-                  >
-                    {categoryNames[key as CategoryKey] ?? key}
-                  </button>
-                );
-              })}
-            </div>
-            <button
-              type="button"
-              onClick={() => setSearchOpen((open) => !open)}
-              aria-expanded={searchOpen}
-              aria-label={t.openSearch}
-              title={t.openSearch}
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition ${
-                searchOpen || query ? "border-ink bg-ink text-white" : "border-champagne/70 bg-white text-ink"
-              }`}
-              data-testid="works-search-toggle"
-            >
-              <Search className="h-5 w-5" aria-hidden="true" />
-            </button>
+        <div className="mb-6 grid gap-3" data-testid="works-filters">
+          {/* The search is always there, full width; the categories scroll sideways under it. */}
+          <label className="relative block">
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-graphite/50" aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setActiveIndex(null);
+              }}
+              placeholder={t.search}
+              aria-label={t.search}
+              className="h-12 w-full rounded-full border border-champagne/70 bg-white pl-12 pr-4 text-base text-ink shadow-soft outline-none transition placeholder:text-graphite/45 focus:border-ink/40 focus:ring-2 focus:ring-ink/10"
+              data-testid="works-search"
+            />
+          </label>
+          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+            {(["all", ...categories] as string[]).map((key) => {
+              const isActive = category === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => {
+                    setCategory(key);
+                    setActiveIndex(null);
+                  }}
+                  aria-pressed={isActive}
+                  className={`h-10 shrink-0 whitespace-nowrap rounded-full border px-4 text-sm font-semibold transition ${
+                    isActive
+                      ? "border-ink bg-ink text-white shadow-soft"
+                      : "border-champagne/70 bg-white/80 text-graphite hover:border-ink/30 hover:bg-white"
+                  }`}
+                  data-testid={`works-filter-${key}`}
+                >
+                  {categoryNames[key as CategoryKey] ?? key}
+                </button>
+              );
+            })}
           </div>
-          {searchOpen ? (
-            <label className="relative mt-3 block">
-              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sage" aria-hidden="true" />
-              <input
-                type="search"
-                autoFocus
-                value={query}
-                onChange={(event) => {
-                  setQuery(event.target.value);
-                  setActiveIndex(null);
-                }}
-                placeholder={t.search}
-                aria-label={t.search}
-                className="field-control pl-12"
-                data-testid="works-search"
-              />
-            </label>
-          ) : null}
         </div>
       ) : null}
 
