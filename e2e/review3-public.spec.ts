@@ -48,8 +48,9 @@ test.describe("review3: address links everywhere (390 px, hy default)", () => {
     const heroLink = page.getByTestId("clinic-address-link");
     await expect(heroLink).toHaveCount(1);
     await expect(heroLink).toHaveAttribute("href", href("hy"));
-    // On a phone the hero shows no address (the doctor's face stays visible): the other pages' footer has it.
-    await expect(heroLink).toBeHidden();
+    // The hero shows the address on a phone too, under the doctor's sentence; a tap opens the map.
+    await expect(heroLink).toBeVisible();
+    await expect(page.getByTestId("hero-bio")).toHaveText("Ձեր գեղեցկության ճանապարհը սկսվում է այստեղ");
     await noOverflow(page, "landing hy 390");
     await page.goto("/about");
     const footerLink = page.locator("footer").getByTestId("clinic-address-link");

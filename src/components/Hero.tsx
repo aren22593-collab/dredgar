@@ -61,21 +61,21 @@ export default function Hero({
       <div className="relative z-10 flex min-h-svh items-end">
         <div className="mx-auto w-full max-w-6xl px-4 pb-6 pt-28 sm:px-6 sm:pb-14 lg:px-8 lg:pb-20">
           <div className="max-w-3xl animate-fade-up">
-            {/* On a phone the address stays in the footer, so the doctor's face is not covered. */}
-            <ClinicAddressLink
-              address={clinic.address}
-              title={t.footer.openMap}
-              className="mb-4 hidden min-h-11 items-center gap-2 rounded-full border border-white/22 bg-white/12 px-4 py-2 text-sm font-medium text-white/90 backdrop-blur-xl transition hover:bg-white/20 sm:inline-flex"
-            />
             <h1 className="text-4xl font-semibold leading-[0.98] text-white sm:text-6xl lg:text-7xl">
               {clinic.doctorName}
             </h1>
             <p className="mt-2 text-lg font-medium text-champagne sm:mt-4 sm:text-2xl">
               {clinic.specialization}
             </p>
-            <p className="mt-5 hidden max-w-2xl text-base leading-7 text-white/84 sm:block sm:text-lg">
+            {/* Name, specialization, the doctor's sentence and the address (a tap opens the map), on every screen. */}
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-white/86 sm:mt-5 sm:text-lg sm:leading-7" data-testid="hero-bio">
               {t.hero.bio}
             </p>
+            <ClinicAddressLink
+              address={clinic.address}
+              title={t.footer.openMap}
+              className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-full border border-white/22 bg-white/12 px-4 py-2 text-sm font-medium text-white/90 backdrop-blur-xl transition hover:bg-white/20 sm:mt-4"
+            />
 
             <div className="mt-5 flex max-w-xl flex-col gap-3 sm:mt-8">
               <button

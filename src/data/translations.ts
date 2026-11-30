@@ -45,7 +45,7 @@ export const translations = {
     },
     hero: {
       bio:
-        "Էսթետիկ բժշկություն՝ նուրբ մոտեցմամբ, բժշկական ճշգրտությամբ և բնական արդյունքի հանդեպ բարձր պահանջով։",
+        "Ձեր գեղեցկության ճանապարհը սկսվում է այստեղ",
       addressLabel: "Հասցե"
     },
     about: {
@@ -215,7 +215,7 @@ export const translations = {
     },
     hero: {
       bio:
-        "Эстетическая медицина с деликатным подходом, медицинской точностью и фокусом на естественный результат.",
+        "Ваш путь к красоте начинается здесь",
       addressLabel: "Адрес"
     },
     about: {
@@ -381,7 +381,7 @@ export const translations = {
     },
     hero: {
       bio:
-        "A refined medical aesthetic approach with clinical precision, calm confidence, and a natural-result philosophy.",
+        "Your path to beauty starts here",
       addressLabel: "Address"
     },
     about: {
