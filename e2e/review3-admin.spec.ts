@@ -253,7 +253,7 @@ test.describe("review3: doctor in Armenian", () => {
     const replies = (data.queue as Array<{ type: string; phone: string; message: string }>).filter((item) => item.type === "sms_auto_reply");
     expect(replies.filter((r) => r.phone === anna.phone)).toHaveLength(1);
     expect(replies.filter((r) => r.phone !== anna.phone)).toHaveLength(0);
-    expect(replies[0].message).toBe("Կարող եք գրանցվել այս հղումով՝ https://dredgar.example/#booking");
+    expect(replies[0].message).toBe("Կարող եք գրանցվել այս հղումով՝ https://dredgar.example/book");
 
     // The doctor sees it in Messages, also on the phone.
     await page.setViewportSize({ width: 390, height: 844 });

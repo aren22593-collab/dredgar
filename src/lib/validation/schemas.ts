@@ -99,7 +99,8 @@ export const availabilityRequestSchema = z.object({
   selectedServiceIds: z.array(z.string().min(1)).min(1),
   dateFrom: dateKeySchema,
   daysAhead: z.number().int().min(1).max(60).optional(),
-  limit: z.number().int().min(1).max(96).optional()
+  // The booking calendar asks for every free time of the whole booking window.
+  limit: z.number().int().min(1).max(2000).optional()
 });
 
 export const messageChannelSchema = z.enum(["sms", "whatsapp", "telegram"]);

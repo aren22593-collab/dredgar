@@ -66,8 +66,12 @@ test.describe("review4: no clients' bot configured", () => {
     const site = await (await request.get(`${BASE}/api/site-data`)).json();
     expect(site.telegramAvailable).not.toBe(true);
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`${BASE}/`);
+    await page.goto(`${BASE}/book`);
+    await page.getByTestId("book-any-day").click();
     await page.getByTestId("service-toggle-consultation-primary").click();
+    await page.getByTestId("book-next").click();
+    await page.getByTestId("book-suggestion-0").click();
+    await page.getByTestId("book-next").click();
     // Without the clients' bot SMS is the only automatic channel: nothing to pick.
     await expect(page.getByTestId("booking-first-name")).toBeVisible();
     await expect(page.getByTestId("booking-channel")).toHaveCount(0);

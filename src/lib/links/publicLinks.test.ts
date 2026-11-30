@@ -17,6 +17,6 @@ describe("public links", () => {
     vi.stubEnv("PUBLIC_SITE_URL", "not a url");
     expect(publicSiteUrl()).toBe("");
     vi.stubEnv("PUBLIC_SITE_URL", "https://dredgar.am/");
-    expect(bookingUrl()).toBe("https://dredgar.am/#booking");
+    expect(bookingUrl()).toBe("https://dredgar.am/book");
   });
 });

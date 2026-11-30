@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { loginAsAdmin, presetLanguage, snap, trackPageErrors, type Lang } from "./helpers";
+import { chooseBookingDate, goToDetails, loginAsAdmin, presetLanguage, showCalendarDay, snap, startBooking, trackPageErrors, type Lang } from "./helpers";
 import { clinicDate, nextWeekday } from "./seed.mjs";
 
 const service = "consultation-primary";
@@ -32,9 +32,12 @@ test.describe("review: address links", () => {
       const address: string = site.settings.clinic.address[lang];
       const expected = MAPS + encodeURIComponent(address.trim());
 
+      // The home page is only the first screen (the hero's address); the footer is on the other pages.
       await page.goto("/");
+      await expect(page.getByTestId("clinic-address-link")).toHaveCount(1);
+      await page.goto("/about");
       const links = page.getByTestId("clinic-address-link");
-      expect(await links.count()).toBeGreaterThanOrEqual(2);
+      expect(await links.count()).toBeGreaterThanOrEqual(1);
       for (const link of await links.all()) {
         await expect(link).toHaveAttribute("href", expected);
         await expect(link).toHaveAttribute("target", "_blank");
@@ -45,7 +48,8 @@ test.describe("review: address links", () => {
 
       await page.goto("/privacy");
       const privacyLinks = page.getByTestId("privacy-policy").getByTestId("clinic-address-link");
-      expect(await privacyLinks.count(), "privacy policy body has an address link").toBeGreaterThanOrEqual(1);
+      // The policy text loads after the page: wait for it before counting.
+      await expect(privacyLinks.first(), "privacy policy body has an address link").toBeAttached();
       await expect(privacyLinks.first()).toHaveAttribute("href", expected);
       expect(errors).toEqual([]);
     });
@@ -57,10 +61,10 @@ test.describe("review: client booking", () => {
     await presetLanguage(context, "en");
     const errors = trackPageErrors(page);
     const date = freeDays()[0];
-    await page.goto("/");
-    await page.getByTestId(`service-toggle-${service}`).click();
-    await page.getByTestId(`booking-date-${date}`).click();
+    await startBooking(page, [service]);
+    await chooseBookingDate(page, date);
     await page.getByTestId("booking-slot-10:00").click();
+    await goToDetails(page);
     await page.getByTestId("booking-first-name").fill("Review");
     await page.getByTestId("booking-last-name").fill("Desktop");
     await page.getByTestId("booking-phone").fill("077 555 101");
@@ -81,11 +85,15 @@ test.describe("review: client booking", () => {
     const date = freeDays()[0];
     await page.goto("/");
     await noOverflow(page, "landing mobile");
-    await page.getByTestId(`service-toggle-${service}`).click();
-    const dateButton = page.getByTestId(`booking-date-${date}`);
-    await dateButton.scrollIntoViewIfNeeded();
-    await dateButton.click();
+    await page.goto("/book");
+    await noOverflow(page, "booking day step mobile");
+    await snap(page, "review-booking-step1-mobile-hy");
+    await startBooking(page, [service]);
+    await noOverflow(page, "booking time step mobile");
+    await snap(page, "review-booking-step3-mobile-hy");
+    await chooseBookingDate(page, date);
     await page.getByTestId("booking-slot-10:30").click();
+    await goToDetails(page);
     await page.getByTestId("booking-first-name").fill("Review");
     await page.getByTestId("booking-last-name").fill("Mobile");
     await page.getByTestId("booking-phone").fill("077 555 102");
@@ -123,14 +131,12 @@ test.describe("review: client booking", () => {
     await fresh.addInitScript(() => window.localStorage.setItem("dr_edgar_site_language", "en"));
     const client = await fresh.newPage();
     const clientErrors = trackPageErrors(client);
-    await client.goto("/");
-    await client.getByTestId(`service-toggle-${service}`).click();
-    const offButton = client.getByTestId(`booking-date-${offDay}`);
+    await startBooking(client, [service]);
+    const offButton = await showCalendarDay(client, "times", offDay);
     await expect(offButton).toBeDisabled();
-    await expect(offButton).toContainText(/day off/i);
-    const shortButton = client.getByTestId(`booking-date-${shortDay}`);
+    await expect(offButton).toHaveAttribute("data-status", "off");
+    const shortButton = await showCalendarDay(client, "times", shortDay);
     await expect(shortButton).toBeEnabled();
-    await expect(shortButton).toContainText("11:00-12:00");
     await shortButton.click();
     await expect(client.getByTestId("booking-slot-11:00")).toBeVisible();
     await expect(client.getByTestId("booking-slot-10:00")).toHaveCount(0);

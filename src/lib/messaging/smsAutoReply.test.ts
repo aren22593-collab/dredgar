@@ -37,7 +37,7 @@ describe("SMS auto-reply with the booking link", () => {
     const [reply] = await autoReplies();
     expect(reply.phone).toBe(KNOWN);
     expect(reply.channel).toBe("sms");
-    expect(reply.message).toBe("Կարող եք գրանցվել այս հղումով՝ https://dredgar.am/#booking");
+    expect(reply.message).toBe("Կարող եք գրանցվել այս հղումով՝ https://dredgar.am/book");
   });
 
   it("answers at most once per number in 24 hours (no reply loops)", async () => {

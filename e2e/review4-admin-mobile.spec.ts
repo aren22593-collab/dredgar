@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { loginAsAdmin, presetLanguage, snap, trackPageErrors } from "./helpers";
+import { goToDetails, loginAsAdmin, presetLanguage, snap, startBooking, trackPageErrors } from "./helpers";
 import { nextWeekday } from "./seed.mjs";
 
 /**
@@ -156,7 +156,9 @@ test.describe("review4: doctor at 390 px (Armenian)", () => {
       const link = page.getByTestId("clinic-address-link").first();
       await expect(link).toHaveAttribute("href", /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=/);
       await expect(link).toHaveAttribute("rel", /noopener/);
-      await page.getByTestId("service-toggle-consultation-primary").click();
+      await startBooking(page, ["consultation-primary"]);
+      await page.getByTestId("book-suggestion-0").click();
+      await goToDetails(page);
       const channels = page.locator("[data-testid^=booking-channel-]");
       expect(await channels.count()).toBeGreaterThanOrEqual(2);
       expect(await sidewaysIssues(page.locator("body"))).toEqual([]);

@@ -16,8 +16,8 @@ export const publicSiteUrl = () => {
   return /^https?:\/\/[^\s/]+/i.test(value) ? value : "";
 };
 
-/** Link straight to the booking form, or "" when PUBLIC_SITE_URL is not set. */
+/** Link straight to the booking page (/book), or "" when PUBLIC_SITE_URL is not set. */
 export const bookingUrl = () => {
   const site = publicSiteUrl();
-  return site ? `${site}/#booking` : "";
+  return site ? `${site}/book` : "";
 };

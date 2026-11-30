@@ -45,4 +45,6 @@ export type AvailabilityResponse = {
   totalDurationMinutes: number;
   totalPrice: number;
   slots: TimeSlot[];
+  /** Slots ("date HH:MM") that leave the doctor no gap; see computeAvailability. */
+  snugSlots?: string[];
 };

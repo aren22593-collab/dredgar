@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { loginAsAdmin, presetLanguage, snap, trackPageErrors } from "./helpers";
+import { chooseBookingDate, goToDetails, loginAsAdmin, presetLanguage, snap, startBooking, trackPageErrors } from "./helpers";
 import { SEED, nextWeekday } from "./seed.mjs";
 
 const phone = "+37455777888";
@@ -15,10 +15,10 @@ test.describe("preferred message channel", () => {
     const errors = trackPageErrors(page);
     const date = nextWeekday(new Date(), 2);
 
-    await page.goto("/");
-    await page.getByTestId("service-toggle-consultation-primary").click();
-    await page.getByTestId(`booking-date-${date}`).click();
+    await startBooking(page, ["consultation-primary"]);
+    await chooseBookingDate(page, date);
     await page.getByTestId("booking-slot-14:00").click();
+    await goToDetails(page);
     await page.getByTestId("booking-first-name").fill("Whats");
     await page.getByTestId("booking-last-name").fill("Client");
     await page.getByTestId("booking-phone").fill("055 777 888");

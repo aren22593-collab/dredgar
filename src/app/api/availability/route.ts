@@ -33,7 +33,8 @@ export async function POST(request: NextRequest) {
     return ok({
       totalDurationMinutes: availability.totalDurationMinutes,
       totalPrice: availability.totalPrice,
-      slots: availability.slots
+      slots: availability.slots,
+      snugSlots: availability.snugSlots
     });
   } catch (error) {
     return errorResponse(error, "Availability request failed");

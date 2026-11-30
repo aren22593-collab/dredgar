@@ -41,7 +41,7 @@ export default function SitePage({
   useDocumentTitle(title && clinicName ? `${title} — ${clinicName}` : title || clinicName);
 
   const goToBooking = () => {
-    router.push("/#services");
+    router.push("/book");
   };
 
   return (

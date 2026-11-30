@@ -29,6 +29,6 @@ test.describe("incoming SMS", () => {
     );
     expect(replies).toHaveLength(1);
     expect(replies[0].phone).toBe(anna.phone);
-    expect(replies[0].message).toBe("Կարող եք գրանցվել այս հղումով՝ https://dredgar.example/#booking");
+    expect(replies[0].message).toBe("Կարող եք գրանցվել այս հղումով՝ https://dredgar.example/book");
   });
 });

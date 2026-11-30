@@ -37,7 +37,7 @@ export default function Hero({
   };
 
   return (
-    <section className="relative min-h-[94svh] overflow-hidden bg-ink text-white">
+    <section className="relative min-h-svh overflow-hidden bg-ink text-white">
       <Image
         src="/images/doctor.jpg"
         alt={clinic.doctorName}
@@ -58,7 +58,7 @@ export default function Hero({
         />
       </div>
 
-      <div className="relative z-10 flex min-h-[94svh] items-end">
+      <div className="relative z-10 flex min-h-svh items-end">
         <div className="mx-auto w-full max-w-6xl px-4 pb-6 pt-28 sm:px-6 sm:pb-14 lg:px-8 lg:pb-20">
           <div className="max-w-3xl animate-fade-up">
             {/* On a phone the address stays in the footer, so the doctor's face is not covered. */}

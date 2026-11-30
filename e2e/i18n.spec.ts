@@ -13,18 +13,18 @@ test.describe("languages", () => {
     const errors = trackPageErrors(page);
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("lang", "hy");
-    await expect(page.getByText(translations.hy.booking.submit).first()).toBeVisible();
+    await expect(page.getByText(translations.hy.common.book).first()).toBeVisible();
 
     for (const lang of LANGS) {
       await page.getByRole("button", { name: languageLabel[lang], exact: true }).click();
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
-      await expect(page.getByText(translations[lang].booking.submit).first()).toBeVisible();
+      await expect(page.getByText(translations[lang].common.book).first()).toBeVisible();
     }
 
     // English was chosen last and survives a reload (without hydration errors).
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expect(page.getByText(translations.en.booking.submit).first()).toBeVisible();
+    await expect(page.getByText(translations.en.common.book).first()).toBeVisible();
     expect(errors).toEqual([]);
   });
 
@@ -52,7 +52,7 @@ test.describe("languages", () => {
       await presetLanguage(context, lang);
       const errors = trackPageErrors(page);
       await page.goto("/");
-      await expect(page.getByText(translations[lang].booking.submit).first()).toBeVisible();
+      await expect(page.getByText(translations[lang].common.book).first()).toBeVisible();
       await snap(page, `${lang}-landing`);
 
       await loginAsAdmin(page);

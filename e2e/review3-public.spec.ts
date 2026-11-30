@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { loginAsAdmin, presetLanguage, snap, trackPageErrors, type Lang } from "./helpers";
+import { goToDetails, loginAsAdmin, presetLanguage, snap, startBooking, trackPageErrors, type Lang } from "./helpers";
 
 /**
  * Review 3: the client's side in Armenian (default) at phone width 390 px,
@@ -25,7 +25,7 @@ const adminPost = (page: Page, url: string, body: unknown) =>
 
 /** Picks the last bookable day and its first free slot; returns them. */
 async function pickSlot(page: Page) {
-  await page.getByTestId(`service-toggle-${service}`).click();
+  await startBooking(page, [service]);
   const dates = page.locator("[data-testid^=booking-date-]:enabled");
   await expect(dates.first()).toBeVisible();
   const day = dates.last();
@@ -36,6 +36,7 @@ async function pickSlot(page: Page) {
   await expect(slot).toBeVisible();
   const time = ((await slot.getAttribute("data-testid")) ?? "").replace("booking-slot-", "");
   await slot.click();
+  await goToDetails(page);
   return { date, time };
 }
 
@@ -49,16 +50,17 @@ test.describe("review3: address links everywhere (390 px, hy default)", () => {
 
     // No language preset: Armenian is the default.
     await page.goto("/");
-    const links = page.getByTestId("clinic-address-link");
-    await expect(links).toHaveCount(2);
-    for (const link of await links.all()) {
-      await expect(link).toHaveAttribute("href", href("hy"));
-      await expect(link).toHaveAttribute("target", "_blank");
-    }
-    // On a phone the hero shows no address (the doctor's face stays visible): the footer has it.
-    await expect(links.first()).toBeHidden();
-    await expect(links.last()).toBeVisible();
+    const heroLink = page.getByTestId("clinic-address-link");
+    await expect(heroLink).toHaveCount(1);
+    await expect(heroLink).toHaveAttribute("href", href("hy"));
+    // On a phone the hero shows no address (the doctor's face stays visible): the other pages' footer has it.
+    await expect(heroLink).toBeHidden();
     await noOverflow(page, "landing hy 390");
+    await page.goto("/about");
+    const footerLink = page.locator("footer").getByTestId("clinic-address-link");
+    await expect(footerLink).toHaveAttribute("href", href("hy"));
+    await expect(footerLink).toHaveAttribute("target", "_blank");
+    await expect(footerLink).toBeVisible();
     await page.goto("/privacy");
     await expect(page.getByTestId("privacy-policy").getByTestId("clinic-address-link").first()).toHaveAttribute("href", href("hy"));
     await noOverflow(page, "privacy hy 390");
@@ -139,7 +141,7 @@ test.describe("review3: client booking at 390 px (Armenian)", () => {
     expect(errors).toEqual([]);
   });
 
-  test("landing in all three languages at 390 px: no overflow, portfolio and services visible", async ({ page, context }) => {
+  test("landing and booking page in all three languages at 390 px: no overflow", async ({ page, context }) => {
     for (const lang of ["hy", "ru", "en"] as Lang[]) {
       await presetLanguage(context, lang);
       await page.setViewportSize({ width: 390, height: 844 });
@@ -147,8 +149,12 @@ test.describe("review3: client booking at 390 px (Armenian)", () => {
       await page.goto("/");
       await page.waitForLoadState("networkidle");
       await noOverflow(page, `landing ${lang} 390`);
-      await expect(page.getByTestId(`service-toggle-${service}`)).toBeVisible();
+      await expect(page.getByTestId("hero-book")).toBeVisible();
       await snap(page, `review3-landing-mobile-${lang}`);
+      await page.goto("/book");
+      await page.getByTestId("book-any-day").click();
+      await expect(page.getByTestId(`service-toggle-${service}`)).toBeVisible();
+      await noOverflow(page, `booking services ${lang} 390`);
       expect(errors).toEqual([]);
     }
   });

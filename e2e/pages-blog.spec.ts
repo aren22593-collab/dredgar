@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { loginAsAdmin, presetLanguage, snap, trackPageErrors } from "./helpers";
 
 test.describe("home page buttons, separate pages and the blog", () => {
-  test("the home page is the first screen and booking; About, Works and Blog open their own pages", async ({
+  test("the home page is only the first screen; Book, About, Works and Blog open their own pages", async ({
     page,
     context
   }) => {
@@ -25,9 +25,15 @@ test.describe("home page buttons, separate pages and the blog", () => {
     await expect(page.getByTestId("hero-contact")).toHaveAttribute("href", /^tel:/);
     await snap(page, "home-hero-390-hy");
 
-    // "Book" goes to the booking (services) part of the same page.
+    // Nothing under the first screen: no booking form on the home page.
+    await expect(page.getByTestId("service-toggle-consultation-primary")).toHaveCount(0);
+    await expect(page.locator("footer")).toHaveCount(0);
+    // "Book" opens its own page, which starts with the calendar.
     await page.getByTestId("hero-book").click();
-    await expect(page.locator("#services")).toBeInViewport();
+    await expect(page).toHaveURL(/\/book$/);
+    await expect(page.getByTestId("overview-calendar")).toBeVisible();
+    await page.getByTestId("page-back").click();
+    await expect(page).toHaveURL(/\/$/);
 
     await page.getByTestId("hero-works").click();
     await expect(page).toHaveURL(/\/works$/);

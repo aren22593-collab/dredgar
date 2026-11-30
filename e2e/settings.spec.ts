@@ -22,7 +22,12 @@ test.describe("clinic settings", () => {
     await page.getByRole("button", { name: "Сохранить настройки" }).click();
     await expect(page.getByText("Сохранено")).toBeVisible();
 
+    // The home page is only the first screen; the footer is on the other pages.
     await page.goto("/");
+    await expect(page).toHaveTitle(/Клиника Анны/);
+    const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("Ереван, Абовяна 1")}`;
+    await expect(page.getByTestId("clinic-address-link")).toHaveAttribute("href", mapsHref);
+    await page.goto("/about");
     await expect(page.locator("footer")).toContainText("Клиника Анны");
     await expect(page.locator("footer")).toContainText("Ереван, Абовяна 1");
     await expect(page.locator("footer").getByRole("link", { name: "Facebook" })).toHaveAttribute(
@@ -30,10 +35,9 @@ test.describe("clinic settings", () => {
       "https://www.facebook.com/anna.clinic"
     );
     await expect(page).toHaveTitle(/Клиника Анны/);
-    // The address opens Google Maps, in the hero and in the footer.
-    const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("Ереван, Абовяна 1")}`;
+    // The address opens Google Maps in the footer too.
     const addressLinks = page.getByTestId("clinic-address-link");
-    await expect(addressLinks).toHaveCount(2);
+    await expect(addressLinks).toHaveCount(1);
     for (const link of await addressLinks.all()) {
       await expect(link).toHaveAttribute("href", mapsHref);
       await expect(link).toHaveAttribute("target", "_blank");

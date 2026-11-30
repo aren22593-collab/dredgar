@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { loginAsAdmin, presetLanguage, snap, trackPageErrors } from "./helpers";
+import { goToDetails, loginAsAdmin, presetLanguage, snap, startBooking, trackPageErrors } from "./helpers";
 
 /**
  * Review 4 (client side, 390 px): a booking on the site with a phone the
@@ -25,7 +25,7 @@ const adminPost = (page: Page, url: string, body: unknown) =>
   );
 
 async function pickSlot(page: Page) {
-  await page.getByTestId(`service-toggle-${service}`).click();
+  await startBooking(page, [service]);
   const dates = page.locator("[data-testid^=booking-date-]:enabled");
   await expect(dates.first()).toBeVisible();
   const day = dates.last();
@@ -34,6 +34,7 @@ async function pickSlot(page: Page) {
   const slot = page.locator("[data-testid^=booking-slot-]").first();
   await expect(slot).toBeVisible();
   await slot.click();
+  await goToDetails(page);
 }
 
 type Client = { id: string; fullName: string; comment?: string; preferredChannel?: string; marketingConsent?: boolean; telegramChatId?: string; normalizedPhone: string };

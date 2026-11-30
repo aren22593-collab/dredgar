@@ -19,6 +19,7 @@ import { getGoogleCalendarProvider } from "@/lib/google/googleCalendarProvider";
 import { storedGoogleBusy } from "@/lib/google/calendarSync";
 import type { SlotLowerBound } from "./bookingWindow";
 import { workingHoursForDate } from "./dayHours";
+import { slotKey } from "./suggestSlots";
 
 type GetAvailabilityInput = {
   selectedServiceIds: string[];
@@ -42,6 +43,12 @@ export type Availability = {
   totalDurationMinutes: number;
   totalPrice: number;
   slots: TimeSlot[];
+  /**
+   * Slots (as slotKey) that leave the doctor no gap: they start when the
+   * working day starts or something else ends, or end when the day ends or
+   * something else starts. Offered first among equally good times.
+   */
+  snugSlots: string[];
 };
 
 export const SLOT_TAKEN = "Slot is taken";
@@ -124,6 +131,7 @@ export function computeAvailability(
   const ownGoogleEvent =
     excludedBooking?.googleCalendarEventId ? excludedBooking : undefined;
   const slots: TimeSlot[] = [];
+  const snugSlots: string[] = [];
 
   for (
     let dayOffset = 0;
@@ -188,11 +196,19 @@ export function computeAvailability(
         busyIntervals.some((busy) => intervalsOverlap(candidate, busy));
 
       if (!isBusy) {
-        slots.push({
+        const slot = {
           date,
           startTime: timeFromMinutes(candidate.start),
           endTime: timeFromMinutes(candidate.end)
-        });
+        };
+        slots.push(slot);
+        const snug =
+          candidate.start === workStart ||
+          candidate.end === workEnd ||
+          busyIntervals.some((busy) => busy.end === candidate.start || busy.start === candidate.end);
+        if (snug) {
+          snugSlots.push(slotKey(slot));
+        }
       }
     }
   }
@@ -201,7 +217,8 @@ export function computeAvailability(
     services,
     totalDurationMinutes,
     totalPrice,
-    slots
+    slots,
+    snugSlots
   };
 }
 
@@ -261,7 +278,7 @@ export function assertSlotAvailableInData(
     if (overlaps) {
       throw new Error(SLOT_TAKEN);
     }
-    return { services: chosen, ...calculateTotals(chosen), slots: [slot] } as Availability;
+    return { services: chosen, ...calculateTotals(chosen), slots: [slot], snugSlots: [] };
   }
 
   const availability = computeAvailability(data, googleBusy, {

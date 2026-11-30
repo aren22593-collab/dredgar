@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { presetLanguage, snap, trackPageErrors } from "./helpers";
+import { chooseBookingDate, goToDetails, presetLanguage, snap, startBooking, trackPageErrors } from "./helpers";
 import { clinicDate, nextWeekday } from "./seed.mjs";
 
 const service = "consultation-primary";
@@ -15,17 +15,25 @@ const bookingBody = (date: string, startTime: string, endTime: string, phone: st
 });
 
 test.describe("public booking", () => {
-  test("a client books a free slot on the landing page", async ({ page, context }) => {
+  test("a client books a free slot on the booking page", async ({ page, context }) => {
     await presetLanguage(context, "ru");
     const errors = trackPageErrors(page);
     const date = nextWeekday(new Date(), 2);
 
+    // "Book" on the home page opens the booking page.
     await page.goto("/");
-    await page.getByTestId(`service-toggle-${service}`).click();
-    await page.getByTestId(`booking-date-${date}`).click();
+    await page.getByTestId("hero-book").click();
+    await expect(page).toHaveURL(/\/book$/);
+    // Step 1: the client's day; step 2: the treatment; step 3: the time.
+    await startBooking(page, [service], date);
+    await expect(page.getByTestId("book-summary")).toContainText("Консультация");
+    await expect(page.getByTestId("booking-date-" + date)).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("book-suggestion-0")).toContainText("Ваш день");
     // 11:00 is taken by the seeded pending booking, 12:00 is free.
     await expect(page.getByTestId("booking-slot-11:00")).toHaveCount(0);
     await page.getByTestId("booking-slot-12:00").click();
+    await goToDetails(page);
+    await expect(page.getByTestId("book-visit")).toContainText("12:00");
     await page.getByTestId("booking-first-name").fill("Սոնա");
     await page.getByTestId("booking-last-name").fill("Test");
     await page.getByTestId("booking-phone").fill("055 123 456");
@@ -55,7 +63,7 @@ test.describe("public booking", () => {
     expect(refused.status()).toBe(400);
     expect((await refused.json()).code).toBe("consent_required");
 
-    await page.goto("/");
+    await page.goto("/about");
     await page.getByTestId("footer-privacy").click();
     await expect(page.getByTestId("privacy-policy")).toBeVisible();
     await expect(page.getByTestId("privacy-draft-notice")).toBeVisible();
@@ -68,9 +76,8 @@ test.describe("public booking", () => {
   test("past dates and past times cannot be booked", async ({ page, request }) => {
     const yesterday = clinicDate(new Date(), -1);
 
-    // The landing page does not even offer yesterday.
-    await page.goto("/");
-    await page.getByTestId(`service-toggle-${service}`).click();
+    // The booking page does not even offer yesterday.
+    await startBooking(page, [service]);
     await expect(page.getByTestId(`booking-date-${yesterday}`)).toHaveCount(0);
 
     // The server refuses it too.
