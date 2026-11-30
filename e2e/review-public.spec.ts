@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { chooseBookingDate, goToDetails, loginAsAdmin, presetLanguage, showCalendarDay, snap, startBooking, trackPageErrors, type Lang } from "./helpers";
+import { goToDetails, loginAsAdmin, presetLanguage, showCalendarDay, snap, startBooking, trackPageErrors, type Lang } from "./helpers";
 import { clinicDate, nextWeekday } from "./seed.mjs";
 
 const service = "consultation-primary";
@@ -61,8 +61,7 @@ test.describe("review: client booking", () => {
     await presetLanguage(context, "en");
     const errors = trackPageErrors(page);
     const date = freeDays()[0];
-    await startBooking(page, [service]);
-    await chooseBookingDate(page, date);
+    await startBooking(page, [service], date);
     await page.getByTestId("booking-slot-10:00").click();
     await goToDetails(page);
     await page.getByTestId("booking-first-name").fill("Review");
@@ -88,9 +87,9 @@ test.describe("review: client booking", () => {
     await page.goto("/book");
     await noOverflow(page, "booking day step mobile");
     await snap(page, "review-booking-page-mobile-hy");
-    await startBooking(page, [service]);
-    await noOverflow(page, "booking page with treatments mobile");
-    await chooseBookingDate(page, date);
+    await startBooking(page, [service], date);
+    await noOverflow(page, "booking times step mobile");
+    await snap(page, "review-booking-times-mobile-hy");
     await page.getByTestId("booking-slot-10:30").click();
     await goToDetails(page);
     await page.getByTestId("booking-first-name").fill("Review");
@@ -130,21 +129,26 @@ test.describe("review: client booking", () => {
     await fresh.addInitScript(() => window.localStorage.setItem("dr_edgar_site_language", "en"));
     const client = await fresh.newPage();
     const clientErrors = trackPageErrors(client);
-    await startBooking(client, [service]);
+    await client.goto("/book");
     const offButton = await showCalendarDay(client, offDay);
     await expect(offButton).toBeDisabled();
     await expect(offButton).toHaveAttribute("data-status", "off");
     const shortButton = await showCalendarDay(client, shortDay);
     await expect(shortButton).toBeEnabled();
     await shortButton.click();
+    await client.getByTestId("book-next").click();
+    await client.getByTestId(`service-toggle-${service}`).click();
+    await client.getByTestId("book-next").click();
     await expect(client.getByTestId("booking-slot-11:00")).toBeVisible();
     await expect(client.getByTestId("booking-slot-10:00")).toHaveCount(0);
     await expect(client.getByTestId("booking-slot-12:00")).toHaveCount(0);
     await snap(client, "review-public-dayplan-mobile-en");
 
     // A 90-minute treatment does not fit that short day: the nearest free times are offered instead.
+    await client.getByTestId("book-back").click();
     await client.getByTestId(`service-toggle-${service}`).click();
     await client.getByTestId("service-toggle-ultraformer-face").click();
+    await client.getByTestId("book-next").click();
     await expect(client.getByTestId("booking-day-busy")).toBeVisible();
     const nearestTime = client.getByTestId("booking-suggestion-0");
     await expect(nearestTime).toBeVisible();

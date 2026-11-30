@@ -41,15 +41,21 @@ type BookingFormProps = {
   recommendedKey: string | null;
   /** No free time at all in the booking window for the chosen treatments. */
   noTimesAtAll: boolean;
-  /** Back to the calendar at the top of the page. */
+  /** Which step of the booking page this is: the times, or the name and phone. */
+  part: "time" | "details";
+  /** Back to the calendar step. */
   onChangeDay: () => void;
+  /** Back to the treatments step. */
+  onChangeServices: () => void;
+  /** The time chosen before was taken meanwhile: say so above the times. */
+  slotTakenNotice?: boolean;
   availability: AvailabilityResponse | null;
   isFindingSlots: boolean;
   selectedDate: string | null;
   selectedSlot: TimeSlot | null;
   onSelectDate: (date: string) => void;
   onSelectSlot: (slot: TimeSlot) => void;
-  onBookingSent: () => void;
+  onBookingSent: (result: { telegramLinkSentBySms: boolean }) => void;
   /** The chosen time was taken meanwhile; reload the slots for the date. */
   onSlotTaken: () => void;
 };
@@ -127,7 +133,10 @@ export default function BookingForm({
   nearest,
   recommendedKey,
   noTimesAtAll,
+  part,
   onChangeDay,
+  onChangeServices,
+  slotTakenNotice = false,
   availability,
   isFindingSlots,
   selectedDate,
@@ -144,7 +153,6 @@ export default function BookingForm({
     "idle" | "loading" | "success" | "error" | "slotTaken" | "tooMany"
   >("idle");
   const [phoneError, setPhoneError] = useState<string | null>(null);
-  const [telegramLinkBySms, setTelegramLinkBySms] = useState(false);
   const [dataConsent, setDataConsent] = useState(false);
   const [marketingConsent, setMarketingConsent] = useState(false);
   const [consentError, setConsentError] = useState(false);
@@ -262,116 +270,77 @@ export default function BookingForm({
       if (!response.ok || data?.success !== true) {
         throw new Error(data?.message ?? "Booking request failed");
       }
-      setTelegramLinkBySms(data.booking?.telegramLinkSentBySms === true);
+      const telegramLinkSentBySms = data.booking?.telegramLinkSentBySms === true;
       setStatus("success");
       setPhoneError(null);
       setForm(initialForm);
       setChannel("sms");
       setDataConsent(false);
       setMarketingConsent(false);
-      onBookingSent();
+      onBookingSent({ telegramLinkSentBySms });
     } catch {
       setStatus("error");
     }
   };
 
-  return (
-    <section
-      id="booking"
-      className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-16"
-    >
-      <div className="w-full max-w-full overflow-hidden rounded-3xl bg-ink shadow-premium lg:grid lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)]">
-        <div className="min-w-0 bg-champagne-glow p-5 text-ink sm:p-7 lg:p-8 xl:p-10">
-          <p className="text-sm font-semibold">{t.booking.title}</p>
-          <h2 className="mt-3 break-words text-3xl font-semibold leading-tight sm:text-4xl">
-            {t.booking.subtitle}
-          </h2>
-
-          <div className="mt-8 grid gap-3">
-            <StepSummary
-              index={1}
-              title={t.booking.dateStep}
-              detail={selectedDateLabel}
-              complete={Boolean(selectedDate)}
-            />
-            <StepSummary
-              index={2}
-              title={t.booking.serviceStep}
-              detail={
-                selectedServices.length
-                  ? `${selectedServices.length} · ${totalDuration} ${t.common.minutes}`
-                  : t.services.emptySelection
-              }
-              complete={selectedServices.length > 0}
-            />
-            <StepSummary
-              index={3}
-              title={t.booking.timeStep}
-              detail={selectedSlotLabel}
-              complete={Boolean(selectedSlot)}
-            />
-            <StepSummary
-              index={4}
-              title={t.booking.contactStep}
-              detail={t.booking.contactStepHint}
-              complete={status === "success"}
-            />
-          </div>
-
-          <div className="mt-6 min-w-0 rounded-2xl border border-white/35 bg-white/40 p-4">
-            <div className="flex items-center gap-3">
-              <Clock className="h-5 w-5" aria-hidden="true" />
-              <span className="text-sm font-semibold">{t.common.total}</span>
-            </div>
-            <p className="mt-2 break-words text-base font-semibold">
-              {totalDuration} {t.common.minutes} · {formatPrice(totalPrice)}{" "}
-              {t.common.amd}
-            </p>
-          </div>
+  // What the client has chosen so far, at the top of the time and details steps.
+  const summary = (
+    <div className="min-w-0 rounded-3xl bg-champagne-glow p-5 text-ink shadow-soft" data-testid="booking-summary">
+      <p className="text-sm font-semibold">{t.bookingPage.yourChoice}</p>
+      <div className="mt-3 grid gap-3">
+        <StepSummary index={1} title={t.booking.dateStep} detail={selectedDateLabel} complete={Boolean(selectedDate)} />
+        <StepSummary
+          index={2}
+          title={t.booking.serviceStep}
+          detail={
+            selectedServices.length
+              ? selectedServices.map((service) => service.name[language]).join(", ")
+              : t.services.emptySelection
+          }
+          complete={selectedServices.length > 0}
+        />
+        {part === "details" ? (
+          <StepSummary index={3} title={t.booking.timeStep} detail={selectedSlotLabel} complete={Boolean(selectedSlot)} />
+        ) : null}
+      </div>
+      <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-white/35 bg-white/40 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="flex items-center gap-2 break-words text-base font-semibold">
+          <Clock className="h-5 w-5 shrink-0" aria-hidden="true" />
+          {t.common.total}: {totalDuration} {t.common.minutes} · {formatPrice(totalPrice)} {t.common.amd}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={onChangeDay}
+            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-ink/15 bg-white/70 px-3 py-1.5 text-xs font-semibold text-ink transition hover:bg-white"
+            data-testid="booking-change-day"
+          >
+            <CalendarDays className="h-4 w-4" aria-hidden="true" />
+            {t.bookingPage.changeDay}
+          </button>
+          <button
+            type="button"
+            onClick={onChangeServices}
+            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-ink/15 bg-white/70 px-3 py-1.5 text-xs font-semibold text-ink transition hover:bg-white"
+            data-testid="booking-change-services"
+          >
+            {t.bookingPage.changeServices}
+          </button>
         </div>
+      </div>
+    </div>
+  );
 
-        <form
-          onSubmit={handleSubmit}
-          className="min-w-0 bg-porcelain p-4 sm:p-6 lg:p-8 xl:p-10"
-        >
-          <div className="min-w-0 rounded-3xl border border-champagne/60 bg-white/72 p-4 shadow-sm">
-            <SectionTitle index={1} title={t.booking.dateStep}>
-              {selectedDate ? selectedDateLabel : t.bookingPage.chooseDayFirst}
-            </SectionTitle>
-            <button
-              type="button"
-              onClick={onChangeDay}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-champagne/70 bg-porcelain px-4 py-2 text-sm font-semibold text-ink transition hover:border-ink/35"
-              data-testid="booking-change-day"
-            >
-              <CalendarDays className="h-4 w-4" aria-hidden="true" />
-              {t.bookingPage.changeDay}
-            </button>
+  if (part === "time") {
+    return (
+      <div className="grid min-w-0 gap-5" id="booking">
+        {summary}
+        {slotTakenNotice ? (
+          <div role="alert" className="rounded-2xl border border-blush/50 bg-blush/14 p-4 text-sm font-semibold leading-6 text-ink">
+            {t.booking.slotTaken}
           </div>
-
-          <div className="mt-5 min-w-0 rounded-3xl border border-champagne/60 bg-white/72 p-4 shadow-sm">
-            <SectionTitle index={2} title={t.booking.serviceStep}>
-              {t.services.subtitle}
-            </SectionTitle>
-            <div className="flex flex-wrap gap-2">
-              {selectedServices.length ? (
-                selectedServices.map((service) => (
-                  <span
-                    key={service.id}
-                    className="max-w-full break-words rounded-full bg-pearl px-3 py-2 text-xs font-semibold text-ink"
-                  >
-                    {service.name[language]}
-                  </span>
-                ))
-              ) : (
-                <span className="text-sm text-graphite/70">
-                  {t.booking.selectServicesFirst}
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div className="mt-5 min-w-0 rounded-3xl border border-champagne/60 bg-white/72 p-4 shadow-sm" id="booking-times" data-testid="booking-times">
+        ) : null}
+          <div className="min-w-0 rounded-3xl border border-champagne/60 bg-white/72 p-4 shadow-sm" id="booking-times" data-testid="booking-times">
             <SectionTitle index={3} title={t.booking.timeStep}>
               {selectedDate ? `${t.bookingPage.timesForDay} · ${selectedDateLabel}` : t.bookingPage.chooseDayFirst}
             </SectionTitle>
@@ -465,8 +434,15 @@ export default function BookingForm({
               </div>
             )}
           </div>
+      </div>
+    );
+  }
 
-          <div className="mt-5 min-w-0 rounded-3xl border border-champagne/60 bg-white/72 p-4 shadow-sm">
+  return (
+    <div className="grid min-w-0 gap-5" id="booking">
+      {summary}
+      <form onSubmit={handleSubmit} className="min-w-0">
+          <div className="min-w-0 rounded-3xl border border-champagne/60 bg-white/72 p-4 shadow-sm">
             <SectionTitle index={4} title={t.booking.contactStep}>
               {t.booking.contactStepHint}
             </SectionTitle>
@@ -625,20 +601,6 @@ export default function BookingForm({
             </label>
           </div>
 
-          {status === "success" ? (
-            <div className="mt-5 flex min-w-0 items-start gap-3 rounded-2xl border border-sage/35 bg-sage/12 p-4 text-sm leading-6 text-ink" data-testid="booking-success">
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-sage" />
-              <span className="min-w-0 break-words">
-                {t.booking.success}
-                {telegramLinkBySms ? (
-                  <span className="mt-2 block" data-testid="booking-telegram-link-sms">
-                    {t.booking.telegramLinkSentBySms}
-                  </span>
-                ) : null}
-              </span>
-            </div>
-          ) : null}
-
           {status === "error" ? (
             <div className="mt-5 rounded-2xl border border-blush/50 bg-blush/14 p-4 text-sm leading-6 text-ink">
               {t.booking.error}
@@ -674,8 +636,7 @@ export default function BookingForm({
               {status === "loading" ? t.booking.loading : t.booking.submit}
             </span>
           </button>
-        </form>
-      </div>
-    </section>
+      </form>
+    </div>
   );
 }

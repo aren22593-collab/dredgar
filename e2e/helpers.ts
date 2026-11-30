@@ -64,28 +64,26 @@ export async function waitForTimes(page: Page) {
 }
 
 /**
- * Opens the booking page (/book), picks the day in the calendar (if given),
- * chooses the treatments and waits for the free times.
+ * The booking page (/book), one step per screen: picks the day (or "nearest
+ * free day"), chooses the treatments, continues, and waits for the free times.
  */
 export async function startBooking(page: Page, serviceIds: string[], date?: string) {
   await page.goto("/book");
   if (date) {
     await (await showCalendarDay(page, date)).click();
+    await page.getByTestId("book-next").click();
+  } else {
+    await page.getByTestId("book-skip-day").click();
   }
   for (const id of serviceIds) {
     await page.getByTestId(`service-toggle-${id}`).click();
   }
+  await page.getByTestId("book-next").click();
   await waitForTimes(page);
 }
 
-/** Picks (or changes) the day in the calendar at the top of the page. */
-export async function chooseBookingDate(page: Page, date: string) {
-  await (await showCalendarDay(page, date)).click();
-  await waitForTimes(page);
-}
-
-/** The name/phone part of the form (on the same page, further down). */
+/** Step 3 -> 4: the time is chosen, open the name/phone step. */
 export async function goToDetails(page: Page) {
-  await page.getByTestId("booking-first-name").scrollIntoViewIfNeeded();
+  await page.getByTestId("book-next").click();
   await expect(page.getByTestId("booking-first-name")).toBeVisible();
 }

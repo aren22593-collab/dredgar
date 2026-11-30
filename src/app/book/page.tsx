@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CalendarCheck2, ChevronDown } from "lucide-react";
+import Link from "next/link";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
 import BookingForm from "@/components/BookingForm";
 import Services from "@/components/Services";
 import SitePage from "@/components/SitePage";
@@ -18,6 +19,7 @@ import type { AvailabilityResponse } from "@/types/booking";
 import type { TimeSlot } from "@/types/domain";
 
 type Availability = { slots: TimeSlot[]; snugSlots: string[] };
+type Step = 1 | 2 | 3 | 4;
 
 const localToday = () => {
   const now = new Date();
@@ -37,11 +39,27 @@ async function fetchAvailability(serviceIds: string[], dateFrom: string, days: n
   return { slots: data.slots ?? [], snugSlots: data.snugSlots ?? [] };
 }
 
+const primaryButton =
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-ink px-6 py-3 text-sm font-semibold text-white shadow-soft transition hover:bg-clinic disabled:cursor-not-allowed disabled:opacity-45";
+const secondaryButton =
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-champagne/70 bg-white/80 px-5 py-3 text-sm font-semibold text-ink transition hover:border-ink/35";
+
+/** The step's own bar at the bottom: "Back" and "Continue" (fixed on a phone). */
+function StepBar({ children }: { children: ReactNode }) {
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-champagne/60 bg-porcelain/94 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-16px_36px_rgba(32,28,26,0.12)] backdrop-blur-xl">
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-end gap-3 sm:px-2 lg:px-4">{children}</div>
+    </div>
+  );
+}
+
 /**
- * The booking page: one page that scrolls, in the site's own style.
- * The calendar (which day suits the client; months ahead), the treatments,
- * then the booking form: the choice so far, suggested times, the same
- * calendar to change the day, the free times of that day, the details.
+ * The booking page: one step per screen, in the site's own style.
+ * 1. The day (a whole-month calendar, months ahead).
+ * 2. The treatments (the site's treatment cards).
+ * 3. That day's free times for them, or the nearest free times.
+ * 4. Name, phone, channel and consents.
+ * The phone's back button goes one step back.
  */
 export default function BookPage() {
   const [language, setLanguage] = useStoredLanguage("dr_edgar_site_language");
@@ -49,14 +67,15 @@ export default function BookPage() {
   const t = translations[language];
   const b = t.bookingPage;
 
+  const [step, setStep] = useState<Step>(1);
+  const [done, setDone] = useState<{ telegramLinkSentBySms: boolean } | null>(null);
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([]);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<TimeSlot | null>(null);
   const [overview, setOverview] = useState<Availability | null>(null);
   const [availability, setAvailability] = useState<Availability | null>(null);
   const [isFindingSlots, setIsFindingSlots] = useState(false);
-  const [bookingInView, setBookingInView] = useState(false);
-  const bookingRef = useRef<HTMLDivElement>(null);
+  const [slotTaken, setSlotTaken] = useState(false);
   const requestRef = useRef(0);
 
   const today = loaded ? (siteData.today ?? localToday()) : "";
@@ -66,7 +85,7 @@ export default function BookPage() {
   const activeServices = useMemo(() => siteData.services.filter((service) => service.active), [siteData.services]);
   const selectedCount = activeServices.filter((service) => selectedServiceIds.includes(service.id)).length;
 
-  // The top calendar: how free each day is, measured with the shortest treatment.
+  // The calendar: how free each day is, measured with the shortest treatment.
   useEffect(() => {
     if (!today || !activeServices.length) {
       return;
@@ -85,15 +104,18 @@ export default function BookPage() {
     };
   }, [today, activeServices, horizonDays]);
 
-  // The phone's bottom bar is hidden while the booking form is on screen.
+  // Each step is its own screen in the browser history: the phone's back button goes one step back.
   useEffect(() => {
-    const target = bookingRef.current;
-    if (!target || typeof IntersectionObserver === "undefined") {
-      return;
+    if (window.location.search.includes("step=")) {
+      window.history.replaceState(null, "", "/book");
     }
-    const observer = new IntersectionObserver(([entry]) => setBookingInView(entry.isIntersecting));
-    observer.observe(target);
-    return () => observer.disconnect();
+    const onPopState = (event: PopStateEvent) => {
+      const previous = (event.state as { bookStep?: Step } | null)?.bookStep ?? 1;
+      setStep(previous);
+      window.scrollTo({ top: 0 });
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
   const loadTimes = useCallback(
@@ -103,7 +125,6 @@ export default function BookPage() {
       if (!today || !serviceIds.length) {
         setAvailability(null);
         setIsFindingSlots(false);
-        setSelectedSlot(null);
         return;
       }
       setIsFindingSlots(true);
@@ -126,26 +147,22 @@ export default function BookPage() {
     [today, horizonDays]
   );
 
-  const scrollTo = (id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-
-  // A treatment chosen: its free times for the chosen day (or the nearest ones) come right away.
-  const toggleService = (serviceId: string) => {
-    const adding = !selectedServiceIds.includes(serviceId);
-    const next = adding ? [...selectedServiceIds, serviceId] : selectedServiceIds.filter((id) => id !== serviceId);
-    setSelectedServiceIds(next);
-    void loadTimes(next);
-    if (adding) {
-      window.setTimeout(() => scrollTo("booking-times"), 120);
+  const goTo = (next: Step) => {
+    if (next === 3) {
+      void loadTimes(selectedServiceIds);
     }
+    window.history.pushState({ bookStep: next }, "", `/book?step=${next}`);
+    setStep(next);
+    window.scrollTo({ top: 0 });
   };
 
-  // A day chosen: the treatments come next (or, once chosen, that day's times).
-  const chooseDay = (date: string) => {
-    setSelectedDate(date);
-    setSelectedSlot((current) => (current?.date === date ? current : null));
-    window.setTimeout(() => scrollTo(selectedServiceIds.length ? "booking-times" : "services"), 120);
+  const goBack = () => window.history.back();
+
+  const toggleService = (serviceId: string) => {
+    setSelectedServiceIds((current) =>
+      current.includes(serviceId) ? current.filter((id) => id !== serviceId) : [...current, serviceId]
+    );
+    setSelectedSlot(null);
   };
 
   const isWorkingDay = useCallback(
@@ -153,18 +170,14 @@ export default function BookPage() {
     [siteData]
   );
   const overviewCounts = useMemo(() => freeTimesPerDay(overview?.slots ?? []), [overview]);
-  const freeTimes = useMemo(() => (availability ? freeTimesPerDay(availability.slots) : null), [availability]);
-  // The dots show the chosen treatments' free time once there is one, else any free time.
   const overviewDayInfo = useCallback(
     (date: string): CalendarDayInfo => {
       if (!isWorkingDay(date)) return { status: "off", disabled: true };
-      const counts = freeTimes ?? (overview ? overviewCounts : null);
-      if (!counts) return { status: "unknown", disabled: false };
-      const load = dayLoadOf(counts.get(date) ?? 0);
+      if (!overview) return { status: "unknown", disabled: false };
       // A full day stays clickable: the nearest free times are offered for it.
-      return { status: load, disabled: false };
+      return { status: dayLoadOf(overviewCounts.get(date) ?? 0), disabled: false };
     },
-    [isWorkingDay, overview, overviewCounts, freeTimes]
+    [isWorkingDay, overview, overviewCounts]
   );
 
   // The nearest free days to the chosen one (or the soonest), one good time each.
@@ -183,14 +196,20 @@ export default function BookPage() {
     return best ? slotKey(best.slot) : null;
   }, [availability, selectedDate, today]);
 
-  const resetBookingFlow = () => {
+  const restart = () => {
     requestRef.current += 1;
+    setDone(null);
     setSelectedServiceIds([]);
     setSelectedDate(null);
     setSelectedSlot(null);
     setAvailability(null);
     setIsFindingSlots(false);
+    setSlotTaken(false);
+    window.history.replaceState(null, "", "/book");
+    setStep(1);
+    window.scrollTo({ top: 0 });
   };
+
 
   return (
     <SitePage
@@ -201,105 +220,183 @@ export default function BookPage() {
       onLanguageChange={setLanguage}
       showBookBar={false}
     >
-      <section id="day" className="mx-auto w-full max-w-6xl px-4 pt-10 sm:px-6 lg:px-8 lg:pt-16" data-testid="booking-day-section">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start">
-          <div className="max-w-2xl">
-            <p className="text-sm font-semibold text-sage">{b.dayLabel}</p>
-            <h2 className="mt-2 text-3xl font-semibold text-ink sm:text-4xl">{b.dayTitle}</h2>
-            <p className="mt-3 text-base leading-7 text-graphite/80">{b.dayHint}</p>
-            <div className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold text-graphite/75">
-              <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-sage" />{b.legendFree}</span>
-              <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-champagne" />{b.legendFew}</span>
-              <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-blush" />{b.legendFull}</span>
-              <span className="inline-flex items-center gap-1.5 line-through decoration-graphite/40">{b.legendOff}</span>
-            </div>
-          </div>
-          <div className="min-w-0 rounded-3xl border border-champagne/60 bg-white/72 p-3 shadow-soft sm:p-4">
-            {today ? (
-              <MonthCalendar
-                language={language}
-                firstDate={today}
-                lastDate={lastDate}
-                selected={selectedDate}
-                onSelect={chooseDay}
-                dayInfo={overviewDayInfo}
-                testIdPrefix="book-day-"
-                name="overview"
-                labels={{ prev: b.prevMonth, next: b.nextMonth }}
-              />
-            ) : (
-              <div className="h-80 animate-pulse rounded-2xl bg-pearl" />
-            )}
-            <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="min-h-6 text-sm font-semibold text-ink" data-testid="book-preferred">
-                {selectedDate ? `${b.preferredDay}: ${formatLongDate(selectedDate, language)}` : ""}
+      <div className="pb-28">
+        {!done ? (
+          <nav className="mx-auto w-full max-w-6xl px-4 pt-8 sm:px-6 lg:px-8" aria-label={b.title} data-testid="book-steps">
+            <ol className="grid grid-cols-4 gap-2">
+              {b.stepNames.map((title, index) => {
+                const number = (index + 1) as Step;
+                const current = number === step;
+                const passed = number < step;
+                return (
+                  <li key={number} className="min-w-0">
+                    <span className={`block h-1.5 rounded-full ${passed || current ? "bg-ink" : "bg-champagne/60"}`} />
+                    <span
+                      className={`mt-2 block truncate text-xs font-semibold ${current ? "text-ink" : "text-graphite/55"}`}
+                      aria-current={current ? "step" : undefined}
+                    >
+                      {title}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+            <p className="mt-3 text-sm font-semibold text-sage" data-testid="book-step">
+              {b.stepOf} {step} / 4
+            </p>
+          </nav>
+        ) : null}
+
+        {done ? (
+          <section className="mx-auto w-full max-w-2xl px-4 py-12 text-center sm:px-6" data-testid="booking-success">
+            <CheckCircle2 className="mx-auto h-16 w-16 text-sage" aria-hidden="true" />
+            <h2 className="mt-4 text-3xl font-semibold text-ink sm:text-4xl">{b.successTitle}</h2>
+            <p className="mt-3 text-base leading-7 text-graphite/80">{t.booking.success}</p>
+            {done.telegramLinkSentBySms ? (
+              <p className="mt-3 text-sm leading-6 text-graphite/75" data-testid="booking-telegram-link-sms">
+                {t.booking.telegramLinkSentBySms}
               </p>
-              <button
-                type="button"
-                onClick={() => scrollTo("services")}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-ink px-5 py-3 text-sm font-semibold text-white shadow-soft transition hover:bg-clinic"
-                data-testid="book-to-services"
-              >
-                {b.toServices}
-                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+            ) : null}
+            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+              <Link href="/" className={primaryButton}>
+                {b.toHome}
+              </Link>
+              <button type="button" onClick={restart} className={secondaryButton}>
+                {b.again}
               </button>
             </div>
-          </div>
-        </div>
-      </section>
+          </section>
+        ) : null}
 
-      <Services
-        language={language}
-        services={siteData.services}
-        selectedServiceIds={selectedServiceIds}
-        isFindingSlots={isFindingSlots}
-        onToggleService={toggleService}
-        onFindSlots={() => window.setTimeout(() => scrollTo("booking-times"), 80)}
-      />
+        {!done && step === 1 ? (
+          <section id="day" className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6 lg:px-8" data-testid="booking-day-section">
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start">
+              <div className="max-w-2xl">
+                <h2 className="text-3xl font-semibold text-ink sm:text-4xl">{b.dayTitle}</h2>
+                <p className="mt-3 text-base leading-7 text-graphite/80">{b.dayHint}</p>
+                <div className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold text-graphite/75">
+                  <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-sage" />{b.legendFree}</span>
+                  <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-champagne" />{b.legendFew}</span>
+                  <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-blush" />{b.legendFull}</span>
+                  <span className="inline-flex items-center gap-1.5 line-through decoration-graphite/40">{b.legendOff}</span>
+                </div>
+              </div>
+              <div className="min-w-0 rounded-3xl border border-champagne/60 bg-white/72 p-3 shadow-soft sm:p-4">
+                {today ? (
+                  <MonthCalendar
+                    language={language}
+                    firstDate={today}
+                    lastDate={lastDate}
+                    selected={selectedDate}
+                    onSelect={(date) => {
+                      setSelectedDate(date);
+                      setSelectedSlot(null);
+                    }}
+                    dayInfo={overviewDayInfo}
+                    testIdPrefix="book-day-"
+                    name="overview"
+                    labels={{ prev: b.prevMonth, next: b.nextMonth }}
+                  />
+                ) : (
+                  <div className="h-80 animate-pulse rounded-2xl bg-pearl" />
+                )}
+                <p className="mt-3 min-h-6 text-sm font-semibold text-ink" data-testid="book-preferred">
+                  {selectedDate ? `${b.preferredDay}: ${formatLongDate(selectedDate, language)}` : ""}
+                </p>
+              </div>
+            </div>
+          </section>
+        ) : null}
 
-      <div ref={bookingRef}>
-        <BookingForm
-          language={language}
-          services={siteData.services}
-          telegramAvailable={siteData.telegramAvailable === true}
-          selectedServiceIds={selectedServiceIds}
-          nearest={nearest}
-          recommendedKey={recommendedKey}
-          noTimesAtAll={Boolean(availability && !availability.slots.length)}
-          onChangeDay={() => scrollTo("day")}
-          availability={availability ? { totalDurationMinutes: 0, totalPrice: 0, ...availability } : null}
-          isFindingSlots={isFindingSlots}
-          selectedDate={selectedDate}
-          selectedSlot={selectedSlot}
-          onSelectDate={(date) => {
-            setSelectedDate(date);
-            setSelectedSlot((current) => (current?.date === date ? current : null));
-          }}
-          onSelectSlot={setSelectedSlot}
-          onBookingSent={resetBookingFlow}
-          onSlotTaken={() => void loadTimes(selectedServiceIds)}
-        />
+        {!done && step === 2 ? (
+          <Services
+            language={language}
+            services={siteData.services}
+            selectedServiceIds={selectedServiceIds}
+            isFindingSlots={isFindingSlots}
+            onToggleService={toggleService}
+            onFindSlots={() => goTo(3)}
+          />
+        ) : null}
+
+        {!done && (step === 3 || step === 4) ? (
+          <section className="mx-auto w-full max-w-3xl px-4 pt-6 sm:px-6 lg:px-8">
+            <BookingForm
+              part={step === 3 ? "time" : "details"}
+              language={language}
+              services={siteData.services}
+              telegramAvailable={siteData.telegramAvailable === true}
+              selectedServiceIds={selectedServiceIds}
+              nearest={nearest}
+              recommendedKey={recommendedKey}
+              noTimesAtAll={Boolean(availability && !availability.slots.length)}
+              slotTakenNotice={slotTaken}
+              onChangeDay={() => goTo(1)}
+              onChangeServices={() => goTo(2)}
+              availability={availability ? { totalDurationMinutes: 0, totalPrice: 0, ...availability } : null}
+              isFindingSlots={isFindingSlots}
+              selectedDate={selectedDate}
+              selectedSlot={selectedSlot}
+              onSelectDate={(date) => setSelectedDate(date)}
+              onSelectSlot={(slot) => {
+                setSelectedSlot(slot);
+                setSlotTaken(false);
+              }}
+              onBookingSent={(result) => {
+                setDone(result);
+                window.history.replaceState(null, "", "/book");
+                window.scrollTo({ top: 0 });
+              }}
+              onSlotTaken={() => {
+                setSlotTaken(true);
+                setSelectedSlot(null);
+                window.history.replaceState({ bookStep: 3 }, "", "/book?step=3");
+                setStep(3);
+                void loadTimes(selectedServiceIds);
+                window.scrollTo({ top: 0 });
+              }}
+            />
+          </section>
+        ) : null}
       </div>
 
-      {/* On a phone, once treatments are chosen, a bar leads down to the times (as on the old home page). */}
-      <div
-        className={`fixed inset-x-0 bottom-0 z-40 transition-transform duration-300 md:hidden ${
-          selectedCount && !bookingInView ? "translate-y-0" : "pointer-events-none translate-y-full"
-        }`}
-        inert={!(selectedCount && !bookingInView)}
-      >
-        <div className="border-t border-champagne/60 bg-porcelain/94 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-16px_36px_rgba(32,28,26,0.12)] backdrop-blur-xl">
-          <button
-            type="button"
-            onClick={() => scrollTo("booking-times")}
-            className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-ink px-5 py-4 text-sm font-semibold text-white shadow-premium transition active:scale-[0.99]"
-            data-testid="book-sticky"
-          >
-            <CalendarCheck2 className="h-5 w-5" aria-hidden="true" />
-            {t.services.findSlots} · {selectedCount}
-          </button>
-        </div>
-      </div>
+      {!done ? (
+        <StepBar>
+          {step > 1 ? (
+            <button type="button" onClick={goBack} className={secondaryButton} data-testid="book-back">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              {b.back}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedDate(null);
+                goTo(2);
+              }}
+              disabled={!today}
+              className={secondaryButton}
+              data-testid="book-skip-day"
+            >
+              {b.skipDay}
+            </button>
+          )}
+          {step < 4 ? (
+            <button
+              type="button"
+              onClick={() => goTo((step + 1) as Step)}
+              disabled={
+                (step === 1 && !selectedDate) || (step === 2 && (!selectedCount || !today)) || (step === 3 && !selectedSlot)
+              }
+              className={`${primaryButton} flex-1 sm:flex-none`}
+              data-testid="book-next"
+            >
+              {step === 2 && selectedCount ? `${b.next} · ${selectedCount}` : b.next}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          ) : null}
+        </StepBar>
+      ) : null}
     </SitePage>
   );
 }

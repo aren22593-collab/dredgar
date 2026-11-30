@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { chooseBookingDate, goToDetails, presetLanguage, snap, startBooking, trackPageErrors } from "./helpers";
+import { goToDetails, presetLanguage, snap, startBooking, trackPageErrors } from "./helpers";
 import { clinicDate, nextWeekday } from "./seed.mjs";
 
 const service = "consultation-primary";
@@ -24,9 +24,10 @@ test.describe("public booking", () => {
     await page.goto("/");
     await page.getByTestId("hero-book").click();
     await expect(page).toHaveURL(/\/book$/);
-    // One page: the day in the calendar, then the treatment; that day's free times come right away.
+    // One step per screen: the day, the treatment, then that day's free times.
     await startBooking(page, [service], date);
-    await expect(page.getByTestId("book-preferred")).not.toBeEmpty();
+    await expect(page.getByTestId("book-step")).toContainText("3");
+    await expect(page.getByTestId("booking-summary")).toContainText("Консультация");
     await expect(page.getByTestId("booking-times")).toContainText("Свободное время");
     await expect(page.getByTestId("booking-day-busy")).toHaveCount(0);
     // 11:00 is taken by the seeded pending booking, 12:00 is free.
@@ -76,7 +77,8 @@ test.describe("public booking", () => {
     const yesterday = clinicDate(new Date(), -1);
 
     // The booking page does not even offer yesterday.
-    await startBooking(page, [service]);
+    await page.goto("/book");
+    await expect(page.getByTestId("overview-calendar")).toBeVisible();
     await expect(page.getByTestId(`book-day-${yesterday}`)).not.toBeAttached();
 
     // The server refuses it too.
