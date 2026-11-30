@@ -23,18 +23,13 @@ const adminPost = (page: Page, url: string, body: unknown) =>
     { url, body }
   );
 
-/** Picks the last bookable day and its first free slot; returns them. */
+/** Picks the first of the nearest free times offered after the treatment; returns it. */
 async function pickSlot(page: Page) {
+  // No day chosen: the nearest free times are offered right after the treatment.
   await startBooking(page, [service]);
-  const dates = page.locator("[data-testid^=booking-date-]:enabled");
-  await expect(dates.first()).toBeVisible();
-  const day = dates.last();
-  const date = ((await day.getAttribute("data-testid")) ?? "").replace("booking-date-", "");
-  await day.scrollIntoViewIfNeeded();
-  await day.click();
-  const slot = page.locator("[data-testid^=booking-slot-]").first();
-  await expect(slot).toBeVisible();
-  const time = ((await slot.getAttribute("data-testid")) ?? "").replace("booking-slot-", "");
+  const slot = page.getByTestId("booking-suggestion-0");
+  const date = (await slot.getAttribute("data-date")) ?? "";
+  const time = (await slot.getAttribute("data-time")) ?? "";
   await slot.click();
   await goToDetails(page);
   return { date, time };

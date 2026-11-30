@@ -131,16 +131,25 @@ test.describe("review: client booking", () => {
     const client = await fresh.newPage();
     const clientErrors = trackPageErrors(client);
     await startBooking(client, [service]);
-    const offButton = await showCalendarDay(client, "times", offDay);
+    const offButton = await showCalendarDay(client, offDay);
     await expect(offButton).toBeDisabled();
     await expect(offButton).toHaveAttribute("data-status", "off");
-    const shortButton = await showCalendarDay(client, "times", shortDay);
+    const shortButton = await showCalendarDay(client, shortDay);
     await expect(shortButton).toBeEnabled();
     await shortButton.click();
     await expect(client.getByTestId("booking-slot-11:00")).toBeVisible();
     await expect(client.getByTestId("booking-slot-10:00")).toHaveCount(0);
     await expect(client.getByTestId("booking-slot-12:00")).toHaveCount(0);
     await snap(client, "review-public-dayplan-mobile-en");
+
+    // A 90-minute treatment does not fit that short day: the nearest free times are offered instead.
+    await client.getByTestId(`service-toggle-${service}`).click();
+    await client.getByTestId("service-toggle-ultraformer-face").click();
+    await expect(client.getByTestId("booking-day-busy")).toBeVisible();
+    const nearestTime = client.getByTestId("booking-suggestion-0");
+    await expect(nearestTime).toBeVisible();
+    expect(await nearestTime.getAttribute("data-date")).not.toBe(shortDay);
+    await snap(client, "review-public-nearest-times-mobile-en");
     const html = await client.content();
     expect(html).not.toContain("Review secret off");
 

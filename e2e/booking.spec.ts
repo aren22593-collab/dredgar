@@ -24,12 +24,11 @@ test.describe("public booking", () => {
     await page.goto("/");
     await page.getByTestId("hero-book").click();
     await expect(page).toHaveURL(/\/book$/);
-    // One page: the client's day in the top calendar, the treatment, then the form.
+    // One page: the day in the calendar, then the treatment; that day's free times come right away.
     await startBooking(page, [service], date);
     await expect(page.getByTestId("book-preferred")).not.toBeEmpty();
-    // The form's calendar opens on the same day; the first suggestion is that day.
-    await expect(page.getByTestId("booking-date-" + date)).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByTestId("booking-suggestion-0")).toContainText("Выбранный день");
+    await expect(page.getByTestId("booking-times")).toContainText("Свободное время");
+    await expect(page.getByTestId("booking-day-busy")).toHaveCount(0);
     // 11:00 is taken by the seeded pending booking, 12:00 is free.
     await expect(page.getByTestId("booking-slot-11:00")).toHaveCount(0);
     await page.getByTestId("booking-slot-12:00").click();
@@ -78,7 +77,7 @@ test.describe("public booking", () => {
 
     // The booking page does not even offer yesterday.
     await startBooking(page, [service]);
-    await expect(page.getByTestId(`booking-date-${yesterday}`)).toHaveCount(0);
+    await expect(page.getByTestId(`book-day-${yesterday}`)).not.toBeAttached();
 
     // The server refuses it too.
     const response = await request.post("/api/booking", {

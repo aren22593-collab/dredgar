@@ -1,18 +1,15 @@
 "use client";
 
-import { FormEvent, type ReactNode, useCallback, useMemo, useState } from "react";
+import { FormEvent, type ReactNode, useMemo, useState } from "react";
+import { formatLongDate, formatNumber } from "@/lib/i18n/formatDate";
 import {
-  formatLongDate,
-  formatNumber,
-  formatWeekdayDayMonth
-} from "@/lib/i18n/formatDate";
-import {
+  CalendarDays,
   CheckCircle2,
   Clock,
   MessageCircle,
   Phone,
   Send,
-  Sparkles,
+  Star,
   UserRound
 } from "lucide-react";
 import { type Language, translations } from "@/data/translations";
@@ -20,35 +17,32 @@ import {
   PHONE_ERROR,
   normalizePhoneNumber
 } from "@/lib/phone/armenianPhone";
-import { workingHoursForDate } from "@/lib/availability/dayHours";
-import { dayLoadOf, slotKey, type SlotSuggestion } from "@/lib/availability/suggestSlots";
+import { slotKey, type SlotSuggestion } from "@/lib/availability/suggestSlots";
 import type {
   AvailabilityResponse,
   BookingPayload,
   BookingResponse
 } from "@/types/booking";
-import type { MessageChannel, PublicSiteData, Service, TimeSlot, WorkingHours } from "@/types/domain";
+import type { MessageChannel, Service, TimeSlot } from "@/types/domain";
 import { ChannelPicker } from "./ChannelIcon";
-import MonthCalendar, { type CalendarDayInfo } from "./booking/MonthCalendar";
 
 type BookingFormProps = {
   language: Language;
   services: Service[];
-  workingHours: WorkingHours[];
-  /** Day off / other hours on single dates (set in the admin calendar). */
-  dayOverrides?: PublicSiteData["dayOverrides"];
   /** Without the clients' Telegram bot the choice would lead nowhere: it is not offered. */
   telegramAvailable?: boolean;
   selectedServiceIds: string[];
-  todayDate: string;
-  /** Last day of the booking window (inclusive). */
-  lastDate: string;
-  /** Free times per day for the chosen treatments (null until they are loaded). */
-  freeTimes: Map<string, number> | null;
-  /** The few times the program suggests (good for the client and the doctor). */
-  suggestions: SlotSuggestion[];
-  /** The day chosen at the top of the page has no free time. */
-  preferredBusy: boolean;
+  /**
+   * The nearest free times to the chosen day (or the soonest ones), offered
+   * when that day has no room for the chosen treatments.
+   */
+  nearest: SlotSuggestion[];
+  /** The time of the chosen day that suits the doctor best ("date HH:MM"). */
+  recommendedKey: string | null;
+  /** No free time at all in the booking window for the chosen treatments. */
+  noTimesAtAll: boolean;
+  /** Back to the calendar at the top of the page. */
+  onChangeDay: () => void;
   availability: AvailabilityResponse | null;
   isFindingSlots: boolean;
   selectedDate: string | null;
@@ -128,15 +122,12 @@ function SectionTitle({ index, title, children }: SectionTitleProps) {
 export default function BookingForm({
   language,
   services,
-  workingHours,
-  dayOverrides,
   telegramAvailable = false,
   selectedServiceIds,
-  todayDate,
-  lastDate,
-  freeTimes,
-  suggestions,
-  preferredBusy,
+  nearest,
+  recommendedKey,
+  noTimesAtAll,
+  onChangeDay,
   availability,
   isFindingSlots,
   selectedDate,
@@ -172,20 +163,6 @@ export default function BookingForm({
     0
   );
 
-
-  const dayInfo = useCallback(
-    (date: string): CalendarDayInfo => {
-      if (!workingHoursForDate({ workingHours, dayOverrides }, date)?.enabled) {
-        return { status: "off", disabled: true };
-      }
-      if (!selectedServices.length || !freeTimes) {
-        return { status: "unknown", disabled: true };
-      }
-      const load = dayLoadOf(freeTimes.get(date) ?? 0);
-      return { status: load, disabled: load === "full" };
-    },
-    [workingHours, dayOverrides, selectedServices.length, freeTimes]
-  );
 
   const visibleSlots = useMemo(
     () => availability?.slots.filter((slot) => slot.date === selectedDate) ?? [],
@@ -313,6 +290,12 @@ export default function BookingForm({
           <div className="mt-8 grid gap-3">
             <StepSummary
               index={1}
+              title={t.booking.dateStep}
+              detail={selectedDateLabel}
+              complete={Boolean(selectedDate)}
+            />
+            <StepSummary
+              index={2}
               title={t.booking.serviceStep}
               detail={
                 selectedServices.length
@@ -320,12 +303,6 @@ export default function BookingForm({
                   : t.services.emptySelection
               }
               complete={selectedServices.length > 0}
-            />
-            <StepSummary
-              index={2}
-              title={t.booking.dateStep}
-              detail={selectedDateLabel}
-              complete={Boolean(selectedDate)}
             />
             <StepSummary
               index={3}
@@ -358,7 +335,22 @@ export default function BookingForm({
           className="min-w-0 bg-porcelain p-4 sm:p-6 lg:p-8 xl:p-10"
         >
           <div className="min-w-0 rounded-3xl border border-champagne/60 bg-white/72 p-4 shadow-sm">
-            <SectionTitle index={1} title={t.booking.serviceStep}>
+            <SectionTitle index={1} title={t.booking.dateStep}>
+              {selectedDate ? selectedDateLabel : t.bookingPage.chooseDayFirst}
+            </SectionTitle>
+            <button
+              type="button"
+              onClick={onChangeDay}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-champagne/70 bg-porcelain px-4 py-2 text-sm font-semibold text-ink transition hover:border-ink/35"
+              data-testid="booking-change-day"
+            >
+              <CalendarDays className="h-4 w-4" aria-hidden="true" />
+              {t.bookingPage.changeDay}
+            </button>
+          </div>
+
+          <div className="mt-5 min-w-0 rounded-3xl border border-champagne/60 bg-white/72 p-4 shadow-sm">
+            <SectionTitle index={2} title={t.booking.serviceStep}>
               {t.services.subtitle}
             </SectionTitle>
             <div className="flex flex-wrap gap-2">
@@ -379,99 +371,29 @@ export default function BookingForm({
             </div>
           </div>
 
-          <div className="mt-5 min-w-0 rounded-3xl border border-champagne/60 bg-white/72 p-4 shadow-sm">
-            <SectionTitle index={2} title={t.booking.dateStep}>
-              {t.booking.dateStepHint}
-            </SectionTitle>
-            {selectedServices.length && freeTimes && suggestions.length ? (
-              <div className="mb-4" data-testid="booking-suggestions">
-                <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-                  <Sparkles className="h-4 w-4 text-blush" aria-hidden="true" />
-                  {t.bookingPage.suggestionsTitle}
-                </p>
-                <p className="mt-1 text-xs leading-5 text-graphite/70">
-                  {preferredBusy ? t.bookingPage.preferredBusy : t.bookingPage.suggestionsHint}
-                </p>
-                <div className="mt-3 grid min-w-0 gap-2 sm:grid-cols-3">
-                  {suggestions.map((entry, index) => {
-                    const isSelected = selectedSlot ? slotKey(selectedSlot) === slotKey(entry.slot) : false;
-                    return (
-                      <button
-                        key={slotKey(entry.slot)}
-                        type="button"
-                        onClick={() => {
-                          handleSelectDate(entry.slot.date);
-                          handleSelectSlot(entry.slot);
-                        }}
-                        aria-pressed={isSelected}
-                        data-testid={`booking-suggestion-${index}`}
-                        className={`min-h-14 min-w-0 rounded-2xl border px-4 py-3 text-left text-sm font-semibold transition ${
-                          isSelected
-                            ? "border-ink bg-ink text-white shadow-soft"
-                            : "border-champagne/60 bg-white/82 text-ink hover:border-ink/40"
-                        }`}
-                      >
-                        <span className="block break-words text-xs opacity-75">
-                          {formatWeekdayDayMonth(parseDateKey(entry.slot.date), language)} · {t.bookingPage.reasons[entry.reason]}
-                        </span>
-                        <span className="mt-1 block text-base">
-                          {entry.slot.startTime} - {entry.slot.endTime}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : null}
-            {todayDate && lastDate ? (
-              <MonthCalendar
-                language={language}
-                firstDate={todayDate}
-                lastDate={lastDate}
-                selected={selectedDate}
-                onSelect={handleSelectDate}
-                dayInfo={dayInfo}
-                testIdPrefix="booking-date-"
-                name="times"
-                labels={{ prev: t.bookingPage.prevMonth, next: t.bookingPage.nextMonth }}
-              />
-            ) : null}
-            {selectedServices.length && freeTimes && freeTimes.size === 0 ? (
-              <p className="mt-3 rounded-2xl border border-blush/50 bg-blush/14 p-3 text-sm leading-6 text-ink" data-testid="booking-no-times">
-                {t.bookingPage.noTimesAtAll}
-              </p>
-            ) : null}
-            {!selectedServices.length ? (
-              <p className="mt-2 rounded-2xl bg-pearl p-3 text-sm leading-6 text-graphite/70">
-                {t.booking.selectServicesFirst}
-              </p>
-            ) : null}
-          </div>
-
-          <div className="mt-5 min-w-0 rounded-3xl border border-champagne/60 bg-white/72 p-4 shadow-sm">
+          <div className="mt-5 min-w-0 rounded-3xl border border-champagne/60 bg-white/72 p-4 shadow-sm" id="booking-times" data-testid="booking-times">
             <SectionTitle index={3} title={t.booking.timeStep}>
-              {selectedDate
-                ? selectedDateLabel
-                : t.booking.selectDateFirst}
+              {selectedDate ? `${t.bookingPage.timesForDay} · ${selectedDateLabel}` : t.bookingPage.chooseDayFirst}
             </SectionTitle>
-            <div className="grid min-w-0 gap-3 sm:grid-cols-[repeat(2,minmax(0,1fr))]">
-              {!selectedServices.length ? (
-                <div className="rounded-2xl border border-champagne/60 bg-porcelain p-4 text-sm leading-6 text-graphite sm:col-span-2">
-                  {t.booking.selectServicesFirst}
-                </div>
-              ) : !selectedDate ? (
-                <div className="rounded-2xl border border-champagne/60 bg-porcelain p-4 text-sm leading-6 text-graphite sm:col-span-2">
-                  {t.booking.selectDateFirst}
-                </div>
-              ) : isFindingSlots ? (
-                <div className="rounded-2xl border border-champagne/60 bg-porcelain p-4 text-sm font-semibold text-graphite sm:col-span-2">
-                  {t.services.findingSlots}
-                </div>
-              ) : visibleSlots.length ? (
-                visibleSlots.map((slot) => {
+            {!selectedServices.length ? (
+              <div className="rounded-2xl border border-champagne/60 bg-porcelain p-4 text-sm leading-6 text-graphite">
+                {t.booking.selectServicesFirst}
+              </div>
+            ) : isFindingSlots || !availability ? (
+              <div className="rounded-2xl border border-champagne/60 bg-porcelain p-4 text-sm font-semibold text-graphite">
+                {t.services.findingSlots}
+              </div>
+            ) : noTimesAtAll ? (
+              <div className="rounded-2xl border border-blush/50 bg-blush/14 p-4 text-sm leading-6 text-ink" data-testid="booking-no-times">
+                {t.bookingPage.noTimesAtAll}
+              </div>
+            ) : selectedDate && visibleSlots.length ? (
+              <div className="grid min-w-0 gap-3 sm:grid-cols-[repeat(2,minmax(0,1fr))]">
+                {visibleSlots.map((slot) => {
                   const isSelected =
                     selectedSlot?.date === slot.date &&
                     selectedSlot.startTime === slot.startTime;
+                  const isRecommended = recommendedKey === slotKey(slot);
 
                   return (
                     <button
@@ -485,21 +407,63 @@ export default function BookingForm({
                           : "border-champagne/60 bg-white/82 text-ink hover:border-ink/40"
                       }`}
                     >
-                      <span className="block break-words text-base">
+                      <span className="flex items-center justify-between gap-2 break-words text-base">
                         {slot.startTime} - {slot.endTime}
+                        {isRecommended ? (
+                          <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ${isSelected ? "bg-white/20" : "bg-pearl text-graphite"}`}>
+                            <Star className="h-3 w-3" aria-hidden="true" />
+                            {t.bookingPage.recommended}
+                          </span>
+                        ) : null}
                       </span>
                       <span className="mt-1 block break-words text-xs opacity-75">
                         {selectedDateLabel}
                       </span>
                     </button>
                   );
-                })
-              ) : (
-                <div className="rounded-2xl border border-blush/50 bg-blush/14 p-4 text-sm leading-6 text-ink sm:col-span-2">
-                  {t.booking.noSlotsForDate}
+                })}
+              </div>
+            ) : (
+              <div className="grid min-w-0 gap-3">
+                {selectedDate ? (
+                  <p className="rounded-2xl border border-blush/50 bg-blush/14 p-4 text-sm leading-6 text-ink" data-testid="booking-day-busy">
+                    {t.bookingPage.dayBusy}
+                  </p>
+                ) : null}
+                <p className="text-sm font-semibold text-ink">{t.bookingPage.nearestTitle}</p>
+                <div className="grid min-w-0 gap-3 sm:grid-cols-[repeat(2,minmax(0,1fr))]">
+                  {nearest.map((entry, index) => {
+                    const slot = entry.slot;
+                    const isSelected = selectedSlot ? slotKey(selectedSlot) === slotKey(slot) : false;
+                    return (
+                      <button
+                        key={slotKey(slot)}
+                        type="button"
+                        onClick={() => {
+                          handleSelectDate(slot.date);
+                          handleSelectSlot(slot);
+                        }}
+                        data-testid={`booking-suggestion-${index}`}
+                        data-date={slot.date}
+                        data-time={slot.startTime}
+                        className={`min-h-14 min-w-0 rounded-2xl border px-4 py-3 text-left text-sm font-semibold transition ${
+                        isSelected
+                          ? "border-ink bg-ink text-white shadow-soft"
+                          : "border-champagne/60 bg-white/82 text-ink hover:border-ink/40"
+                      }`}
+                      >
+                        <span className="block break-words text-base">
+                          {slot.startTime} - {slot.endTime}
+                        </span>
+                        <span className="mt-1 block break-words text-xs opacity-75">
+                          {formatLongDate(parseDateKey(slot.date), language)}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
 
           <div className="mt-5 min-w-0 rounded-3xl border border-champagne/60 bg-white/72 p-4 shadow-sm">

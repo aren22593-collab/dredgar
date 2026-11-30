@@ -104,8 +104,8 @@ export const translations = {
       title: "Գրանցում",
       subtitle:
         "Ընտրեք հասանելի ժամը, լրացրեք տվյալները, և հայտը կուղարկվի բժշկին հաստատման։",
-      serviceStep: "Քայլ 1. Ընտրեք ծառայություն",
-      dateStep: "Քայլ 2. Ընտրեք օր",
+      serviceStep: "Քայլ 2. Ընտրեք ծառայություն",
+      dateStep: "Քայլ 1. Ընտրեք օր",
       timeStep: "Քայլ 3. Ընտրեք ժամ",
       contactStep: "Քայլ 4. Կոնտակտային տվյալներ",
       contactStepHint: "Լրացրեք տվյալները, որպեսզի բժիշկը հաստատի այցը։",
@@ -170,10 +170,12 @@ export const translations = {
       nextMonth: "Հաջորդ ամիս",
       preferredDay: "Ընտրված օրը",
       toServices: "Ընտրել ընթացակարգերը",
-      suggestionsTitle: "Առաջարկվող ժամեր",
-      suggestionsHint: "Ծրագիրն ընտրել է Ձեզ և բժշկին հարմար ժամերը։",
-      preferredBusy: "Ընտրված օրը ազատ ժամ չկա. ահա մոտակա հարմար օրերը։",
-      reasons: { preferredDay: "Ընտրված օրը", soonest: "Ամենամոտը", convenient: "Հարմար" },
+      changeDay: "Փոխել օրը",
+      chooseDayFirst: "Ընտրեք օրը վերևի օրացույցում։",
+      timesForDay: "Ազատ ժամերը",
+      recommended: "Առաջարկվող",
+      dayBusy: "Այս օրը ընտրված ընթացակարգի համար ազատ ժամ չկա։",
+      nearestTitle: "Մոտակա ազատ ժամերը",
       noTimesAtAll: "Առաջիկայում ազատ ժամեր չկան։ Խնդրում ենք զանգահարել։"
     }
   },
@@ -256,8 +258,8 @@ export const translations = {
       title: "Заявка",
       subtitle:
         "Выберите доступное время, заполните данные, и заявка уйдет врачу на подтверждение.",
-      serviceStep: "Шаг 1. Выберите услугу",
-      dateStep: "Шаг 2. Выберите дату",
+      serviceStep: "Шаг 2. Выберите услугу",
+      dateStep: "Шаг 1. Выберите дату",
       timeStep: "Шаг 3. Выберите время",
       contactStep: "Шаг 4. Контактные данные",
       contactStepHint: "Заполните данные, чтобы врач подтвердил визит.",
@@ -319,10 +321,12 @@ export const translations = {
       nextMonth: "Следующий месяц",
       preferredDay: "Выбранный день",
       toServices: "Выбрать процедуры",
-      suggestionsTitle: "Рекомендуемое время",
-      suggestionsHint: "Программа подобрала время, удобное вам и врачу.",
-      preferredBusy: "В выбранный день нет свободного времени — вот ближайшие удобные дни.",
-      reasons: { preferredDay: "Выбранный день", soonest: "Ближайшее", convenient: "Удобно" },
+      changeDay: "Изменить день",
+      chooseDayFirst: "Выберите день в календаре выше.",
+      timesForDay: "Свободное время",
+      recommended: "Рекомендуем",
+      dayBusy: "В этот день нет свободного времени для выбранной процедуры.",
+      nearestTitle: "Ближайшее свободное время",
       noTimesAtAll: "В ближайшее время свободных мест нет. Пожалуйста, позвоните."
     }
   },
@@ -405,8 +409,8 @@ export const translations = {
       title: "Booking request",
       subtitle:
         "Choose an available time, fill in your details, and the request will be sent for doctor confirmation.",
-      serviceStep: "Step 1. Select service",
-      dateStep: "Step 2. Select date",
+      serviceStep: "Step 2. Select service",
+      dateStep: "Step 1. Select date",
       timeStep: "Step 3. Select time",
       contactStep: "Step 4. Contact details",
       contactStepHint: "Fill in your details so the doctor can confirm the visit.",
@@ -467,10 +471,12 @@ export const translations = {
       nextMonth: "Next month",
       preferredDay: "Chosen day",
       toServices: "Choose treatments",
-      suggestionsTitle: "Suggested times",
-      suggestionsHint: "Picked to suit both you and the doctor.",
-      preferredBusy: "The chosen day is fully booked — here are the nearest convenient days.",
-      reasons: { preferredDay: "Chosen day", soonest: "Soonest", convenient: "Convenient" },
+      changeDay: "Change day",
+      chooseDayFirst: "Choose a day in the calendar above.",
+      timesForDay: "Free times",
+      recommended: "Recommended",
+      dayBusy: "No free time on this day for the chosen treatment.",
+      nearestTitle: "Nearest free times",
       noTimesAtAll: "No free times soon. Please call us."
     }
   }

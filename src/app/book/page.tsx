@@ -13,7 +13,7 @@ import { usePublicSiteData } from "@/lib/site/usePublicSiteData";
 import { workingHoursForDate } from "@/lib/availability/dayHours";
 import { bookingHorizonDaysOf } from "@/lib/availability/horizon";
 import { addDays } from "@/lib/availability/time";
-import { dayLoadOf, freeTimesPerDay, suggestSlots } from "@/lib/availability/suggestSlots";
+import { dayLoadOf, freeTimesPerDay, slotKey, suggestSlots } from "@/lib/availability/suggestSlots";
 import type { AvailabilityResponse } from "@/types/booking";
 import type { TimeSlot } from "@/types/domain";
 
@@ -49,7 +49,6 @@ export default function BookPage() {
   const t = translations[language];
   const b = t.bookingPage;
 
-  const [preferredDate, setPreferredDate] = useState<string | null>(null);
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([]);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<TimeSlot | null>(null);
@@ -113,13 +112,6 @@ export default function BookPage() {
         const result = await fetchAvailability(serviceIds, today, horizonDays);
         if (requestRef.current !== requestId) return;
         setAvailability(result);
-        const free = new Set(result.slots.map((slot) => slot.date));
-        // Keep the chosen day if it still has room; else the top calendar's day; else the best suggestion.
-        setSelectedDate((current) => {
-          if (current && free.has(current)) return current;
-          if (preferredDate && free.has(preferredDate)) return preferredDate;
-          return suggestSlots(result.slots, { snugSlots: result.snugSlots, preferredDate, today, limit: 1 })[0]?.slot.date ?? current;
-        });
         setSelectedSlot((current) =>
           current && result.slots.some((slot) => slot.date === current.date && slot.startTime === current.startTime)
             ? current
@@ -131,25 +123,29 @@ export default function BookPage() {
         if (requestRef.current === requestId) setIsFindingSlots(false);
       }
     },
-    [today, horizonDays, preferredDate]
+    [today, horizonDays]
   );
-
-  const toggleService = (serviceId: string) => {
-    const next = selectedServiceIds.includes(serviceId)
-      ? selectedServiceIds.filter((id) => id !== serviceId)
-      : [...selectedServiceIds, serviceId];
-    setSelectedServiceIds(next);
-    void loadTimes(next);
-  };
-
-  const chooseDay = (date: string) => {
-    setPreferredDate(date);
-    setSelectedDate(date);
-    setSelectedSlot((current) => (current?.date === date ? current : null));
-  };
 
   const scrollTo = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  // A treatment chosen: its free times for the chosen day (or the nearest ones) come right away.
+  const toggleService = (serviceId: string) => {
+    const adding = !selectedServiceIds.includes(serviceId);
+    const next = adding ? [...selectedServiceIds, serviceId] : selectedServiceIds.filter((id) => id !== serviceId);
+    setSelectedServiceIds(next);
+    void loadTimes(next);
+    if (adding) {
+      window.setTimeout(() => scrollTo("booking-times"), 120);
+    }
+  };
+
+  // A day chosen: the treatments come next (or, once chosen, that day's times).
+  const chooseDay = (date: string) => {
+    setSelectedDate(date);
+    setSelectedSlot((current) => (current?.date === date ? current : null));
+    window.setTimeout(() => scrollTo(selectedServiceIds.length ? "booking-times" : "services"), 120);
   };
 
   const isWorkingDay = useCallback(
@@ -157,31 +153,40 @@ export default function BookPage() {
     [siteData]
   );
   const overviewCounts = useMemo(() => freeTimesPerDay(overview?.slots ?? []), [overview]);
+  const freeTimes = useMemo(() => (availability ? freeTimesPerDay(availability.slots) : null), [availability]);
+  // The dots show the chosen treatments' free time once there is one, else any free time.
   const overviewDayInfo = useCallback(
     (date: string): CalendarDayInfo => {
       if (!isWorkingDay(date)) return { status: "off", disabled: true };
-      if (!overview) return { status: "unknown", disabled: false };
-      const load = dayLoadOf(overviewCounts.get(date) ?? 0);
-      return { status: load, disabled: load === "full" };
+      const counts = freeTimes ?? (overview ? overviewCounts : null);
+      if (!counts) return { status: "unknown", disabled: false };
+      const load = dayLoadOf(counts.get(date) ?? 0);
+      // A full day stays clickable: the nearest free times are offered for it.
+      return { status: load, disabled: false };
     },
-    [isWorkingDay, overview, overviewCounts]
+    [isWorkingDay, overview, overviewCounts, freeTimes]
   );
 
-  const freeTimes = useMemo(() => (availability ? freeTimesPerDay(availability.slots) : null), [availability]);
-  const suggestions = useMemo(
+  // The nearest free days to the chosen one (or the soonest), one good time each.
+  const nearest = useMemo(
     () =>
       availability && today
-        ? suggestSlots(availability.slots, { snugSlots: availability.snugSlots, preferredDate, today })
+        ? suggestSlots(availability.slots, { snugSlots: availability.snugSlots, preferredDate: selectedDate, today, limit: 4 })
         : [],
-    [availability, preferredDate, today]
+    [availability, selectedDate, today]
   );
-  const preferredBusy = Boolean(preferredDate && freeTimes && !freeTimes.get(preferredDate));
+  // The chosen day's time that leaves the doctor no gap.
+  const recommendedKey = useMemo(() => {
+    if (!availability || !selectedDate || !today) return null;
+    const daySlots = availability.slots.filter((slot) => slot.date === selectedDate);
+    const best = suggestSlots(daySlots, { snugSlots: availability.snugSlots, preferredDate: selectedDate, today, limit: 1 })[0];
+    return best ? slotKey(best.slot) : null;
+  }, [availability, selectedDate, today]);
 
   const resetBookingFlow = () => {
     requestRef.current += 1;
     setSelectedServiceIds([]);
     setSelectedDate(null);
-    setPreferredDate(null);
     setSelectedSlot(null);
     setAvailability(null);
     setIsFindingSlots(false);
@@ -215,7 +220,7 @@ export default function BookPage() {
                 language={language}
                 firstDate={today}
                 lastDate={lastDate}
-                selected={preferredDate}
+                selected={selectedDate}
                 onSelect={chooseDay}
                 dayInfo={overviewDayInfo}
                 testIdPrefix="book-day-"
@@ -227,7 +232,7 @@ export default function BookPage() {
             )}
             <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="min-h-6 text-sm font-semibold text-ink" data-testid="book-preferred">
-                {preferredDate ? `${b.preferredDay}: ${formatLongDate(preferredDate, language)}` : ""}
+                {selectedDate ? `${b.preferredDay}: ${formatLongDate(selectedDate, language)}` : ""}
               </p>
               <button
                 type="button"
@@ -249,22 +254,19 @@ export default function BookPage() {
         selectedServiceIds={selectedServiceIds}
         isFindingSlots={isFindingSlots}
         onToggleService={toggleService}
-        onFindSlots={() => window.setTimeout(() => scrollTo("booking"), 80)}
+        onFindSlots={() => window.setTimeout(() => scrollTo("booking-times"), 80)}
       />
 
       <div ref={bookingRef}>
         <BookingForm
           language={language}
           services={siteData.services}
-          workingHours={siteData.workingHours}
-          dayOverrides={siteData.dayOverrides}
           telegramAvailable={siteData.telegramAvailable === true}
           selectedServiceIds={selectedServiceIds}
-          todayDate={today}
-          lastDate={lastDate}
-          freeTimes={freeTimes}
-          suggestions={suggestions}
-          preferredBusy={preferredBusy}
+          nearest={nearest}
+          recommendedKey={recommendedKey}
+          noTimesAtAll={Boolean(availability && !availability.slots.length)}
+          onChangeDay={() => scrollTo("day")}
           availability={availability ? { totalDurationMinutes: 0, totalPrice: 0, ...availability } : null}
           isFindingSlots={isFindingSlots}
           selectedDate={selectedDate}
@@ -289,7 +291,7 @@ export default function BookPage() {
         <div className="border-t border-champagne/60 bg-porcelain/94 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-16px_36px_rgba(32,28,26,0.12)] backdrop-blur-xl">
           <button
             type="button"
-            onClick={() => scrollTo("booking")}
+            onClick={() => scrollTo("booking-times")}
             className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-ink px-5 py-4 text-sm font-semibold text-white shadow-premium transition active:scale-[0.99]"
             data-testid="book-sticky"
           >

@@ -69,16 +69,6 @@ export function formatLongDate(value: Date | string, language: Language) {
   );
 }
 
-/** "Երեքշաբթի, 1 դեկտեմբերի" / "Вторник, 1 декабря" / "Tuesday, 1 December" (no year). */
-export function formatWeekdayDayMonth(value: Date | string, language: Language) {
-  const date = toDate(value);
-  if (!date) return String(value);
-  if (language === "hy") {
-    return `${capitalize(hyWeekdays[date.getDay()])}, ${date.getDate()} ${hyMonthsGenitive[date.getMonth()]}`;
-  }
-  return capitalize(intl(language, { weekday: "long", day: "numeric", month: "long" }).format(date));
-}
-
 /** "29 սեպ" / "29 сент." / "29 Sept" */
 export function formatDayMonth(value: Date | string, language: Language) {
   const date = toDate(value);

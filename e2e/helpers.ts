@@ -39,43 +39,49 @@ export function trackPageErrors(page: Page) {
   return errors;
 }
 
-/** A day button of a booking calendar; moves the calendar to that day's month first. */
-export async function showCalendarDay(page: Page, calendar: "overview" | "times", date: string) {
-  const prefix = calendar === "overview" ? "book-day-" : "booking-date-";
-  const box = page.getByTestId(`${calendar}-calendar`);
+/** A day button of the booking page's calendar; moves the calendar to that day's month first. */
+export async function showCalendarDay(page: Page, date: string) {
+  const box = page.getByTestId("overview-calendar");
   // Wait until the calendar knows how free its days are (it may still move to the first bookable month).
   await expect(box.locator('[data-status="free"], [data-status="few"], [data-status="full"]').first()).toBeAttached();
   const target = date.slice(0, 7);
   for (let i = 0; i < 6; i += 1) {
     const shown = (await box.getAttribute("data-month")) ?? target;
     if (shown === target) break;
-    await page.getByTestId(`${calendar}-${shown < target ? "next" : "prev"}-month`).click();
+    await page.getByTestId(`overview-${shown < target ? "next" : "prev"}-month`).click();
     await expect(box).not.toHaveAttribute("data-month", shown);
   }
-  const day = page.getByTestId(`${prefix}${date}`);
+  const day = page.getByTestId(`book-day-${date}`);
   await day.scrollIntoViewIfNeeded();
   return day;
 }
 
+/** Waits until the times part of the form shows that day's times, the nearest ones or "none". */
+export async function waitForTimes(page: Page) {
+  await expect(
+    page.locator('[data-testid^="booking-slot-"], [data-testid^="booking-suggestion-"], [data-testid="booking-no-times"]').first()
+  ).toBeVisible();
+}
+
 /**
- * Opens the booking page (/book), picks the day in the top calendar (if
- * given), chooses the treatments and waits until the booking form's calendar
- * shows free days for them.
+ * Opens the booking page (/book), picks the day in the calendar (if given),
+ * chooses the treatments and waits for the free times.
  */
-export async function startBooking(page: Page, serviceIds: string[], preferredDate?: string) {
+export async function startBooking(page: Page, serviceIds: string[], date?: string) {
   await page.goto("/book");
-  if (preferredDate) {
-    await (await showCalendarDay(page, "overview", preferredDate)).click();
+  if (date) {
+    await (await showCalendarDay(page, date)).click();
   }
   for (const id of serviceIds) {
     await page.getByTestId(`service-toggle-${id}`).click();
   }
-  await expect(page.locator('[data-testid^="booking-date-2"]:enabled').first()).toBeVisible();
+  await waitForTimes(page);
 }
 
-/** Shows and clicks a day in the booking form's calendar. */
+/** Picks (or changes) the day in the calendar at the top of the page. */
 export async function chooseBookingDate(page: Page, date: string) {
-  await (await showCalendarDay(page, "times", date)).click();
+  await (await showCalendarDay(page, date)).click();
+  await waitForTimes(page);
 }
 
 /** The name/phone part of the form (on the same page, further down). */
