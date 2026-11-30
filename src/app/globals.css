@@ -29,6 +29,13 @@ textarea {
   font: inherit;
 }
 
+/* Taps on phones act at once (no double-tap zoom wait on buttons and links). */
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+}
+
 ::selection {
   background: rgba(234, 184, 180, 0.62);
   color: #201c1a;

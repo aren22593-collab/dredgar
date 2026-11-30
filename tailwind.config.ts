@@ -1,6 +1,11 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
+  // Hover looks only on devices that really hover: on a phone a tap must not
+  // leave a "hovered" look behind (or cost a second tap) on time and treatment buttons.
+  future: {
+    hoverOnlyWhenSupported: true
+  },
   content: [
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
