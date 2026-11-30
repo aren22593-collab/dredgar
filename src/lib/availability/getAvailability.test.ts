@@ -176,14 +176,16 @@ describe("getPublicBookingWindow", () => {
 
   it("starts today in the clinic zone and adds the minimum notice", () => {
     // 09:40 in Yerevan.
-    const window = getPublicBookingWindow({ ...settings, minBookingLeadMinutes: 60, bookingHorizonDays: 14 }, new Date("2026-09-30T05:40:00Z"));
+    const window = getPublicBookingWindow({ ...settings, minBookingLeadMinutes: 60, bookingHorizonDays: 90 }, new Date("2026-09-30T05:40:00Z"));
     expect(window.today).toBe(WEDNESDAY);
-    expect(window.lastDate).toBe("2026-10-13");
+    expect(window.lastDate).toBe("2026-12-28");
     expect(window.notBefore).toEqual({ date: WEDNESDAY, minutes: 10 * 60 + 40 });
   });
 
-  it("never offers fewer than 7 days", () => {
-    const window = getPublicBookingWindow({ ...settings, bookingHorizonDays: 3 }, new Date("2026-09-30T05:40:00Z"));
-    expect(window.lastDate).toBe("2026-10-06");
+  it("always lets clients book at least two months ahead, at most 120 days", () => {
+    const short = getPublicBookingWindow({ ...settings, bookingHorizonDays: 7 }, new Date("2026-09-30T05:40:00Z"));
+    expect(short.lastDate).toBe("2026-11-28");
+    const long = getPublicBookingWindow({ ...settings, bookingHorizonDays: 500 }, new Date("2026-09-30T05:40:00Z"));
+    expect(long.lastDate).toBe("2027-01-27");
   });
 });

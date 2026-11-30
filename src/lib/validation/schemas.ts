@@ -98,7 +98,7 @@ export const timeSlotSchema = z
 export const availabilityRequestSchema = z.object({
   selectedServiceIds: z.array(z.string().min(1)).min(1),
   dateFrom: dateKeySchema,
-  daysAhead: z.number().int().min(1).max(60).optional(),
+  daysAhead: z.number().int().min(1).max(120).optional(),
   // The booking calendar asks for every free time of the whole booking window.
   limit: z.number().int().min(1).max(2000).optional()
 });
@@ -370,7 +370,7 @@ export const settingsSchema = z.object({
   googleCalendarId: z.string().optional(),
   telegramChatId: z.string().optional(),
   googleCalendarEnabled: z.boolean(),
-  bookingHorizonDays: z.number().int().min(7).max(60).default(7),
+  bookingHorizonDays: z.number().int().min(7).max(120).default(60),
   minBookingLeadMinutes: z.number().int().min(0).max(1440).default(60),
   aboutDoctor: localizedTextSchema,
   aboutSection: aboutSectionSchema.optional(),

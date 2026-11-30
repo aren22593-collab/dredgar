@@ -1,9 +1,9 @@
 import type { Settings } from "@/types/domain";
 import { clinicToday, nowInClinic } from "@/lib/time/clinicTime";
 import { addDays } from "./time";
+import { bookingHorizonDaysOf } from "./horizon";
 
 export const DEFAULT_MIN_BOOKING_LEAD_MINUTES = 60;
-const MIN_BOOKING_HORIZON_DAYS = 7;
 
 /** Earliest clinic date/time a slot may start at. */
 export type SlotLowerBound = {
@@ -29,11 +29,10 @@ export const getMinBookingLeadMinutes = (settings: Settings) => {
 };
 
 /**
- * Horizon in days. The landing page shows max(7, bookingHorizonDays) dates, so
- * the server accepts exactly the same range.
+ * Horizon in days (at least two months). The booking page's calendar uses the
+ * same bookingHorizonDaysOf, so the server accepts exactly the range it shows.
  */
-export const getBookingHorizonDays = (settings: Settings) =>
-  Math.max(MIN_BOOKING_HORIZON_DAYS, settings.bookingHorizonDays || MIN_BOOKING_HORIZON_DAYS);
+export const getBookingHorizonDays = (settings: Settings) => bookingHorizonDaysOf(settings.bookingHorizonDays);
 
 /** The clinic date/time `leadMinutes` from now; slots before it are not offered. */
 export const earliestStartFromNow = (

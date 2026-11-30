@@ -23,6 +23,7 @@ export default function SitePage({
   backHref = "/",
   backLabel,
   onLanguageChange,
+  showBookBar = true,
   children
 }: {
   language: Language;
@@ -32,6 +33,8 @@ export default function SitePage({
   backHref?: string;
   backLabel?: string;
   onLanguageChange: (language: Language) => void;
+  /** The phone's bottom "Book" bar (not on the booking page itself). */
+  showBookBar?: boolean;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -45,7 +48,7 @@ export default function SitePage({
   };
 
   return (
-    <main className="relative min-h-screen overflow-x-clip bg-porcelain pb-28 md:pb-0" lang={language}>
+    <main className={`relative min-h-screen overflow-x-clip bg-porcelain ${showBookBar ? "pb-28 md:pb-0" : ""}`} lang={language}>
       <header className="bg-ink text-white">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
           <Link
@@ -68,6 +71,7 @@ export default function SitePage({
 
       <Footer language={language} settings={settings} onBookClick={goToBooking} />
 
+      {showBookBar ? (
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-champagne/60 bg-porcelain/94 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-16px_36px_rgba(32,28,26,0.12)] backdrop-blur-xl md:hidden">
         <button
           type="button"
@@ -78,6 +82,7 @@ export default function SitePage({
           {t.common.book}
         </button>
       </div>
+      ) : null}
     </main>
   );
 }

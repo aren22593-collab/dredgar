@@ -87,10 +87,9 @@ test.describe("review: client booking", () => {
     await noOverflow(page, "landing mobile");
     await page.goto("/book");
     await noOverflow(page, "booking day step mobile");
-    await snap(page, "review-booking-step1-mobile-hy");
+    await snap(page, "review-booking-page-mobile-hy");
     await startBooking(page, [service]);
-    await noOverflow(page, "booking time step mobile");
-    await snap(page, "review-booking-step3-mobile-hy");
+    await noOverflow(page, "booking page with treatments mobile");
     await chooseBookingDate(page, date);
     await page.getByTestId("booking-slot-10:30").click();
     await goToDetails(page);

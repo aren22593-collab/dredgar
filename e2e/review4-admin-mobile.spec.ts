@@ -157,7 +157,7 @@ test.describe("review4: doctor at 390 px (Armenian)", () => {
       await expect(link).toHaveAttribute("href", /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=/);
       await expect(link).toHaveAttribute("rel", /noopener/);
       await startBooking(page, ["consultation-primary"]);
-      await page.getByTestId("book-suggestion-0").click();
+      await page.getByTestId("booking-suggestion-0").click();
       await goToDetails(page);
       const channels = page.locator("[data-testid^=booking-channel-]");
       expect(await channels.count()).toBeGreaterThanOrEqual(2);

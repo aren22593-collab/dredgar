@@ -24,16 +24,16 @@ test.describe("public booking", () => {
     await page.goto("/");
     await page.getByTestId("hero-book").click();
     await expect(page).toHaveURL(/\/book$/);
-    // Step 1: the client's day; step 2: the treatment; step 3: the time.
+    // One page: the client's day in the top calendar, the treatment, then the form.
     await startBooking(page, [service], date);
-    await expect(page.getByTestId("book-summary")).toContainText("Консультация");
+    await expect(page.getByTestId("book-preferred")).not.toBeEmpty();
+    // The form's calendar opens on the same day; the first suggestion is that day.
     await expect(page.getByTestId("booking-date-" + date)).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByTestId("book-suggestion-0")).toContainText("Ваш день");
+    await expect(page.getByTestId("booking-suggestion-0")).toContainText("Выбранный день");
     // 11:00 is taken by the seeded pending booking, 12:00 is free.
     await expect(page.getByTestId("booking-slot-11:00")).toHaveCount(0);
     await page.getByTestId("booking-slot-12:00").click();
     await goToDetails(page);
-    await expect(page.getByTestId("book-visit")).toContainText("12:00");
     await page.getByTestId("booking-first-name").fill("Սոնա");
     await page.getByTestId("booking-last-name").fill("Test");
     await page.getByTestId("booking-phone").fill("055 123 456");

@@ -156,8 +156,8 @@ export default function AdminSettingsPage() {
             <input
               className="field-control min-h-12"
               type="number"
-              min={7}
-              max={60}
+              min={60}
+              max={120}
               value={settings.bookingHorizonDays}
               onChange={(event) =>
                 setSettings({

@@ -146,7 +146,7 @@ export const defaultSettings: Settings = {
   googleCalendarId: "",
   telegramChatId: "",
   googleCalendarEnabled: false,
-  bookingHorizonDays: 7,
+  bookingHorizonDays: 60,
   minBookingLeadMinutes: 60,
   smsAutoSendEnabled: false,
   smsReminderEnabled: true,

@@ -152,7 +152,6 @@ test.describe("review3: client booking at 390 px (Armenian)", () => {
       await expect(page.getByTestId("hero-book")).toBeVisible();
       await snap(page, `review3-landing-mobile-${lang}`);
       await page.goto("/book");
-      await page.getByTestId("book-any-day").click();
       await expect(page.getByTestId(`service-toggle-${service}`)).toBeVisible();
       await noOverflow(page, `booking services ${lang} 390`);
       expect(errors).toEqual([]);
