@@ -52,6 +52,25 @@ test.describe("public booking", () => {
     expect(errors).toEqual([]);
   });
 
+  test("the treatments step has a search: by name in any language, or nothing found", async ({ page }) => {
+    const errors = trackPageErrors(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/book");
+    await page.getByTestId("book-skip-day").click();
+    const search = page.getByTestId("services-search");
+    await search.fill("շուրթ");
+    await expect(page.getByTestId("service-toggle-lip-filler")).toBeVisible();
+    await expect(page.getByTestId(`service-toggle-${service}`)).toHaveCount(0);
+    await search.fill("губ");
+    await expect(page.getByTestId("service-toggle-lip-filler")).toBeVisible();
+    await search.fill("zzzz");
+    await expect(page.getByTestId("services-nothing-found")).toBeVisible();
+    await search.fill("");
+    await page.getByTestId(`service-toggle-${service}`).click();
+    await expect(page.getByTestId("book-next")).toBeEnabled();
+    expect(errors).toEqual([]);
+  });
+
   test("the API refuses a booking without consent; the privacy policy is linked and translated", async ({
     page,
     request

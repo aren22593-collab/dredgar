@@ -31,19 +31,26 @@ export default function Services({
   onFindSlots
 }: ServicesProps) {
   const [activeCategory, setActiveCategory] = useState<CategoryKey>("all");
+  const [query, setQuery] = useState("");
   const t = translations[language];
 
   const activeServices = useMemo(
     () => services.filter((service) => service.active),
     [services]
   );
-  const filteredServices = useMemo(
-    () =>
-      activeCategory === "all"
-        ? activeServices
-        : activeServices.filter((service) => service.category === activeCategory),
-    [activeCategory, activeServices]
-  );
+  // The client may type part of a treatment's name (in any of the three languages) or its category.
+  const filteredServices = useMemo(() => {
+    const needle = query.trim().toLocaleLowerCase();
+    return activeServices.filter((service) => {
+      if (activeCategory !== "all" && service.category !== activeCategory) return false;
+      if (!needle) return true;
+      const categoryName = t.services.categories[service.category as CategoryKey] ?? service.category;
+      return [service.name.hy, service.name.ru, service.name.en, service.description[language], categoryName]
+        .join(" ")
+        .toLocaleLowerCase()
+        .includes(needle);
+    });
+  }, [activeCategory, activeServices, query, language, t.services.categories]);
   const selectedServices = useMemo(
     () =>
       activeServices.filter((service) => selectedServiceIds.includes(service.id)),
@@ -70,6 +77,19 @@ export default function Services({
         </p>
       </div>
 
+      <label className="relative mb-4 block">
+        <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-graphite/50" aria-hidden="true" />
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={t.services.search}
+          aria-label={t.services.search}
+          className="h-12 w-full rounded-full border border-champagne/70 bg-white pl-12 pr-4 text-base text-ink shadow-soft outline-none transition placeholder:text-graphite/45 focus:border-ink/40 focus:ring-2 focus:ring-ink/10"
+          data-testid="services-search"
+        />
+      </label>
+
       <div className="-mx-4 mb-7 flex gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:px-0">
         {categoryKeys.map((category) => {
           const isActive = activeCategory === category;
@@ -90,6 +110,12 @@ export default function Services({
           );
         })}
       </div>
+
+      {!filteredServices.length ? (
+        <p className="mb-6 rounded-2xl border border-champagne/60 bg-white/80 p-4 text-sm text-graphite/75" data-testid="services-nothing-found">
+          {t.services.nothingFound}
+        </p>
+      ) : null}
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {filteredServices.map((service) => {

@@ -87,6 +87,8 @@ export const translations = {
       emptySelection: "Դեռ ընտրված պրոցեդուրա չկա։",
       findSlots: "Գտնել հասանելի ժամեր",
       findingSlots: "Փնտրում ենք հասանելի ժամեր...",
+      search: "Որոնել ծառայություն, օրինակ՝ շուրթեր",
+      nothingFound: "Այդպիսի ծառայություն չի գտնվել։",
       categories: {
         all: "Բոլորը",
         consultation: "Խորհրդատվություն",
@@ -254,6 +256,8 @@ export const translations = {
       emptySelection: "Пока нет выбранных процедур.",
       findSlots: "Найти доступное время",
       findingSlots: "Ищем доступное время...",
+      search: "Найти услугу, например: губы",
+      nothingFound: "Такая услуга не найдена.",
       categories: {
         all: "Все",
         consultation: "Консультация",
@@ -418,6 +422,8 @@ export const translations = {
       emptySelection: "No procedures selected yet.",
       findSlots: "Find available times",
       findingSlots: "Finding available times...",
+      search: "Search treatments, e.g. lips",
+      nothingFound: "No such treatment found.",
       categories: {
         all: "All",
         consultation: "Consultation",
