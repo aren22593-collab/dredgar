@@ -180,9 +180,6 @@ export default function BookingForm({
   const selectedDateLabel = selectedDate
     ? formatLongDate(parseDateKey(selectedDate), language)
     : t.booking.notSelected;
-  const selectedSlotLabel = selectedSlot
-    ? `${selectedDateLabel} · ${selectedSlot.startTime}-${selectedSlot.endTime}`
-    : t.booking.notSelected;
 
   const updateField = (field: keyof typeof initialForm, value: string) => {
     setStatus("idle");
@@ -288,10 +285,10 @@ export default function BookingForm({
     <div className="min-w-0 rounded-3xl bg-champagne-glow p-5 text-ink shadow-soft" data-testid="booking-summary">
       <p className="text-sm font-semibold">{t.bookingPage.yourChoice}</p>
       <div className="mt-3 grid gap-3">
-        <StepSummary index={1} title={t.booking.dateStep} detail={selectedDateLabel} complete={Boolean(selectedDate)} />
+        <StepSummary index={1} title={t.bookingPage.chosenDay} detail={selectedDateLabel} complete={Boolean(selectedDate)} />
         <StepSummary
           index={2}
-          title={t.booking.serviceStep}
+          title={t.bookingPage.chosenService}
           detail={
             selectedServices.length
               ? selectedServices.map((service) => service.name[language]).join(", ")
@@ -300,7 +297,12 @@ export default function BookingForm({
           complete={selectedServices.length > 0}
         />
         {part === "details" ? (
-          <StepSummary index={3} title={t.booking.timeStep} detail={selectedSlotLabel} complete={Boolean(selectedSlot)} />
+          <StepSummary
+            index={3}
+            title={t.bookingPage.chosenTime}
+            detail={selectedSlot ? `${selectedSlot.startTime} - ${selectedSlot.endTime}` : t.booking.notSelected}
+            complete={Boolean(selectedSlot)}
+          />
         ) : null}
       </div>
       <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-white/35 bg-white/40 p-4 sm:flex-row sm:items-center sm:justify-between">
