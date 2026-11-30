@@ -9,7 +9,7 @@ import { textIn } from "@/lib/blog/blog";
 import { formatDate } from "@/lib/i18n/formatDate";
 import { useStoredLanguage } from "@/lib/i18n/languageStore";
 import { usePublicSiteData } from "@/lib/site/usePublicSiteData";
-import { useBlogPosts } from "../useBlogPosts";
+import { useBlogPosts } from "@/lib/blog/useBlogPosts";
 
 /** One blog post. */
 export default function BlogPostPage() {

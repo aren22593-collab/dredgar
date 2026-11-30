@@ -25,7 +25,8 @@ test.describe("home page buttons, separate pages and the blog", () => {
     await expect(page.getByTestId("hero-contact")).toHaveAttribute("href", /^tel:/);
     await snap(page, "home-hero-390-hy");
 
-    // Nothing under the first screen: no booking form on the home page.
+    // Under the first screen: the doctor's blog (no booking form).
+    await expect(page.getByTestId("home-blog")).toBeAttached();
     await expect(page.getByTestId("service-toggle-consultation-primary")).toHaveCount(0);
     await expect(page.locator("footer")).toHaveCount(0);
     // "Book" opens its own page, which starts with the calendar.
@@ -75,6 +76,8 @@ test.describe("home page buttons, separate pages and the blog", () => {
 
     // The site: the post in the list and on its own page; in Armenian the Russian text is shown.
     await page.goto("/");
+    // The home page shows the post under the first screen too.
+    await expect(page.getByTestId("home-blog").getByTestId(`blog-card-${id}`)).toContainText("Уход за кожей зимой");
     await page.getByTestId("hero-blog").click();
     await expect(page).toHaveURL(/\/blog$/);
     const card = page.getByTestId(`blog-card-${id}`);
