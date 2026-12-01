@@ -4,18 +4,18 @@ import { Search, SlidersHorizontal } from "lucide-react";
 import type { BookingStatus } from "@/types/domain";
 import { useLanguage } from "@/lib/i18n/useLanguage";
 import { BOOKING_STATUS_STYLES } from "./BookingStatusBadge";
-import { SERVICE_CATEGORY_COLORS, type ServiceCategoryKey } from "./ServiceCategoryBadge";
+import { getCategoryMeta } from "./ServiceCategoryBadge";
+import { useServiceCategories } from "@/lib/admin/useServiceCategories";
+import { categoryName } from "@/lib/services/serviceCategories";
 
 export type CalendarFiltersState = {
   search: string;
   statuses: BookingStatus[];
-  category: "all" | ServiceCategoryKey;
+  /** "all" or a category id (the doctor's own categories included). */
+  category: string;
 };
 
 const allStatuses = Object.keys(BOOKING_STATUS_STYLES) as BookingStatus[];
-const categories = Object.entries(SERVICE_CATEGORY_COLORS) as Array<
-  [ServiceCategoryKey, (typeof SERVICE_CATEGORY_COLORS)[ServiceCategoryKey]]
->;
 
 export default function CalendarFilters({
   filters,
@@ -24,7 +24,9 @@ export default function CalendarFilters({
   filters: CalendarFiltersState;
   onChange: (filters: CalendarFiltersState) => void;
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const allCategories = useServiceCategories();
+  const categories = allCategories.map((category) => [category.id, getCategoryMeta(category.id)] as const);
 
   const toggleStatus = (status: BookingStatus) => {
     const statuses = filters.statuses.includes(status)
@@ -105,7 +107,7 @@ export default function CalendarFilters({
             }`}
           >
             <span className={`h-2.5 w-2.5 rounded-full ${meta.dotClass}`} />
-            {t.categories[category]}
+            {categoryName(allCategories, category, language)}
           </button>
         ))}
       </div>

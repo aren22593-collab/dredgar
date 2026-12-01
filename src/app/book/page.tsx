@@ -312,6 +312,7 @@ export default function BookPage() {
           <Services
             language={language}
             services={siteData.services}
+            categories={siteData.settings.serviceCategories}
             selectedServiceIds={selectedServiceIds}
             isFindingSlots={isFindingSlots}
             onToggleService={toggleService}

@@ -12,8 +12,9 @@ import ClientDiscountBadge, { useDiscountLabel } from "@/components/admin/Client
 import type { Booking, Client, MessageChannel, Service } from "@/types/domain";
 import { ChannelPicker } from "@/components/ChannelIcon";
 import { formatNumber } from "@/lib/i18n/formatDate";
-import { categoryKeys, type CategoryKey } from "@/lib/i18n/translations";
-import { categoriesWithServices, filterServices } from "@/lib/services/serviceSearch";
+import { useServiceCategories } from "@/lib/admin/useServiceCategories";
+import { categoriesInUse, categoryName } from "@/lib/services/serviceCategories";
+import { filterServices } from "@/lib/services/serviceSearch";
 
 type ManualBookingModalProps = {
   open: boolean;
@@ -39,6 +40,7 @@ export default function ManualBookingModal({
   onSaved
 }: ManualBookingModalProps) {
   const { language, t } = useLanguage();
+  const allCategories = useServiceCategories();
   const [clients, setClients] = useState<Client[]>([]);
   // Discount, VIP and blacklist of every client, computed on the server.
   const [clientStats, setClientStats] = useState<Record<string, ClientStats>>({});
@@ -135,7 +137,7 @@ export default function ManualBookingModal({
     return null;
   }
 
-  const serviceCategories = categoriesWithServices(services, categoryKeys);
+  const serviceCategories = categoriesInUse(allCategories, services.filter((service) => service.active).map((service) => service.category));
   const visibleServices = filterServices(services, serviceQuery, serviceCategory);
   const selectedClient = clients.find((client) => client.id === clientId) ?? null;
   const selectedStats = selectedClient ? clientStats[selectedClient.id] : undefined;
@@ -419,7 +421,7 @@ export default function ManualBookingModal({
                     }`}
                     data-testid={`manual-booking-category-${category}`}
                   >
-                    {category === "all" ? t.calendar.serviceAllCategories : t.categories[category as CategoryKey]}
+                    {category === "all" ? t.calendar.serviceAllCategories : categoryName(allCategories, category, language)}
                   </button>
                 ))}
               </div>

@@ -1,19 +1,17 @@
 "use client";
 
 import { CheckCircle2, Clock, Search, Sparkles } from "lucide-react";
-import {
-  categoryKeys,
-  type CategoryKey,
-  type Language,
-  translations
-} from "@/data/translations";
-import type { Service } from "@/types/domain";
+import { type Language, translations } from "@/data/translations";
+import type { Service, ServiceCategory } from "@/types/domain";
+import { categoriesInUse, categoryName, resolveServiceCategories } from "@/lib/services/serviceCategories";
 import { useMemo, useState } from "react";
 import { formatNumber } from "@/lib/i18n/formatDate";
 
 type ServicesProps = {
   language: Language;
   services: Service[];
+  /** The doctor's categories (names and order, from Admin → Services). */
+  categories?: ServiceCategory[];
   selectedServiceIds: string[];
   isFindingSlots: boolean;
   onToggleService: (serviceId: string) => void;
@@ -25,12 +23,13 @@ const formatPrice = formatNumber;
 export default function Services({
   language,
   services,
+  categories: storedCategories,
   selectedServiceIds,
   isFindingSlots,
   onToggleService,
   onFindSlots
 }: ServicesProps) {
-  const [activeCategory, setActiveCategory] = useState<CategoryKey>("all");
+  const [activeCategory, setActiveCategory] = useState<string>("all");
   const [query, setQuery] = useState("");
   const t = translations[language];
 
@@ -38,19 +37,25 @@ export default function Services({
     () => services.filter((service) => service.active),
     [services]
   );
+  const categories = useMemo(() => resolveServiceCategories(storedCategories), [storedCategories]);
+  // Only categories that have treatments, in the doctor's order.
+  const categoryIds = useMemo(
+    () => categoriesInUse(categories, activeServices.map((service) => service.category)),
+    [categories, activeServices]
+  );
   // The client may type part of a treatment's name (in any of the three languages) or its category.
   const filteredServices = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase();
     return activeServices.filter((service) => {
       if (activeCategory !== "all" && service.category !== activeCategory) return false;
       if (!needle) return true;
-      const categoryName = t.services.categories[service.category as CategoryKey] ?? service.category;
-      return [service.name.hy, service.name.ru, service.name.en, service.description[language], categoryName]
+      const category = categoryName(categories, service.category, language);
+      return [service.name.hy, service.name.ru, service.name.en, service.description[language], category]
         .join(" ")
         .toLocaleLowerCase()
         .includes(needle);
     });
-  }, [activeCategory, activeServices, query, language, t.services.categories]);
+  }, [activeCategory, activeServices, query, language, categories]);
   const selectedServices = useMemo(
     () =>
       activeServices.filter((service) => selectedServiceIds.includes(service.id)),
@@ -91,7 +96,7 @@ export default function Services({
       </label>
 
       <div className="-mx-4 mb-7 flex gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:px-0">
-        {categoryKeys.map((category) => {
+        {["all", ...categoryIds].map((category) => {
           const isActive = activeCategory === category;
 
           return (
@@ -105,7 +110,7 @@ export default function Services({
                   : "border-champagne/70 bg-white/72 text-graphite hover:border-ink/30 hover:bg-white"
               }`}
             >
-              {t.services.categories[category]}
+              {category === "all" ? t.services.categories.all : categoryName(categories, category, language)}
             </button>
           );
         })}
@@ -132,8 +137,7 @@ export default function Services({
             >
               <div className="mb-5 flex items-center justify-between gap-4">
                 <span className="rounded-full bg-pearl px-3 py-1 text-xs font-semibold text-graphite">
-                  {t.services.categories[service.category as CategoryKey] ??
-                    service.category}
+                  {categoryName(categories, service.category, language)}
                 </span>
                 <Sparkles className="h-5 w-5 text-blush" aria-hidden="true" />
               </div>

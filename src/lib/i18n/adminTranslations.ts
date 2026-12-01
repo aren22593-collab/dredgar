@@ -3,6 +3,7 @@ import type { CategoryKey, Language } from "./translations";
 
 export type AdminErrorCode =
   | "generic"
+  | "category_in_use"
   | "photo_consent_required"
   | "portfolio_consent_required"
   | "portfolio_subject_required"
@@ -473,7 +474,19 @@ export type AdminTranslation = {
     | "active"
     | "save"
     | "priceAmd"
-    | "durationMinutes",
+    | "durationMinutes"
+    | "cancelEdit"
+    | "nameHint"
+    | "categoriesTitle"
+    | "categoriesHint"
+    | "addCategory"
+    | "newCategory"
+    | "saveCategories"
+    | "moveUp"
+    | "moveDown"
+    | "servicesInCategory"
+    | "search"
+    | "allCategories",
     string
   >;
   schedule: Record<
@@ -1292,7 +1305,19 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       active: "Ակտիվ",
       save: "Պահպանել ծառայությունը",
       priceAmd: "Արժեք AMD",
-      durationMinutes: "Տևողություն րոպեներով"
+      durationMinutes: "Տևողություն րոպեներով",
+      cancelEdit: "Չեղարկել",
+      nameHint: "Բավական է գրել մեկ լեզվով, մյուսները կլրացվեն նույնով։",
+      categoriesTitle: "Կատեգորիաներ",
+      categoriesHint: "Ավելացրեք, վերանվանեք կամ հերթականությունը փոխեք։ Ընթացակարգեր ունեցող կատեգորիան չի ջնջվում։",
+      addCategory: "Ավելացնել կատեգորիա",
+      newCategory: "Նոր կատեգորիա",
+      saveCategories: "Պահպանել կատեգորիաները",
+      moveUp: "Վեր",
+      moveDown: "Վար",
+      servicesInCategory: "ընթացակարգ",
+      search: "Որոնել ծառայություն",
+      allCategories: "Բոլոր կատեգորիաները"
     },
     schedule: {
       title: "Գրաֆիկ",
@@ -1708,6 +1733,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       deleteForever: "Ջնջել ընդմիշտ"
     },
     errors: {
+      category_in_use: "Այս կատեգորիան դեռ ընթացակարգեր ունի։ Նախ տեղափոխեք կամ ջնջեք դրանք։",
       generic: "Ինչ-որ բան այնպես չգնաց։ Խնդրում ենք կրկին փորձել։",
       photo_consent_required: "Հաճախորդը համաձայնություն չի տվել նկարների համար։ Նշեք այն քարտում։",
       portfolio_consent_required: "Այս հաճախորդը համաձայնություն չի տվել պորտֆոլիոյում հրապարակելու համար։",
@@ -2174,7 +2200,19 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       active: "Активно",
       save: "Сохранить услугу",
       priceAmd: "Стоимость AMD",
-      durationMinutes: "Длительность в минутах"
+      durationMinutes: "Длительность в минутах",
+      cancelEdit: "Отменить",
+      nameHint: "Достаточно написать на одном языке, остальные заполнятся тем же.",
+      categoriesTitle: "Категории",
+      categoriesHint: "Добавляйте, переименовывайте и меняйте порядок. Категорию с процедурами удалить нельзя.",
+      addCategory: "Добавить категорию",
+      newCategory: "Новая категория",
+      saveCategories: "Сохранить категории",
+      moveUp: "Выше",
+      moveDown: "Ниже",
+      servicesInCategory: "процедур",
+      search: "Найти услугу",
+      allCategories: "Все категории"
     },
     schedule: {
       title: "График",
@@ -2590,6 +2628,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       deleteForever: "Удалить навсегда"
     },
     errors: {
+      category_in_use: "В этой категории ещё есть процедуры. Сначала перенесите или удалите их.",
       generic: "Что-то пошло не так. Пожалуйста, попробуйте ещё раз.",
       photo_consent_required: "Нет согласия клиента на фото. Отметьте его в карточке клиента.",
       portfolio_consent_required: "У этого клиента нет согласия на публикацию в портфолио.",
@@ -3056,7 +3095,19 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       active: "Active",
       save: "Save service",
       priceAmd: "Price AMD",
-      durationMinutes: "Duration minutes"
+      durationMinutes: "Duration minutes",
+      cancelEdit: "Cancel",
+      nameHint: "One language is enough; the others are filled with the same text.",
+      categoriesTitle: "Categories",
+      categoriesHint: "Add, rename or reorder. A category that has treatments cannot be removed.",
+      addCategory: "Add category",
+      newCategory: "New category",
+      saveCategories: "Save categories",
+      moveUp: "Up",
+      moveDown: "Down",
+      servicesInCategory: "treatments",
+      search: "Search services",
+      allCategories: "All categories"
     },
     schedule: {
       title: "Schedule",
@@ -3472,6 +3523,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       deleteForever: "Delete forever"
     },
     errors: {
+      category_in_use: "This category still has treatments. Move or delete them first.",
       generic: "Something went wrong. Please try again.",
       photo_consent_required: "The client has not consented to photos. Record it in the client card.",
       portfolio_consent_required: "This client has not consented to the portfolio.",

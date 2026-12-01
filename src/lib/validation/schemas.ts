@@ -3,6 +3,7 @@ import {
   PHONE_ERROR,
   normalizePhoneNumber
 } from "@/lib/phone/armenianPhone";
+import { fillLocalizedText } from "@/lib/services/serviceCategories";
 
 export const localizedTextSchema = z.object({
   hy: z.string().min(1),
@@ -123,15 +124,43 @@ export const bookingRequestSchema = z.object({
   marketingConsent: z.boolean().optional()
 });
 
+/** A text the doctor may type in one language only (the others are then filled from it). */
+const nameInSomeLanguageSchema = (max: number) =>
+  z
+    .object({
+      hy: z.string().trim().max(max).default(""),
+      ru: z.string().trim().max(max).default(""),
+      en: z.string().trim().max(max).default("")
+    })
+    .refine((name) => Boolean(name.hy || name.ru || name.en), { message: "name_required" })
+    .transform(fillLocalizedText);
+
 export const serviceSchema = z.object({
   id: z.string().min(1),
-  category: z.string().min(1),
-  name: localizedTextSchema,
-  description: localizedTextSchema,
+  category: z.string().trim().min(1).max(40),
+  name: nameInSomeLanguageSchema(160),
+  // The description may be left empty.
+  description: z.object({
+    hy: z.string().trim().max(2000).default(""),
+    ru: z.string().trim().max(2000).default(""),
+    en: z.string().trim().max(2000).default("")
+  }),
   durationMinutes: z.number().int().min(5).max(600),
   price: z.number().int().min(0),
   active: z.boolean()
 });
+
+/** Admin → Services: the categories, in order (a new one gets an id like "cat-x1y2z3"). */
+export const serviceCategoriesSchema = z
+  .array(
+    z.object({
+      id: z.string().trim().regex(/^[a-z0-9_-]{1,40}$/),
+      name: nameInSomeLanguageSchema(60)
+    })
+  )
+  .min(1)
+  .max(60)
+  .refine((list) => new Set(list.map((item) => item.id)).size === list.length, { message: "duplicate_category" });
 
 /** Start before end; breaks inside the hours and not overlapping each other. */
 const checkDayHours = (

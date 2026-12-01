@@ -18,7 +18,7 @@ export default function AdminShell({
     <main className="min-h-screen bg-[#F8F3EF] text-ink">
       <div className="lg:flex">
         <AdminSidebar />
-        <div className="min-w-0 flex-1 pb-24 lg:pb-0">
+        <div className="min-w-0 flex-1 pb-[calc(13rem+env(safe-area-inset-bottom))] lg:pb-0">
           <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-5 sm:px-6 lg:px-8">
             <AdminHeader />
             <section className="rounded-3xl border border-champagne/60 bg-premium-surface p-5 shadow-premium sm:p-7">

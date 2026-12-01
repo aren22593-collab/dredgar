@@ -15,6 +15,7 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
   Download,
   FileArchive,
   FileSpreadsheet,
@@ -56,7 +57,7 @@ import {
   rankClients,
   type ClientStats
 } from "@/lib/clients/clientSegments";
-import { scoreClientMatch } from "@/lib/clients/clientSearch";
+import { scoreClientMatch, searchClients } from "@/lib/clients/clientSearch";
 import { clinicToday } from "@/lib/time/clinicTime";
 
 type ImportSummary = {
@@ -102,6 +103,8 @@ export default function AdminClientsPage() {
   const discountLabel = useDiscountLabel();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [query, setQuery] = useState("");
+  const [quickOpen, setQuickOpen] = useState(false);
+  const searchBoxRef = useRef<HTMLDivElement>(null);
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<25 | 50 | 100>(25);
@@ -490,6 +493,23 @@ export default function AdminClientsPage() {
     getStatsForClient,
     rankByClientId
   ]);
+
+  // A tap outside the search box closes its list of matches.
+  useEffect(() => {
+    const close = (event: PointerEvent) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(event.target as Node)) {
+        setQuickOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, []);
+
+  // The best matches, shown right under the search box (name, surname or phone, any alphabet).
+  const quickMatches = useMemo(
+    () => (debouncedQuery.trim() ? searchClients(tabClients, debouncedQuery, 6) : []),
+    [tabClients, debouncedQuery]
+  );
 
   const totalPages = Math.max(1, Math.ceil(filteredClients.length / pageSize));
   const visiblePage = Math.min(page, totalPages);
@@ -919,7 +939,8 @@ export default function AdminClientsPage() {
       <section className="rounded-3xl border border-champagne/60 bg-white/86 p-4 shadow-soft">
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-            <label className="relative min-w-0 flex-1">
+            <div ref={searchBoxRef} className="relative min-w-0 flex-1">
+            <label className="relative block min-w-0">
               <Search
                 className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-graphite/45"
                 aria-hidden="true"
@@ -927,10 +948,45 @@ export default function AdminClientsPage() {
               <input
                 className="field-control min-h-12 pl-12"
                 value={query}
-                onChange={(event) => setQuery(event.target.value)}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setQuickOpen(true);
+                }}
+                onFocus={() => setQuickOpen(true)}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") setQuickOpen(false);
+                }}
                 placeholder={t.clients.searchPlaceholder}
+                type="search"
+                data-testid="clients-search"
               />
             </label>
+            {quickOpen && quickMatches.length ? (
+              <ul
+                className="absolute inset-x-0 top-full z-40 mt-2 max-h-[60vh] overflow-y-auto rounded-2xl border border-champagne/80 bg-white p-2 shadow-premium"
+                data-testid="clients-quick-results"
+              >
+                {quickMatches.map((client) => (
+                  <li key={client.id}>
+                    <button
+                      type="button"
+                      onClick={() => router.push(`/admin/clients/${client.id}`)}
+                      className="flex w-full min-w-0 items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-pearl"
+                      data-testid={`clients-quick-${client.id}`}
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold text-ink">
+                          {client.fullName || [client.firstName, client.lastName].filter(Boolean).join(" ")}
+                        </span>
+                        <span className="block truncate text-xs text-graphite/70">{client.phone}</span>
+                      </span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-graphite/45" aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            </div>
             <div ref={groupsMenuRef} className="relative shrink-0">
               <button
                 type="button"

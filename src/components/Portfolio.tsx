@@ -3,8 +3,9 @@
 import { useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
 import Image from "next/image";
-import { type CategoryKey, categoryKeys, type Language, translations } from "@/data/translations";
-import type { PortfolioItem } from "@/types/domain";
+import { type Language, translations } from "@/data/translations";
+import type { PortfolioItem, ServiceCategory } from "@/types/domain";
+import { categoriesInUse, categoryName, resolveServiceCategories } from "@/lib/services/serviceCategories";
 
 type PortfolioProps = {
   language: Language;
@@ -13,11 +14,19 @@ type PortfolioProps = {
   showHeading?: boolean;
   /** Category filters and a search (the Works page). */
   withFilters?: boolean;
+  /** The doctor's treatment categories (names and order). */
+  serviceCategories?: ServiceCategory[];
 };
 
-export default function Portfolio({ language, items, showHeading = true, withFilters = false }: PortfolioProps) {
+export default function Portfolio({
+  language,
+  items,
+  showHeading = true,
+  withFilters = false,
+  serviceCategories
+}: PortfolioProps) {
   const t = translations[language].portfolio;
-  const categoryNames = translations[language].services.categories;
+  const allCategories = resolveServiceCategories(serviceCategories);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [category, setCategory] = useState<string>("all");
   const [query, setQuery] = useState("");
@@ -26,8 +35,9 @@ export default function Portfolio({ language, items, showHeading = true, withFil
     [items]
   );
   // Only the categories that have works, in the same order as the services.
-  const categories = categoryKeys.filter(
-    (key) => key !== "all" && allItems.some((item) => item.category === key)
+  const categories = categoriesInUse(
+    allCategories,
+    allItems.map((item) => item.category).filter((value): value is string => Boolean(value))
   );
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const portfolioItems = allItems.filter((item) => {
@@ -37,7 +47,7 @@ export default function Portfolio({ language, items, showHeading = true, withFil
       item.title.hy,
       item.title.ru,
       item.title.en,
-      item.category ? categoryNames[item.category as CategoryKey] ?? "" : ""
+      item.category ? categoryName(allCategories, item.category, language) : ""
     ]
       .join(" ")
       .toLocaleLowerCase();
@@ -95,7 +105,7 @@ export default function Portfolio({ language, items, showHeading = true, withFil
                   }`}
                   data-testid={`works-filter-${key}`}
                 >
-                  {categoryNames[key as CategoryKey] ?? key}
+                  {categoryName(allCategories, key, language)}
                 </button>
               );
             })}

@@ -2,6 +2,8 @@
 
 import type { Service } from "@/types/domain";
 import { useLanguage } from "@/lib/i18n/useLanguage";
+import { useServiceCategories } from "@/lib/admin/useServiceCategories";
+import { categoryName } from "@/lib/services/serviceCategories";
 
 export const SERVICE_CATEGORY_COLORS = {
   consultation: {
@@ -62,25 +64,40 @@ export const SERVICE_CATEGORY_COLORS = {
 
 export type ServiceCategoryKey = keyof typeof SERVICE_CATEGORY_COLORS;
 
-export const getCategoryMeta = (category?: string) =>
-  SERVICE_CATEGORY_COLORS[category as ServiceCategoryKey] ??
-  SERVICE_CATEGORY_COLORS.consultation;
+// Colours for categories the doctor adds himself: the same id always gets the same colour.
+const EXTRA_COLORS = [
+  { color: "indigo", dotClass: "bg-indigo-400", badgeClass: "border-indigo-200 bg-indigo-50 text-indigo-700", cardClass: "border-l-indigo-400" },
+  { color: "teal", dotClass: "bg-teal-400", badgeClass: "border-teal-200 bg-teal-50 text-teal-700", cardClass: "border-l-teal-400" },
+  { color: "orange", dotClass: "bg-orange-400", badgeClass: "border-orange-200 bg-orange-50 text-orange-800", cardClass: "border-l-orange-400" },
+  { color: "fuchsia", dotClass: "bg-fuchsia-400", badgeClass: "border-fuchsia-200 bg-fuchsia-50 text-fuchsia-700", cardClass: "border-l-fuchsia-400" },
+  { color: "cyan", dotClass: "bg-cyan-400", badgeClass: "border-cyan-200 bg-cyan-50 text-cyan-800", cardClass: "border-l-cyan-400" },
+  { color: "lime", dotClass: "bg-lime-500", badgeClass: "border-lime-200 bg-lime-50 text-lime-800", cardClass: "border-l-lime-500" },
+  { color: "red", dotClass: "bg-red-400", badgeClass: "border-red-200 bg-red-50 text-red-700", cardClass: "border-l-red-400" },
+  { color: "stone", dotClass: "bg-stone-400", badgeClass: "border-stone-200 bg-stone-50 text-stone-700", cardClass: "border-l-stone-400" }
+] as const;
+
+export const getCategoryMeta = (category?: string) => {
+  if (!category) return SERVICE_CATEGORY_COLORS.consultation;
+  const known = SERVICE_CATEGORY_COLORS[category as ServiceCategoryKey];
+  if (known) return known;
+  let hash = 0;
+  for (const char of category) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return EXTRA_COLORS[hash % EXTRA_COLORS.length];
+};
 
 export const getPrimaryService = (services: Service[]) => services[0] ?? null;
 
 export default function ServiceCategoryBadge({ category }: { category?: string }) {
-  const { t } = useLanguage();
+  const { language } = useLanguage();
+  const categories = useServiceCategories();
   const meta = getCategoryMeta(category);
-  const categoryKey = (typeof category === "string" && category in SERVICE_CATEGORY_COLORS
-    ? category
-    : "consultation") as ServiceCategoryKey;
 
   return (
     <span
       className={`inline-flex min-h-8 items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${meta.badgeClass}`}
     >
       <span className={`h-2.5 w-2.5 rounded-full ${meta.dotClass}`} aria-hidden="true" />
-      {t.categories[categoryKey]}
+      {categoryName(categories, category || "consultation", language)}
     </span>
   );
 }

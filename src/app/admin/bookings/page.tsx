@@ -15,7 +15,9 @@ import { adminFetch } from "@/lib/admin/adminFetch";
 import AdminShell from "@/components/admin/AdminShell";
 import BookingStatusBadge from "@/components/admin/BookingStatusBadge";
 import BookingDetailsDrawer from "@/components/admin/BookingDetailsDrawer";
-import ServiceCategoryBadge, { SERVICE_CATEGORY_COLORS } from "@/components/admin/ServiceCategoryBadge";
+import ServiceCategoryBadge from "@/components/admin/ServiceCategoryBadge";
+import { useServiceCategories } from "@/lib/admin/useServiceCategories";
+import { categoryName } from "@/lib/services/serviceCategories";
 import { translateApiError } from "@/lib/i18n/apiError";
 import { useLanguage } from "@/lib/i18n/useLanguage";
 import type { Booking, BookingStatus, Service } from "@/types/domain";
@@ -37,6 +39,7 @@ const formatMoney = (value: number, amd: string) =>
 
 export default function AdminBookingsPage() {
   const { language, t } = useLanguage();
+  const serviceCategories = useServiceCategories();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loadingAction, setLoadingAction] = useState("");
   const [query, setQuery] = useState("");
@@ -285,9 +288,9 @@ export default function AdminBookingsPage() {
             onChange={(event) => setCategory(event.target.value)}
           >
             <option value="all">{t.bookings.allCategories}</option>
-            {Object.keys(SERVICE_CATEGORY_COLORS).map((categoryKey) => (
-              <option key={categoryKey} value={categoryKey}>
-                {t.categories[categoryKey as keyof typeof SERVICE_CATEGORY_COLORS]}
+            {serviceCategories.map((serviceCategory) => (
+              <option key={serviceCategory.id} value={serviceCategory.id}>
+                {categoryName(serviceCategories, serviceCategory.id, language)}
               </option>
             ))}
           </select>

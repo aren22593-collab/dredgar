@@ -8,7 +8,9 @@ import AdminShell from "@/components/admin/AdminShell";
 import { translateApiError } from "@/lib/i18n/apiError";
 import { adminTranslations } from "@/lib/i18n/adminTranslations";
 import { useLanguage } from "@/lib/i18n/useLanguage";
-import { categoryKeys, type CategoryKey, type Language } from "@/lib/i18n/translations";
+import { type Language } from "@/lib/i18n/translations";
+import { useServiceCategories } from "@/lib/admin/useServiceCategories";
+import { categoryName } from "@/lib/services/serviceCategories";
 import { getLocalizedServiceName } from "@/lib/services/serviceName";
 import {
   emptyPortfolioFilters,
@@ -36,7 +38,6 @@ const withSubject = <T extends Pick<PortfolioItem, "subject" | "clientId">>(item
   return { ...item, subject: undefined, clientId: undefined };
 };
 
-const procedureCategories = categoryKeys.filter((key): key is Exclude<CategoryKey, "all"> => key !== "all");
 const languages: Language[] = ["hy", "ru", "en"];
 const todayIso = () => new Date().toLocaleDateString("sv-SE");
 
@@ -62,6 +63,8 @@ const fill = (template: string, values: Record<string, string | number>) =>
 
 export default function AdminPortfolioPage() {
   const { language, languageOptions, t } = useLanguage();
+  const serviceCategories = useServiceCategories();
+  const procedureCategories = serviceCategories.map((category) => category.id);
   const [portfolio, setPortfolio] = useState<PortfolioItem[]>([]);
   // Clients who gave the separate portfolio consent: only they can be chosen.
   const [clients, setClients] = useState<Client[]>([]);
@@ -288,14 +291,14 @@ export default function AdminPortfolioPage() {
   /** Caption for bulk uploads: the procedure name, else the category name, in every language. */
   const bulkCaption = (): LocalizedText => {
     const service = bulk.serviceId ? serviceById.get(bulk.serviceId) : undefined;
-    const category = (bulk.category || service?.category) as CategoryKey | undefined;
+    const category = bulk.category || service?.category;
     return Object.fromEntries(
       languages.map((code) => [
         code,
         service
           ? getLocalizedServiceName(service, code)
-          : category && category in adminTranslations[code].categories
-            ? adminTranslations[code].categories[category]
+          : category
+            ? categoryName(serviceCategories, category, code)
             : adminTranslations[code].portfolio.title
       ])
     ) as LocalizedText;
@@ -387,7 +390,7 @@ export default function AdminPortfolioPage() {
       {withNone ? <option value="none">{t.portfolio.noCategory}</option> : null}
       {procedureCategories.map((key) => (
         <option key={key} value={key}>
-          {t.categories[key]}
+          {categoryName(serviceCategories, key, language)}
         </option>
       ))}
     </select>
@@ -845,7 +848,7 @@ export default function AdminPortfolioPage() {
               <option value="none">{t.portfolio.noCategory}</option>
               {procedureCategories.map((key) => (
                 <option key={key} value={key}>
-                  {t.categories[key]}
+                  {categoryName(serviceCategories, key, language)}
                 </option>
               ))}
             </select>
@@ -1018,7 +1021,7 @@ export default function AdminPortfolioPage() {
                     {item.category || service ? (
                       <p className="mt-1 text-sm text-graphite/75">
                         {[
-                          item.category && item.category in t.categories ? t.categories[item.category as CategoryKey] : item.category,
+                          item.category ? categoryName(serviceCategories, item.category, language) : "",
                           service ? getLocalizedServiceName(service, language) : ""
                         ]
                           .filter(Boolean)

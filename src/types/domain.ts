@@ -6,6 +6,12 @@ export type LocalizedText = Record<Language, string>;
 /** Where a client prefers to receive reminders and other messages. */
 export type MessageChannel = "sms" | "whatsapp" | "telegram";
 
+/** A treatment category (Admin → Services); `id` is what services keep in `category`. */
+export type ServiceCategory = {
+  id: string;
+  name: LocalizedText;
+};
+
 export type Service = {
   id: string;
   category: string;
@@ -431,6 +437,8 @@ export type Settings = {
   aboutDoctor: LocalizedText;
   /** Title, texts and highlights of "About me" (the main text is aboutDoctor). */
   aboutSection?: AboutSection;
+  /** Treatment categories in the doctor's order (missing = the starting list). */
+  serviceCategories?: ServiceCategory[];
   /**
    * SMS controls. Auto-send is a hard safety gate: with a real provider no SMS
    * is dispatched unless smsAutoSendEnabled is true (the mock provider only
@@ -470,6 +478,8 @@ export type PublicSettings = Pick<
 > & {
   clinic: ClinicProfile;
   aboutSection?: AboutSection;
+  /** Treatment categories with their names (always filled: the starting list until the doctor edits it). */
+  serviceCategories?: ServiceCategory[];
   /** For the privacy policy: years without visits before the data is reviewed. */
   retentionYears: number;
 };

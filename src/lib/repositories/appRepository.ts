@@ -6,6 +6,7 @@ import { migrateChannel } from "@/lib/messaging/channels";
 import { clinicToday, toUtcIso } from "@/lib/time/clinicTime";
 import { resolveClinicProfile } from "@/lib/settings/clinicProfile";
 import { resolveAboutSection } from "@/lib/settings/aboutSection";
+import { resolveServiceCategories } from "@/lib/services/serviceCategories";
 import { migrateConsentJournal } from "@/lib/clients/consents";
 import { resolveClientRules } from "@/lib/clients/clientSegments";
 import { publicPortfolio } from "@/lib/portfolio/portfolioConsent";
@@ -262,7 +263,8 @@ export const appRepository = {
         instagramUrl: data.settings.instagramUrl,
         bookingHorizonDays: data.settings.bookingHorizonDays,
         aboutDoctor: data.settings.aboutDoctor,
-        aboutSection: resolveAboutSection(data.settings)
+        aboutSection: resolveAboutSection(data.settings),
+        serviceCategories: resolveServiceCategories(data.settings.serviceCategories)
       },
       today: clinicToday(),
       telegramAvailable: Boolean(clientBotConfig().username)
