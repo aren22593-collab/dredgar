@@ -241,6 +241,7 @@ test.describe("blog media and the calendar for the doctor", () => {
     await expect(page.getByTestId(`calendar-day-off-${key}`)).toHaveText("Нерабочий день");
 
     await page.getByTestId(`calendar-cell-${key}-12:00`).click();
+    await page.getByTestId("add-choice-booking").click();
     await page.getByTestId("manual-booking-full-name").fill("Воскресный Клиент");
     await page.getByTestId("manual-booking-phone").fill("099 777 123");
     await page.getByTestId("manual-booking-service-search").fill("konsultacia");

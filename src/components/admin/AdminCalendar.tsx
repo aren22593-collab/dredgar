@@ -9,8 +9,7 @@ import {
   Clock,
   Plus,
   RefreshCw,
-  Sparkles,
-  StickyNote
+  Sparkles
 } from "lucide-react";
 import { adminFetch } from "@/lib/admin/adminFetch";
 import type { Booking, BookingStatus, Service } from "@/types/domain";
@@ -21,6 +20,7 @@ import BookingDetailsDrawer, {
   type BookingDetailsAction
 } from "./BookingDetailsDrawer";
 import CalendarNoteModal, { type CalendarNoteDraft } from "./CalendarNoteModal";
+import AddChoiceModal from "./AddChoiceModal";
 import DayHoursModal from "./DayHoursModal";
 import CalendarMonthView, { type CalendarViewMode } from "./CalendarMonthView";
 import CalendarSummary from "./CalendarSummary";
@@ -99,6 +99,8 @@ export default function AdminCalendar() {
   const [googleSync, setGoogleSync] = useState<GoogleSyncState | null>(null);
   const [googleSyncing, setGoogleSyncing] = useState(false);
   const [noteDraft, setNoteDraft] = useState<CalendarNoteDraft | null>(null);
+  /** "Add" first asks: personal event or client booking (date, and time when a slot was tapped). */
+  const [addChoice, setAddChoice] = useState<{ dateKey: string; startTime?: string } | null>(null);
   const [dayHoursOpen, setDayHoursOpen] = useState(false);
 
   const visibleRange = useMemo(
@@ -369,18 +371,23 @@ export default function AdminCalendar() {
     }
   };
 
-  const openManualBookingForDate = (dateKey = selectedDateKey) => {
+  const openAddChoice = (dateKey = selectedDateKey, startTime?: string) => {
     setSelectedDateKey(dateKey);
-    setManualBookingClientId(undefined);
-    setManualBookingTime(undefined);
-    setManualBookingOpen(true);
+    setAddChoice({ dateKey, startTime });
   };
 
-  const openManualBookingForSlot = (dateKey: string, startTime: string) => {
-    setSelectedDateKey(dateKey);
+  const chooseClientBooking = () => {
+    if (!addChoice) return;
     setManualBookingClientId(undefined);
-    setManualBookingTime(startTime);
+    setManualBookingTime(addChoice.startTime);
     setManualBookingOpen(true);
+    setAddChoice(null);
+  };
+
+  const choosePersonalEvent = () => {
+    if (!addChoice) return;
+    setNoteDraft({ date: addChoice.dateKey, startTime: addChoice.startTime, text: "" });
+    setAddChoice(null);
   };
 
   const weekDays = getWeekDays(visibleDate);
@@ -468,20 +475,12 @@ export default function AdminCalendar() {
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => openManualBookingForDate()}
+              onClick={() => openAddChoice()}
               className="inline-flex min-h-11 items-center gap-2 rounded-2xl bg-sage px-4 py-2 text-sm font-semibold text-white"
+              data-testid="calendar-add"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              {t.calendar.addBooking}
-            </button>
-            <button
-              type="button"
-              onClick={() => setNoteDraft({ date: selectedDateKey, text: "" })}
-              className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900"
-              data-testid="calendar-add-note"
-            >
-              <StickyNote className="h-4 w-4" aria-hidden="true" />
-              {t.dayPlan.noteAdd}
+              {t.calendar.add}
             </button>
             <button
               type="button"
@@ -636,7 +635,7 @@ export default function AdminCalendar() {
             scheduleByDate={scheduleByDate}
             selectedDateKey={selectedDateKey}
             onSelectBooking={(booking) => setSelectedBooking(booking)}
-            onSelectFreeSlot={openManualBookingForSlot}
+            onSelectFreeSlot={(dateKey, startTime) => openAddChoice(dateKey, startTime)}
             onSelectDay={openDay}
             onSelectNote={(dateKey, note) => setNoteDraft({ ...note, date: dateKey })}
           />
@@ -655,7 +654,7 @@ export default function AdminCalendar() {
         schedule={scheduleByDate[selectedDateKey]}
         onClose={() => setDayDrawerOpen(false)}
         onSelectBooking={(booking) => setSelectedBooking(booking)}
-        onAddBooking={(dateKey) => openManualBookingForDate(dateKey)}
+        onAddBooking={(dateKey) => openAddChoice(dateKey)}
       />
 
       <BookingDetailsDrawer
@@ -665,6 +664,16 @@ export default function AdminCalendar() {
         onClose={() => setSelectedBooking(null)}
         onRunAction={runAction}
       />
+
+      {addChoice ? (
+        <AddChoiceModal
+          dateKey={addChoice.dateKey}
+          startTime={addChoice.startTime}
+          onClose={() => setAddChoice(null)}
+          onChooseBooking={chooseClientBooking}
+          onChooseEvent={choosePersonalEvent}
+        />
+      ) : null}
 
       {noteDraft ? (
         <CalendarNoteModal

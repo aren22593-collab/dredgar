@@ -100,7 +100,8 @@ test.describe("calendar: day hours and private notes (as the doctor, Armenian)",
     const date = nextWeekday(new Date(), 9);
     await openDay(page, date);
 
-    await page.getByTestId("calendar-add-note").click();
+    await page.getByTestId("calendar-add").click();
+    await page.getByTestId("add-choice-event").click();
     const modal = page.getByTestId("calendar-note-modal");
     await expect(modal).toContainText("Նշումը տեսնում եք միայն Դուք");
     await modal.getByTestId("calendar-note-whole-day").uncheck();
@@ -126,6 +127,34 @@ test.describe("calendar: day hours and private notes (as the doctor, Armenian)",
     await note.click();
     await modal.getByTestId("calendar-note-delete").click();
     await expect(page.getByTestId("calendar-note")).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test("tapping a free time first asks: client booking or personal event; each opens its own window", async ({ page }) => {
+    const errors = trackPageErrors(page);
+    await loginAsAdmin(page);
+    const date = nextWeekday(new Date(), 12);
+    await openDay(page, date);
+
+    const slot = page.getByTestId(`free-slot-${date}-12:00`);
+    await slot.click();
+    const choice = page.getByTestId("add-choice-modal");
+    await expect(choice).toContainText("Ի՞նչ ավելացնել");
+    await expect(choice).toContainText("12:00");
+
+    // Personal event: the private-note window, at the tapped time (not a whole-day note).
+    await choice.getByTestId("add-choice-event").click();
+    await expect(choice).toHaveCount(0);
+    const note = page.getByTestId("calendar-note-modal");
+    await expect(note.getByTestId("calendar-note-whole-day")).not.toBeChecked();
+    await expect(note.getByTestId("calendar-note-start")).toHaveValue("12:00");
+    await note.getByRole("button", { name: "Փակել" }).click();
+
+    // Client booking: the booking window with that time filled in.
+    await slot.click();
+    await page.getByTestId("add-choice-booking").click();
+    await expect(page.getByTestId("manual-booking-services")).toBeVisible();
+    await expect(page.locator("input[type=time]").first()).toHaveValue("12:00");
     expect(errors).toEqual([]);
   });
 });

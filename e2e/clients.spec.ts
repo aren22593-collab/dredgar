@@ -38,7 +38,8 @@ test.describe("clients: rules, VIP and discounts", () => {
 
     // Manual booking: the doctor sees the discount when picking the client.
     await page.goto("/admin/calendar");
-    await page.getByRole("button", { name: "Добавить запись" }).first().click();
+    await page.getByTestId("calendar-add").click();
+    await page.getByTestId("add-choice-booking").click();
     await page.getByTestId("manual-booking-client-search").fill("мария");
     await page.getByRole("option").filter({ hasText: maria.fullName }).click();
     await expect(page.getByTestId("manual-booking-discount")).toContainText("20% · VIP");

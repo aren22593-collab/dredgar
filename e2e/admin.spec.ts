@@ -117,6 +117,9 @@ test.describe("admin", () => {
       await page.getByRole("button", { name: "Вперёд" }).click();
     }
     await slot.click();
+    // "Add" asks first: client booking or personal event.
+    await expect(page.getByTestId("add-choice-modal")).toContainText("17:00");
+    await page.getByTestId("add-choice-booking").click();
 
     // Russian spelling finds the Armenian name (transliteration).
     await page.getByTestId("manual-booking-client-search").fill("хачатрян");
@@ -152,7 +155,8 @@ test.describe("admin", () => {
     expect(created?.status).toBe("confirmed");
 
     // Typing an existing phone picks that client instead of creating a new one.
-    await page.getByRole("button", { name: "Добавить запись" }).first().click();
+    await page.getByTestId("calendar-add").click();
+    await page.getByTestId("add-choice-booking").click();
     await page.getByTestId("manual-booking-client-search").fill("zzzz");
     await expect(page.getByText("Клиент не найден")).toBeVisible();
     await page.getByTestId("manual-booking-phone").fill("099 111 222");

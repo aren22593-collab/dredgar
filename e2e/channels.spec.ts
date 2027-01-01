@@ -105,7 +105,8 @@ test.describe("preferred message channel", () => {
 
     // Manual booking preselects the client's channel.
     await page.goto("/admin/calendar");
-    await page.getByRole("button", { name: "Добавить запись" }).first().click();
+    await page.getByTestId("calendar-add").click();
+    await page.getByTestId("add-choice-booking").click();
     await page.getByTestId("manual-booking-client-search").fill("арам");
     await page.getByRole("option").filter({ hasText: SEED.clients.aram.fullName }).click();
     await expect(page.getByTestId("manual-channel-telegram")).toHaveAttribute("aria-checked", "true");

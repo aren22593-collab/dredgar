@@ -272,7 +272,8 @@ test.describe("review3: doctor in Armenian", () => {
     await loginAsAdmin(page);
     const date = nextWeekday(new Date(), 11);
     await openDay(page, date);
-    await page.getByRole("button", { name: "Ավելացնել գրանցում" }).first().click();
+    await page.getByTestId("calendar-add").click();
+    await page.getByTestId("add-choice-booking").click();
     await page.getByTestId("manual-booking-client-search").fill("zzzz");
     await page.getByTestId("manual-booking-full-name").fill("Ռևյու Երեք");
     await page.getByTestId("manual-booking-phone").fill("094 333 001");
@@ -313,7 +314,8 @@ test.describe("review3: doctor in Armenian", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await loginAsAdmin(page);
     await page.goto("/admin/calendar");
-    await page.getByRole("button", { name: "Ավելացնել գրանցում" }).first().click();
+    await page.getByTestId("calendar-add").click();
+    await page.getByTestId("add-choice-booking").click();
     await expect(page.getByTestId("manual-booking-services")).toBeVisible();
     await noOverflow(page, "manual booking hy 390");
     await snap(page, "review3-manual-booking-mobile-hy");
@@ -352,7 +354,8 @@ test.describe("review3: doctor in Armenian", () => {
     expect(JSON.stringify(await (await page.request.get("/api/site-data")).json())).not.toContain("Review3 secret");
 
     // A whole-day private note on a day off.
-    await page.getByTestId("calendar-add-note").click();
+    await page.getByTestId("calendar-add").click();
+    await page.getByTestId("add-choice-event").click();
     const note = page.getByTestId("calendar-note-modal");
     await note.getByTestId("calendar-note-whole-day").check();
     await note.getByTestId("calendar-note-text").fill("Review3 whole day note");

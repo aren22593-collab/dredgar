@@ -124,7 +124,8 @@ test.describe("review4: doctor at 390 px (Armenian)", () => {
     const errors = trackPageErrors(page);
     await loginAsAdmin(page);
     await page.goto("/admin/calendar");
-    await page.getByRole("button", { name: "Ավելացնել գրանցում" }).first().click();
+    await page.getByTestId("calendar-add").click();
+    await page.getByTestId("add-choice-booking").click();
     const services = page.getByTestId("manual-booking-services");
     await expect(services).toBeVisible();
     const boxes = await services.evaluate((el) =>

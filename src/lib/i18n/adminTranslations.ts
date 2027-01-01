@@ -143,6 +143,12 @@ export type AdminTranslation = {
     | "more"
     | "beautyCrm"
     | "addBooking"
+    | "add"
+    | "addWhat"
+    | "addPersonalEvent"
+    | "addPersonalEventHint"
+    | "addClientBooking"
+    | "addClientBookingHint"
     | "selectClient"
     | "newClient"
     | "date"
@@ -981,6 +987,12 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       more: "ևս",
       beautyCrm: "Beauty CRM",
       addBooking: "Ավելացնել գրանցում",
+      add: "Ավելացնել",
+      addWhat: "Ի՞նչ ավելացնել",
+      addPersonalEvent: "Անձնական իրադարձություն",
+      addPersonalEventHint: "Ձեր գործը կամ նշումը, հաճախորդները չեն տեսնում",
+      addClientBooking: "Հաճախորդի գրանցում",
+      addClientBookingHint: "Գրանցել հաճախորդին ընթացակարգի",
       selectClient: "Ընտրել հաճախորդ",
       newClient: "Նոր հաճախորդ",
       date: "Ամսաթիվ",
@@ -1880,6 +1892,12 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       more: "еще",
       beautyCrm: "Beauty CRM",
       addBooking: "Добавить запись",
+      add: "Добавить",
+      addWhat: "Что добавить?",
+      addPersonalEvent: "Личное событие",
+      addPersonalEventHint: "Ваше дело или заметка, клиенты не видят",
+      addClientBooking: "Запись пациента",
+      addClientBookingHint: "Записать клиента на процедуру",
       selectClient: "Выбрать клиента",
       newClient: "Новый клиент",
       date: "Дата",
@@ -2779,6 +2797,12 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       more: "more",
       beautyCrm: "Beauty CRM",
       addBooking: "Add booking",
+      add: "Add",
+      addWhat: "What to add?",
+      addPersonalEvent: "Personal event",
+      addPersonalEventHint: "Your own plan or note, clients do not see it",
+      addClientBooking: "Client booking",
+      addClientBookingHint: "Book a client for a treatment",
       selectClient: "Select client",
       newClient: "New client",
       date: "Date",

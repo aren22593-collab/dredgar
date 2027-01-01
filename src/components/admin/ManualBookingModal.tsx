@@ -67,12 +67,13 @@ export default function ManualBookingModal({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-
-    const timeoutId = window.setTimeout(() => {
+  // Reset the form the moment the window opens (during render, not a tick
+  // later), so typing right away is never wiped out.
+  const openKey = open ? `${initialClientId ?? ""}|${initialDate ?? ""}|${initialStartTime ?? ""}` : "";
+  const [resetForKey, setResetForKey] = useState("");
+  if (openKey !== resetForKey) {
+    setResetForKey(openKey);
+    if (open) {
       setError("");
       setClientId("");
       setFullName("");
@@ -89,41 +90,52 @@ export default function ManualBookingModal({
       setStatus("confirmed");
       setServiceQuery("");
       setServiceCategory("all");
-      void Promise.all([
-        adminFetch("/api/admin/clients").then(async (response) => {
-          if (!response.ok) {
-            throw new Error(t.clients.somethingWentWrong);
-          }
-          return response.json();
-        }),
-        adminFetch("/api/admin/services").then(async (response) => {
-          if (!response.ok) {
-            throw new Error(t.clients.somethingWentWrong);
-          }
-          return response.json();
-        })
-      ]).then(([clientsData, servicesData]) => {
-        const loadedClients = (clientsData.clients ?? []) as Client[];
-        setClients(loadedClients);
-        setClientStats((clientsData.stats ?? {}) as Record<string, ClientStats>);
-        setServices((servicesData.services ?? []).filter((service: Service) => service.active));
+    }
+  }
 
-        if (initialClientId) {
-          const initialClient = loadedClients.find((client) => client.id === initialClientId);
-          if (initialClient) {
-            setClientId(initialClient.id);
-            setFullName(initialClient.fullName);
-            setPhone(initialClient.phone);
-            setChannel(initialClient.preferredChannel ?? "sms");
-          }
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+
+    let cancelled = false;
+    void Promise.all([
+      adminFetch("/api/admin/clients").then(async (response) => {
+        if (!response.ok) {
+          throw new Error(t.clients.somethingWentWrong);
         }
-      }).catch((error) => {
-        setError(error instanceof Error ? error.message : t.clients.somethingWentWrong);
-      });
-    }, 0);
+        return response.json();
+      }),
+      adminFetch("/api/admin/services").then(async (response) => {
+        if (!response.ok) {
+          throw new Error(t.clients.somethingWentWrong);
+        }
+        return response.json();
+      })
+    ]).then(([clientsData, servicesData]) => {
+      if (cancelled) return;
+      const loadedClients = (clientsData.clients ?? []) as Client[];
+      setClients(loadedClients);
+      setClientStats((clientsData.stats ?? {}) as Record<string, ClientStats>);
+      setServices((servicesData.services ?? []).filter((service: Service) => service.active));
 
-    return () => window.clearTimeout(timeoutId);
-  }, [initialClientId, initialDate, initialStartTime, open, t.clients.somethingWentWrong]);
+      if (initialClientId) {
+        const initialClient = loadedClients.find((client) => client.id === initialClientId);
+        if (initialClient) {
+          setClientId(initialClient.id);
+          setFullName(initialClient.fullName);
+          setPhone(initialClient.phone);
+          setChannel(initialClient.preferredChannel ?? "sms");
+        }
+      }
+    }).catch((error) => {
+      if (!cancelled) setError(error instanceof Error ? error.message : t.clients.somethingWentWrong);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [initialClientId, open, t.clients.somethingWentWrong]);
 
   const durationMinutes = useMemo(
     () =>

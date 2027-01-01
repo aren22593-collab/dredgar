@@ -66,8 +66,8 @@ export default function DayBookingsDrawer({
                 type="button"
                 onClick={() => onAddBooking(dateKey)}
                 className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-sage text-white shadow-sm"
-                aria-label={t.calendar.addBooking}
-                title={t.calendar.addBooking}
+                aria-label={t.calendar.add}
+                title={t.calendar.add}
               >
                 <Plus className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -184,7 +184,7 @@ export default function DayBookingsDrawer({
               className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-sage px-4 py-2 text-sm font-semibold text-white"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              {t.calendar.addBooking}
+              {t.calendar.add}
             </button>
           </div>
         )}
