@@ -26,9 +26,9 @@ const defaultTemplateSeeds: Partial<Record<SmsType, { name: LocalizedText; body:
     name: { hy: "Հաստատման SMS", ru: "Подтверждение записи", en: "Booking confirmed" },
     body: {
       // Dr. Edgar's own wording (Jan 2, 2027), shortened to cost fewer SMS parts.
-      hy: "Հարգելի {{clientName}}! Ձեր այցը Dr. Edgar-ի մոտ ամրագրված է՝ {{date}}-ի, ժամը {{time}}-ին։ Ծառայություններ՝ {{services}}։ Պրոցեդուրան, գինը և տևողությունը կարող են փոխվել։\nՀասցեն՝ Սայաթ-Նովա 33\nՀարգանքներով՝ Dr. Edgar",
-      ru: "Здравствуйте, {{clientName}}! Ваш визит к Dr. Edgar назначен на {{date}} в {{time}}. Услуги: {{services}}. Процедура, цена и длительность могут измениться.\nАдрес: Саят-Нова 33\nС уважением, Dr. Edgar",
-      en: "Dear {{clientName}}! Your visit to Dr. Edgar is booked for {{date}} at {{time}}. Services: {{services}}. The procedure, price and duration may change.\nAddress: Sayat-Nova 33\nBest regards, Dr. Edgar"
+      hy: "Հարգելի {{clientName}}! Ձեր այցը Dr. Edgar-ի մոտ ամրագրված է՝ {{date}}-ի, ժամը {{time}}-ին։ Ծառայություններ՝ {{services}}։\nՀասցեն՝ Սայաթ-Նովա 33\nՀարգանքներով՝ Dr. Edgar",
+      ru: "Здравствуйте, {{clientName}}! Ваш визит к Dr. Edgar назначен на {{date}} в {{time}}. Услуги: {{services}}.\nАдрес: Саят-Нова 33\nС уважением, Dr. Edgar",
+      en: "Dear {{clientName}}! Your visit to Dr. Edgar is booked for {{date}} at {{time}}. Services: {{services}}.\nAddress: Sayat-Nova 33\nBest regards, Dr. Edgar"
     }
   },
   booking_reminder: {
@@ -145,7 +145,7 @@ const defaultTemplateSeeds: Partial<Record<SmsType, { name: LocalizedText; body:
  * revision is kept, so the doctor's later edits stay).
  */
 const TEMPLATE_REVISIONS: Partial<Record<SmsType, number>> = {
-  booking_confirmation: 3,
+  booking_confirmation: 4,
   booking_reminder: 2,
   // Jan 2, 2027: no longer asks the client to write the reason.
   attendance_ask_reason: 2
