@@ -486,7 +486,11 @@ export type AdminTranslation = {
     | "moveDown"
     | "servicesInCategory"
     | "search"
-    | "allCategories",
+    | "allCategories"
+    | "moveBeforeDelete"
+    | "moveTo"
+    | "deleteCategory"
+    | "doneEditing",
     string
   >;
   schedule: Record<
@@ -1309,7 +1313,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       cancelEdit: "Չեղարկել",
       nameHint: "Բավական է գրել մեկ լեզվով, մյուսները կլրացվեն նույնով։",
       categoriesTitle: "Կատեգորիաներ",
-      categoriesHint: "Ավելացրեք, վերանվանեք կամ հերթականությունը փոխեք։ Ընթացակարգեր ունեցող կատեգորիան չի ջնջվում։",
+      categoriesHint: "Ավելացրեք, խմբագրեք, ջնջեք կամ փոխեք հերթականությունը, հետո սեղմեք «Պահպանել կատեգորիաները»։",
       addCategory: "Ավելացնել կատեգորիա",
       newCategory: "Նոր կատեգորիա",
       saveCategories: "Պահպանել կատեգորիաները",
@@ -1317,7 +1321,11 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       moveDown: "Վար",
       servicesInCategory: "ընթացակարգ",
       search: "Որոնել ծառայություն",
-      allCategories: "Բոլոր կատեգորիաները"
+      allCategories: "Բոլոր կատեգորիաները",
+      moveBeforeDelete: "Այս կատեգորիայում {count} ընթացակարգ կա։ Ջնջելուց առաջ ընտրեք, թե որ կատեգորիա տեղափոխել դրանք։",
+      moveTo: "Տեղափոխել՝",
+      deleteCategory: "Ջնջել կատեգորիան",
+      doneEditing: "Պատրաստ է"
     },
     schedule: {
       title: "Գրաֆիկ",
@@ -2204,7 +2212,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       cancelEdit: "Отменить",
       nameHint: "Достаточно написать на одном языке, остальные заполнятся тем же.",
       categoriesTitle: "Категории",
-      categoriesHint: "Добавляйте, переименовывайте и меняйте порядок. Категорию с процедурами удалить нельзя.",
+      categoriesHint: "Добавляйте, изменяйте, удаляйте и меняйте порядок, затем нажмите «Сохранить категории».",
       addCategory: "Добавить категорию",
       newCategory: "Новая категория",
       saveCategories: "Сохранить категории",
@@ -2212,7 +2220,11 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       moveDown: "Ниже",
       servicesInCategory: "процедур",
       search: "Найти услугу",
-      allCategories: "Все категории"
+      allCategories: "Все категории",
+      moveBeforeDelete: "В этой категории процедур: {count}. Перед удалением выберите, в какую категорию их перенести.",
+      moveTo: "Перенести в",
+      deleteCategory: "Удалить категорию",
+      doneEditing: "Готово"
     },
     schedule: {
       title: "График",
@@ -3099,7 +3111,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       cancelEdit: "Cancel",
       nameHint: "One language is enough; the others are filled with the same text.",
       categoriesTitle: "Categories",
-      categoriesHint: "Add, rename or reorder. A category that has treatments cannot be removed.",
+      categoriesHint: "Add, edit, delete or reorder, then press “Save categories”.",
       addCategory: "Add category",
       newCategory: "New category",
       saveCategories: "Save categories",
@@ -3107,7 +3119,11 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       moveDown: "Down",
       servicesInCategory: "treatments",
       search: "Search services",
-      allCategories: "All categories"
+      allCategories: "All categories",
+      moveBeforeDelete: "This category has {count} treatments. Before deleting it, choose where to move them.",
+      moveTo: "Move to",
+      deleteCategory: "Delete category",
+      doneEditing: "Done"
     },
     schedule: {
       title: "Schedule",

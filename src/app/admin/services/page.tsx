@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Plus, Search, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronDown, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { adminFetch } from "@/lib/admin/adminFetch";
 import { setServiceCategories, useServiceCategories } from "@/lib/admin/useServiceCategories";
 import AdminShell from "@/components/admin/AdminShell";
@@ -41,8 +41,8 @@ function NoticeLine({ notice }: { notice: Notice }) {
 }
 
 /**
- * Admin → Services: the doctor's treatment categories (add, rename, reorder,
- * remove an empty one) and the treatments themselves (name, description,
+ * Admin → Services: the doctor's treatment categories, folded in one line
+ * (add, rename, reorder, delete — a deleted one's treatments move to another) and the treatments themselves (name, description,
  * category, duration, price, on/off).
  */
 export default function AdminServicesPage() {
@@ -56,6 +56,13 @@ export default function AdminServicesPage() {
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [serviceNotice, setServiceNotice] = useState<Notice>(null);
   const [categoryNotice, setCategoryNotice] = useState<Notice>(null);
+  // The categories sit folded in one line until the doctor opens them.
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
+  const [editingCategory, setEditingCategory] = useState<string | null>(null);
+  const [deletingCategory, setDeletingCategory] = useState<string | null>(null);
+  const [moveTarget, setMoveTarget] = useState("");
+  // Removed category → where its treatments go (sent with the save).
+  const [categoryMoves, setCategoryMoves] = useState<Record<string, string>>({});
   const formRef = useRef<HTMLFormElement>(null);
 
   // The saved list arrives after the first render: show it until the doctor starts editing.
@@ -72,11 +79,15 @@ export default function AdminServicesPage() {
       .catch(() => setServices([]));
   }, []);
 
+  // Counted where the treatments will be once the unsaved moves are saved.
   const countByCategory = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const service of services) counts.set(service.category, (counts.get(service.category) ?? 0) + 1);
+    for (const service of services) {
+      const id = categoryMoves[service.category] ?? service.category;
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
     return counts;
-  }, [services]);
+  }, [services, categoryMoves]);
 
   const shownServices = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase();
@@ -113,10 +124,36 @@ export default function AdminServicesPage() {
     editCategories(next);
   };
 
-  const addCategory = () =>
-    editCategories([...categories, { id: newCategoryId(), name: { hy: "", ru: "", en: "" } }]);
+  const addCategory = () => {
+    const id = newCategoryId();
+    editCategories([...categories, { id, name: { hy: "", ru: "", en: "" } }]);
+    setCategoriesOpen(true);
+    setEditingCategory(id);
+    setDeletingCategory(null);
+  };
 
-  const removeCategory = (id: string) => editCategories(categories.filter((category) => category.id !== id));
+  const askDeleteCategory = (id: string) => {
+    setEditingCategory(null);
+    if ((countByCategory.get(id) ?? 0) === 0) {
+      removeCategory(id, null);
+      return;
+    }
+    setDeletingCategory(id);
+    setMoveTarget(categories.find((category) => category.id !== id)?.id ?? "");
+  };
+
+  /** Removes a category; its treatments (if any) move to `target` when saved. */
+  const removeCategory = (id: string, target: string | null) => {
+    if (target) {
+      const next: Record<string, string> = {};
+      for (const [from, to] of Object.entries(categoryMoves)) next[from] = to === id ? target : to;
+      next[id] = target;
+      setCategoryMoves(next);
+    }
+    editCategories(categories.filter((category) => category.id !== id));
+    setDeletingCategory(null);
+    if (editingCategory === id) setEditingCategory(null);
+  };
 
   const saveCategories = async () => {
     setCategoryNotice(null);
@@ -124,7 +161,7 @@ export default function AdminServicesPage() {
       const response = await adminFetch("/api/admin/service-categories", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ categories })
+        body: JSON.stringify({ categories, moves: categoryMoves })
       });
       const data = await response.json();
       if (!response.ok || data.success !== true) {
@@ -132,6 +169,9 @@ export default function AdminServicesPage() {
       }
       setCategories(data.categories);
       setCategoriesDirty(false);
+      setCategoryMoves({});
+      setEditingCategory(null);
+      if (Array.isArray(data.services)) setServices(data.services);
       setServiceCategories(data.categories);
       setCategoryNotice({ type: "success", text: t.common.saved });
     } catch (error) {
@@ -205,106 +245,204 @@ export default function AdminServicesPage() {
 
   return (
     <AdminShell title={t.services.title} subtitle={t.services.subtitle}>
-      <section className="rounded-3xl border border-champagne/60 bg-white/86 p-5 shadow-soft" data-testid="service-categories">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="text-xl font-semibold">{t.services.categoriesTitle}</h2>
-            <p className="mt-1 text-sm leading-6 text-graphite/70">{t.services.categoriesHint}</p>
+      <section className="rounded-3xl border border-champagne/60 bg-white/86 p-3 shadow-soft sm:p-4" data-testid="service-categories">
+        <button
+          type="button"
+          onClick={() => setCategoriesOpen((open) => !open)}
+          aria-expanded={categoriesOpen}
+          className="flex min-h-12 w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl px-2 py-1 text-left sm:flex-nowrap"
+          data-testid="categories-toggle"
+        >
+          <span className="shrink-0 text-lg font-semibold">{t.services.categoriesTitle}</span>
+          <span className="shrink-0 rounded-full bg-pearl px-2.5 py-0.5 text-xs font-semibold text-graphite/70">
+            {categories.length}
+          </span>
+          <span className="order-last min-w-0 basis-full truncate text-sm text-graphite/60 sm:order-none sm:basis-auto sm:flex-1" data-testid="categories-summary">
+            {categories.map((category) => categoryName(categories, category.id, language) || t.services.newCategory).join(" · ")}
+          </span>
+          <ChevronDown
+            className={`ml-auto h-5 w-5 shrink-0 transition-transform ${categoriesOpen ? "rotate-180" : ""}`}
+            aria-hidden="true"
+          />
+        </button>
+
+        {categoriesOpen ? (
+          <div className="mt-2 min-w-0 px-1" data-testid="categories-panel">
+            <p className="px-1 text-sm leading-6 text-graphite/70">{t.services.categoriesHint}</p>
+            <ul className="mt-3 grid min-w-0 grid-cols-1 gap-2">
+              {categories.map((category, index) => {
+                const count = countByCategory.get(category.id) ?? 0;
+                const editing = editingCategory === category.id;
+                const deleting = deletingCategory === category.id;
+                return (
+                  <li key={category.id} className="min-w-0 rounded-2xl bg-pearl p-2" data-testid={`category-row-${category.id}`}>
+                    <div className="flex items-center gap-1 sm:gap-1.5">
+                      <p className="min-w-0 flex-1 px-1 leading-tight sm:flex sm:items-baseline sm:gap-2">
+                        <span className="block break-words text-sm font-semibold">
+                          {categoryName(categories, category.id, language) || t.services.newCategory}
+                        </span>
+                        <span className="block shrink-0 text-xs font-medium text-graphite/60">
+                          {count} {t.services.servicesInCategory}
+                        </span>
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => moveCategory(index, -1)}
+                        disabled={index === 0}
+                        aria-label={t.services.moveUp}
+                        title={t.services.moveUp}
+                        className="grid h-9 w-8 shrink-0 place-items-center rounded-xl sm:w-9 border border-champagne/70 bg-white disabled:opacity-30"
+                      >
+                        <ArrowUp className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moveCategory(index, 1)}
+                        disabled={index === categories.length - 1}
+                        aria-label={t.services.moveDown}
+                        title={t.services.moveDown}
+                        className="grid h-9 w-8 shrink-0 place-items-center rounded-xl sm:w-9 border border-champagne/70 bg-white disabled:opacity-30"
+                      >
+                        <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDeletingCategory(null);
+                          setEditingCategory(editing ? null : category.id);
+                        }}
+                        aria-label={t.common.edit}
+                        aria-pressed={editing}
+                        title={t.common.edit}
+                        className={`grid h-9 w-8 shrink-0 place-items-center rounded-xl sm:w-9 border border-champagne/70 ${
+                          editing ? "bg-ink text-white" : "bg-white"
+                        }`}
+                        data-testid={`category-edit-${category.id}`}
+                      >
+                        <Pencil className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => askDeleteCategory(category.id)}
+                        disabled={categories.length <= 1}
+                        aria-label={t.services.deleteCategory}
+                        title={t.services.deleteCategory}
+                        className="grid h-9 w-8 shrink-0 place-items-center rounded-xl sm:w-9 border border-champagne/70 bg-white text-red-700 disabled:opacity-30"
+                        data-testid={`category-delete-${category.id}`}
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+
+                    {editing ? (
+                      <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
+                        {languageOptions.map((option) => (
+                          <label key={option.code} className="block min-w-0">
+                            <span className="sr-only">
+                              {t.services.name} ({option.shortLabel})
+                            </span>
+                            <input
+                              className="field-control min-h-11"
+                              value={category.name[option.code]}
+                              onChange={(event) => renameCategory(category.id, option.code, event.target.value)}
+                              placeholder={`${t.services.name} (${option.shortLabel})`}
+                              maxLength={60}
+                              data-testid={`category-name-${category.id}-${option.code}`}
+                            />
+                          </label>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => setEditingCategory(null)}
+                          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border border-champagne/70 bg-white px-4 text-sm font-semibold"
+                          data-testid={`category-done-${category.id}`}
+                        >
+                          <Check className="h-4 w-4" aria-hidden="true" />
+                          {t.services.doneEditing}
+                        </button>
+                      </div>
+                    ) : null}
+
+                    {deleting ? (
+                      <div
+                        className="mt-2 rounded-2xl border border-red-200 bg-white p-3"
+                        role="alertdialog"
+                        data-testid={`category-delete-panel-${category.id}`}
+                      >
+                        <p className="text-sm leading-6">{t.services.moveBeforeDelete.replace("{count}", String(count))}</p>
+                        <div className="mt-2 flex flex-wrap items-end gap-2">
+                          <label className="block w-full min-w-0 sm:w-auto sm:flex-1">
+                            <span className="mb-1 block text-xs font-semibold text-graphite/70">{t.services.moveTo}</span>
+                            <select
+                              className="field-control min-h-11"
+                              value={moveTarget}
+                              onChange={(event) => setMoveTarget(event.target.value)}
+                              data-testid={`category-move-target-${category.id}`}
+                            >
+                              {categories
+                                .filter((other) => other.id !== category.id)
+                                .map((other) => (
+                                  <option key={other.id} value={other.id}>
+                                    {categoryName(categories, other.id, language) || t.services.newCategory}
+                                  </option>
+                                ))}
+                            </select>
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => removeCategory(category.id, moveTarget)}
+                            disabled={!moveTarget}
+                            className="min-h-11 rounded-2xl bg-red-700 px-4 text-sm font-semibold text-white disabled:opacity-40"
+                            data-testid={`category-delete-confirm-${category.id}`}
+                          >
+                            {t.services.deleteCategory}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeletingCategory(null)}
+                            className="min-h-11 rounded-2xl border border-champagne/70 bg-white px-4 text-sm font-semibold"
+                          >
+                            {t.common.cancel}
+                          </button>
+                        </div>
+                      </div>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+
+            <button
+              type="button"
+              onClick={addCategory}
+              className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-2xl border border-dashed border-champagne bg-white px-4 py-2 text-sm font-semibold"
+              data-testid="category-add"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {t.services.addCategory}
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={addCategory}
-            className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-champagne/70 bg-white px-4 py-2 text-sm font-semibold"
-            data-testid="category-add"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            {t.services.addCategory}
-          </button>
-        </div>
+        ) : null}
 
-        <div className="mt-4 grid gap-3">
-          {categories.map((category, index) => {
-            const count = countByCategory.get(category.id) ?? 0;
-            return (
-              <div key={category.id} className="rounded-2xl bg-pearl p-3" data-testid={`category-row-${category.id}`}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="min-w-0 break-words text-sm font-semibold">
-                    {categoryName(categories, category.id, language) || t.services.newCategory}
-                    <span className="ml-2 text-xs font-medium text-graphite/60">
-                      {count} {t.services.servicesInCategory}
-                    </span>
-                  </p>
-                  <div className="flex gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => moveCategory(index, -1)}
-                      disabled={index === 0}
-                      aria-label={t.services.moveUp}
-                      title={t.services.moveUp}
-                      className="grid h-10 w-10 place-items-center rounded-xl border border-champagne/70 bg-white disabled:opacity-30"
-                    >
-                      <ArrowUp className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => moveCategory(index, 1)}
-                      disabled={index === categories.length - 1}
-                      aria-label={t.services.moveDown}
-                      title={t.services.moveDown}
-                      className="grid h-10 w-10 place-items-center rounded-xl border border-champagne/70 bg-white disabled:opacity-30"
-                    >
-                      <ArrowDown className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => removeCategory(category.id)}
-                      disabled={count > 0}
-                      aria-label={t.common.delete}
-                      title={count > 0 ? t.errors.category_in_use : t.common.delete}
-                      className="grid h-10 w-10 place-items-center rounded-xl border border-champagne/70 bg-white text-red-700 disabled:opacity-30"
-                      data-testid={`category-delete-${category.id}`}
-                    >
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-                <div className="mt-2 grid gap-2 sm:grid-cols-3">
-                  {languageOptions.map((option) => (
-                    <label key={option.code} className="block min-w-0">
-                      <span className="sr-only">
-                        {t.services.name} ({option.shortLabel})
-                      </span>
-                      <input
-                        className="field-control min-h-11"
-                        value={category.name[option.code]}
-                        onChange={(event) => renameCategory(category.id, option.code, event.target.value)}
-                        placeholder={`${t.services.name} (${option.shortLabel})`}
-                        maxLength={60}
-                        data-testid={`category-name-${category.id}-${option.code}`}
-                      />
-                    </label>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={() => void saveCategories()}
-            disabled={!categoriesDirty}
-            className="min-h-12 rounded-2xl bg-ink px-6 py-3 text-sm font-semibold text-white disabled:opacity-40"
-            data-testid="categories-save"
-          >
-            {t.services.saveCategories}
-          </button>
-          <p className="text-xs text-graphite/60">{t.services.nameHint}</p>
-        </div>
-        <div className="mt-3">
-          <NoticeLine notice={categoryNotice} />
-        </div>
+        {categoriesOpen || categoriesDirty || categoryNotice ? (
+          <div className="mt-3 px-1">
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => void saveCategories()}
+                disabled={!categoriesDirty}
+                className="min-h-12 rounded-2xl bg-ink px-6 py-3 text-sm font-semibold text-white disabled:opacity-40"
+                data-testid="categories-save"
+              >
+                {t.services.saveCategories}
+              </button>
+              <p className="text-xs text-graphite/60">{t.services.nameHint}</p>
+            </div>
+            <div className="mt-3">
+              <NoticeLine notice={categoryNotice} />
+            </div>
+          </div>
+        ) : null}
       </section>
 
       <form

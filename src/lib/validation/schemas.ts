@@ -162,6 +162,12 @@ export const serviceCategoriesSchema = z
   .max(60)
   .refine((list) => new Set(list.map((item) => item.id)).size === list.length, { message: "duplicate_category" });
 
+/** Removed category id → the category its treatments and works move to. */
+export const categoryMovesSchema = z
+  .record(z.string().regex(/^[a-z0-9_-]{1,40}$/), z.string().regex(/^[a-z0-9_-]{1,40}$/))
+  .optional()
+  .default({});
+
 /** Start before end; breaks inside the hours and not overlapping each other. */
 const checkDayHours = (
   day: { startTime: string; endTime: string; breaks: Array<{ startTime: string; endTime: string }> },

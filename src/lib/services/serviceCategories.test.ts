@@ -66,3 +66,30 @@ describe("service categories", () => {
     expect(() => serviceSchema.parse({ ...service, name: { hy: "", ru: "", en: "" } })).toThrow();
   });
 });
+
+describe("saving the categories (delete with moving the treatments)", () => {
+  it("moves a deleted category's treatments and works, and refuses a delete without a move", async () => {
+    const { writeFileSync } = await import("node:fs");
+    const path = await import("node:path");
+    const { createDefaultAppData } = await import("@/lib/data/defaultData");
+    const { appRepository, CATEGORY_IN_USE } = await import("@/lib/repositories/appRepository");
+    const base = createDefaultAppData();
+    const lipId = base.services.find((service) => service.category === "lips")!.id;
+    writeFileSync(
+      path.join(process.env.STORAGE_DIR!, "app-data.json"),
+      JSON.stringify({
+        ...base,
+        portfolio: base.portfolio.map((item, index) => (index === 0 ? { ...item, category: "lips" } : item))
+      })
+    );
+    const withoutLips = defaultServiceCategories().filter((category) => category.id !== "lips");
+
+    await expect(appRepository.saveServiceCategories(withoutLips)).rejects.toThrow(CATEGORY_IN_USE);
+
+    const data = await appRepository.saveServiceCategories(withoutLips, { lips: "fillers" });
+    expect(data.settings.serviceCategories?.map((category) => category.id)).not.toContain("lips");
+    expect(data.services.find((service) => service.id === lipId)?.category).toBe("fillers");
+    expect(data.services.some((service) => service.category === "lips")).toBe(false);
+    expect(data.portfolio[0].category).toBe("fillers");
+  });
+});

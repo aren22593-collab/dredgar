@@ -5,7 +5,7 @@ import { clinicDate, nextWeekday } from "./seed.mjs";
 const service = "consultation-primary";
 const MAPS = "https://www.google.com/maps/search/?api=1&query=";
 
-/** Working days 1..6 days ahead not used by the other spec files (offset 2/3). */
+/** Weekdays 1..6 days ahead not used by the other spec files (offset 2/3); Saturday opens at 11:00, so it is skipped. */
 function freeDays() {
   const now = new Date();
   const taken = new Set([nextWeekday(now, 2), nextWeekday(now, 3)]);
@@ -13,7 +13,7 @@ function freeDays() {
   for (let offset = 1; offset <= 6; offset += 1) {
     const date = clinicDate(now, offset);
     const wd = new Date(`${date}T00:00:00Z`).getUTCDay();
-    if (wd !== 0 && !taken.has(date)) out.push(date);
+    if (wd !== 0 && wd !== 6 && !taken.has(date)) out.push(date);
   }
   return out;
 }

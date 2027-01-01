@@ -9,22 +9,43 @@ test.describe("admin: treatment categories, treatments and the client search", (
     await loginAsAdmin(page);
     await page.goto("/admin/services");
 
-    // A new category, named in Armenian only.
+    // The categories are folded into one line; it opens on a tap.
+    await expect(page.getByTestId("categories-panel")).toHaveCount(0);
+    await expect(page.getByTestId("categories-summary")).toContainText("Շուրթեր");
+    await page.getByTestId("categories-toggle").click();
+    await expect(page.getByTestId("categories-toggle")).toHaveAttribute("aria-expanded", "true");
+    // Names are edited only after the pencil.
+    await expect(page.getByTestId("category-name-lips-ru")).toHaveCount(0);
+
+    // A new category, named in Armenian only (its editor opens by itself).
     await page.getByTestId("category-add").click();
     const rows = page.locator('[data-testid^="category-row-"]');
     const newRow = rows.last();
     const newId = ((await newRow.getAttribute("data-testid")) ?? "").replace("category-row-", "");
     await page.getByTestId(`category-name-${newId}-hy`).fill("Մազերի խնամք");
     // Rename a starting category in Russian.
+    await page.getByTestId("category-edit-lips").click();
     await page.getByTestId("category-name-lips-ru").fill("Губы и контур");
+    await page.getByTestId("category-done-lips").click();
+    await expect(page.getByTestId("category-name-lips-ru")).toHaveCount(0);
     await Promise.all([
       page.waitForResponse((response) => response.url().endsWith("/api/admin/service-categories") && response.request().method() === "PUT"),
       page.getByTestId("categories-save").click()
     ]);
     await expect(page.getByTestId("service-categories")).toContainText("Պահպանված է");
 
-    // A category that has treatments cannot be removed.
-    await expect(page.getByTestId("category-delete-lips")).toBeDisabled();
+    // A category with treatments can be deleted once the doctor picks where they go.
+    await page.getByTestId("category-delete-collagen").click();
+    await expect(page.getByTestId("category-delete-panel-collagen")).toBeVisible();
+    await page.getByTestId("category-move-target-collagen").selectOption("skincare");
+    await page.getByTestId("category-delete-confirm-collagen").click();
+    await expect(page.getByTestId("category-row-collagen")).toHaveCount(0);
+    await Promise.all([
+      page.waitForResponse((response) => response.url().endsWith("/api/admin/service-categories") && response.request().method() === "PUT"),
+      page.getByTestId("categories-save").click()
+    ]);
+    const afterDelete = (await (await page.request.get("/api/admin/services")).json()).services as Array<{ category: string }>;
+    expect(afterDelete.some((service) => service.category === "collagen")).toBe(false);
 
     // A treatment in the new category: name in Armenian only, no description.
     await page.getByTestId("service-category").selectOption(newId);

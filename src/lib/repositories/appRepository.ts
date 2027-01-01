@@ -18,6 +18,7 @@ import {
   writeFileAtomic
 } from "@/lib/storage/dataFile";
 import type {
+  ServiceCategory,
   AppData,
   BlockedTime,
   Booking,
@@ -35,6 +36,7 @@ const dataDirectory = () => getStorageDirectory();
 const dataPath = () => path.join(dataDirectory(), "app-data.json");
 
 export const SERVICE_IN_USE = "Service is used by upcoming bookings";
+export const CATEGORY_IN_USE = "Category still has treatments";
 const activeBookingStatuses: BookingStatus[] = [
   "pending",
   "confirmed",
@@ -285,6 +287,33 @@ export const appRepository = {
         ? data.services.map((item) => (item.id === service.id ? service : item))
         : [...data.services, service]
     }));
+  },
+
+  /**
+   * Saves the doctor's category list. `moves` (removed id → kept id) first
+   * moves a removed category's treatments and works to another category;
+   * a removed category that still has treatments is refused.
+   */
+  async saveServiceCategories(categories: ServiceCategory[], moves: Record<string, string> = {}) {
+    return updateData((data) => {
+      const kept = new Set(categories.map((category) => category.id));
+      const moved = (id: string | undefined) => (id && !kept.has(id) && moves[id] && kept.has(moves[id]) ? moves[id] : id);
+      const services = data.services.map((service) => ({ ...service, category: moved(service.category)! }));
+      if (services.some((service) => !kept.has(service.category))) {
+        throw new Error(CATEGORY_IN_USE);
+      }
+      return {
+        ...data,
+        services,
+        // A work left in a removed, empty category simply loses its category.
+        portfolio: data.portfolio.map((item) => {
+          if (!item.category) return item;
+          const category = moved(item.category);
+          return { ...item, category: category && kept.has(category) ? category : undefined };
+        }),
+        settings: { ...data.settings, serviceCategories: categories }
+      };
+    });
   },
 
   /**
