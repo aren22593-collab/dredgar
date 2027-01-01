@@ -25,9 +25,10 @@ const defaultTemplateSeeds: Partial<Record<SmsType, { name: LocalizedText; body:
   booking_confirmation: {
     name: { hy: "Հաստատման SMS", ru: "Подтверждение записи", en: "Booking confirmed" },
     body: {
-      hy: "Ձեր գրանցումը {{clinicName}}-ի մոտ հաստատված է {{date}}, ժամը {{time}}։ Ծառայություններ՝ {{services}}։ Խնդրում ենք հաշվի առնել, որ խորհրդատվության ընթացքում վերջնական պրոցեդուրան, գինը կամ տևողությունը կարող են փոփոխվել բժշկի առաջարկով։",
-      ru: "Ваша запись в {{clinicName}} подтверждена: {{date}} в {{time}}. Услуги: {{services}}. Окончательную процедуру, цену и длительность врач может уточнить на консультации.",
-      en: "Your booking at {{clinicName}} is confirmed: {{date}} at {{time}}. Services: {{services}}. The doctor may adjust the final procedure, price or duration during the consultation."
+      // Dr. Edgar's own wording (Jan 2, 2027).
+      hy: "Հարգելի {{clientName}}! Ձեր այցը Dr. Edgar-ի մոտ ամրագրված է՝ {{date}}-ի, ժամը {{time}}-ին։ Ծառայություններ՝ {{services}}։ Խնդրում ենք հաշվի առնել, որ այցի ընթացքում վերջնական պրոցեդուրան, գինը կամ տևողությունը կարող են փոփոխվել բժշկի առաջարկով։\nՀասցեն՝ Սայաթ-Նովա 33\nՀարգանքներով՝ Dr. Edgar",
+      ru: "Здравствуйте, {{clientName}}! Ваш визит к Dr. Edgar назначен на {{date}} в {{time}}. Услуги: {{services}}. Пожалуйста, учтите, что во время визита окончательная процедура, цена или длительность могут измениться по предложению врача.\nАдрес: Саят-Нова 33\nС уважением, Dr. Edgar",
+      en: "Dear {{clientName}}! Your visit to Dr. Edgar is booked for {{date}} at {{time}}. Services: {{services}}. Please note that during the visit the final procedure, price or duration may change at the doctor's suggestion.\nAddress: Sayat-Nova 33\nBest regards, Dr. Edgar"
     }
   },
   booking_reminder: {
@@ -152,6 +153,7 @@ const defaultTemplateSeeds: Partial<Record<SmsType, { name: LocalizedText; body:
  * revision is kept, so the doctor's later edits stay).
  */
 const TEMPLATE_REVISIONS: Partial<Record<SmsType, number>> = {
+  booking_confirmation: 2,
   booking_reminder: 2
 };
 

@@ -101,6 +101,25 @@ describe("reminder text upgrade (Jan 2027)", () => {
     expect(upgraded.find((t) => t.id === "tmpl_booking_reminder_ru")!.body).toContain("Саят-Нова 33");
     expect(upgraded.find((t) => t.id === "tmpl_booking_reminder_en")!.body).toContain("Sayat-Nova 33");
   });
+
+  it("the confirmation has Dr. Edgar's text in three languages", async () => {
+    const { withMissingDefaultTemplates, createDefaultSmsTemplates, renderMessage } = await import("./templates");
+    const stored = createDefaultSmsTemplates().map((template) =>
+      template.type === "booking_confirmation" ? { ...template, body: "Old text", revision: undefined } : template
+    );
+    const templates = withMissingDefaultTemplates(stored);
+    const render = (language: "hy" | "ru" | "en") =>
+      renderMessage(templates, {
+        type: "booking_confirmation",
+        language,
+        channel: "sms",
+        variables: { clientName: "Anna", date: "05.01.2027", time: "14:00", services: "Botox" }
+      });
+    expect(render("hy")).toMatch(/^Հարգելի Anna! Ձեր այցը Dr\. Edgar-ի մոտ ամրագրված է՝ 05\.01\.2027-ի, ժամը 14:00-ին։ Ծառայություններ՝ Botox։/);
+    expect(render("hy")).toMatch(/Հասցեն՝ Սայաթ-Նովա 33\nՀարգանքներով՝ Dr\. Edgar$/);
+    expect(render("ru")).toMatch(/05\.01\.2027 в 14:00\. Услуги: Botox\.[\s\S]*Саят-Нова 33/);
+    expect(render("en")).toMatch(/05\.01\.2027 at 14:00\. Services: Botox\.[\s\S]*Sayat-Nova 33/);
+  });
 });
 
 describe("no SMS reply hint (Jan 2027)", () => {
