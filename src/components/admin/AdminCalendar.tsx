@@ -405,7 +405,8 @@ export default function AdminCalendar() {
     <>
       <section className="rounded-[2rem] border border-champagne/70 bg-white/88 p-4 shadow-premium sm:p-6">
         <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
-          <div>
+          {/* The page title already says it on a phone. */}
+          <div className="hidden sm:block">
             <div className="inline-flex items-center gap-2 rounded-full bg-pearl px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-graphite/60">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               {t.calendar.beautyCrm}
@@ -418,31 +419,31 @@ export default function AdminCalendar() {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:w-[38rem]">
-            <div className="rounded-2xl bg-pearl p-3">
-              <p className="text-xs font-semibold text-graphite/55">{t.calendar.bookings}</p>
-              <p className="mt-1 text-2xl font-semibold">{activeCount}</p>
+          <div className="grid grid-cols-4 gap-1.5 sm:gap-2 xl:w-[38rem]">
+            <div className="rounded-2xl min-w-0 bg-pearl p-2 sm:p-3">
+              <p className="truncate text-[10px] font-semibold text-graphite/55 sm:text-xs">{t.calendar.bookings}</p>
+              <p className="text-xl font-semibold sm:mt-1 sm:text-2xl">{activeCount}</p>
             </div>
-            <div className="rounded-2xl bg-amber-50 p-3">
-              <p className="text-xs font-semibold text-graphite/55">{t.status.pending}</p>
-              <p className="mt-1 text-2xl font-semibold">{pendingCount}</p>
+            <div className="rounded-2xl min-w-0 bg-amber-50 p-2 sm:p-3">
+              <p className="truncate text-[10px] font-semibold text-graphite/55 sm:text-xs">{t.status.pending}</p>
+              <p className="text-xl font-semibold sm:mt-1 sm:text-2xl">{pendingCount}</p>
             </div>
-            <div className="rounded-2xl bg-emerald-50 p-3">
-              <p className="text-xs font-semibold text-graphite/55">{t.status.confirmed}</p>
-              <p className="mt-1 text-2xl font-semibold">{confirmedCount}</p>
+            <div className="rounded-2xl min-w-0 bg-emerald-50 p-2 sm:p-3">
+              <p className="truncate text-[10px] font-semibold text-graphite/55 sm:text-xs">{t.status.confirmed}</p>
+              <p className="text-xl font-semibold sm:mt-1 sm:text-2xl">{confirmedCount}</p>
             </div>
             <button
               type="button"
               onClick={goToday}
-              className="rounded-2xl bg-ink p-3 text-left text-white"
+              className="rounded-2xl min-w-0 bg-ink p-2 text-left text-white sm:p-3"
             >
-              <p className="text-xs font-semibold text-white/60">{t.calendar.today}</p>
-              <p className="mt-1 text-2xl font-semibold">{todayBookings.length}</p>
+              <p className="truncate text-[10px] font-semibold text-white/60 sm:text-xs">{t.calendar.today}</p>
+              <p className="text-xl font-semibold sm:mt-1 sm:text-2xl">{todayBookings.length}</p>
             </button>
           </div>
         </div>
 
-        <div className="mt-6 grid gap-3 lg:grid-cols-[1fr_auto] lg:items-center">
+        <div className="mt-3 grid gap-3 sm:mt-6 lg:grid-cols-[1fr_auto] lg:items-center">
           <div className="inline-flex w-full items-center justify-between rounded-3xl border border-champagne/70 bg-porcelain p-2 shadow-sm sm:w-auto">
             <button
               type="button"
@@ -502,13 +503,14 @@ export default function AdminCalendar() {
               className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-champagne/70 bg-white px-3 py-1 text-sm font-semibold text-ink"
               title={goToDateLabel[language]}
             >
-              <span className="whitespace-nowrap">{goToDateLabel[language]}</span>
+              <span className="hidden whitespace-nowrap sm:inline">{goToDateLabel[language]}</span>
               <input
                 type="date"
                 value={selectedDateKey}
                 onChange={(event) => {
                   if (/^\d{4}-\d{2}-\d{2}$/.test(event.target.value)) openDay(event.target.value);
                 }}
+                aria-label={goToDateLabel[language]}
                 className="min-h-9 rounded-xl border border-champagne/60 bg-porcelain px-2 text-sm"
                 data-testid="calendar-go-to-date"
               />
@@ -585,13 +587,13 @@ export default function AdminCalendar() {
         </p>
       ) : null}
 
-      <section className="rounded-[2rem] border border-champagne/70 bg-white/72 p-3 shadow-premium sm:p-4">
-        <div className="mb-4 flex flex-col gap-2 px-1 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-graphite/45">
+      <section className="-mx-3 rounded-[2rem] border border-champagne/70 bg-white/72 p-3 shadow-premium sm:mx-0 sm:p-4">
+        <div className="mb-3 flex items-center justify-between gap-2 px-1 sm:mb-4">
+          <div className="min-w-0">
+            <p className="hidden text-xs font-bold uppercase tracking-[0.18em] text-graphite/45 sm:block">
               {t.calendar.selectedDay}
             </p>
-            <h3 className="mt-1 text-xl font-semibold">{selectedTitle}</h3>
+            <h3 className="text-base font-semibold sm:mt-1 sm:text-xl">{selectedTitle}</h3>
             {scheduleByDate[selectedDateKey]?.override ? (
               <p className="mt-1 text-xs font-semibold text-amber-800" data-testid="selected-day-override">
                 {scheduleByDate[selectedDateKey].override!.enabled
@@ -604,7 +606,7 @@ export default function AdminCalendar() {
           <button
             type="button"
             onClick={() => setDayDrawerOpen(true)}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-champagne/70 bg-white px-4 py-2 text-sm font-semibold text-ink"
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-2xl border border-champagne/70 bg-white px-3 sm:px-4 py-2 text-sm font-semibold text-ink"
           >
             <Clock className="h-4 w-4" aria-hidden="true" />
             {t.calendar.details} ({selectedDayBookings.length})

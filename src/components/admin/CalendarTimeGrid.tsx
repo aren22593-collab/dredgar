@@ -10,8 +10,13 @@ import { BOOKING_STATUS_STYLES } from "./BookingStatusBadge";
 import { getCategoryMeta } from "./ServiceCategoryBadge";
 import { formatCompactDate, formatWeekdayShort, toDateKey } from "./calendarUtils";
 
-/** Pixel height of one 30-minute row; also the minimum touch target. */
-const ROW_HEIGHT = 44;
+/**
+ * Height of one 30-minute row (also the touch target) is the CSS variable
+ * --row: 44px; in the week on phones and tablets less, so that the whole week
+ * fits the screen width and a day takes fewer swipes.
+ */
+const rowsHeight = (count: number, minusPx = 0) =>
+  `calc(var(--row) * ${count}${minusPx ? ` - ${minusPx}px` : ""})`;
 const STEP = 30;
 const DEFAULT_START = 9 * 60;
 const DEFAULT_END = 19 * 60;
@@ -77,10 +82,10 @@ type GoogleDayEvent = CalendarDaySchedule["googleEvents"][number];
 type DayNote = CalendarDaySchedule["notes"][number];
 
 /** An all-day Google event at the top of a day column. */
-function GoogleEventChip({ event, label }: { event: GoogleDayEvent; label: string }) {
+function GoogleEventChip({ event, label, compact }: { event: GoogleDayEvent; label: string; compact: boolean }) {
   return (
     <span
-      className={`block truncate rounded-lg border px-2 py-0.5 text-[11px] font-semibold ${personalEventColor(event.summary).className}`}
+      className={`block truncate rounded-lg border py-0.5 font-semibold ${compact ? "px-0.5 text-[9px] lg:px-2 lg:text-[11px]" : "px-2 text-[11px]"} ${personalEventColor(event.summary).className}`}
       title={`${label}: ${event.summary}`}
       data-testid="calendar-google-event"
     >
@@ -165,16 +170,26 @@ export default function CalendarTimeGrid({
     { length: (gridEnd - gridStart) / STEP },
     (_, index) => gridStart + index * STEP
   );
-  const height = rows.length * ROW_HEIGHT;
-  const top = (minutes: number) => ((minutes - gridStart) / STEP) * ROW_HEIGHT;
+  const height = rowsHeight(rows.length);
+  /** Distance from the top of the grid, in CSS. */
+  const top = (minutes: number, plusPx = 0) => rowsHeight((minutes - gridStart) / STEP, -plusPx);
+  /** Height of a block from..to, never smaller than minRows. */
+  const span = (from: number, to: number, minRows: number, minusPx = 0) =>
+    rowsHeight(Math.max(minRows, (to - from) / STEP), minusPx);
   const isWeek = days.length > 1;
   const columns = isWeek
-    ? `3.5rem repeat(${days.length}, minmax(7.5rem, 1fr))`
-    : "3.5rem minmax(0, 1fr)";
+    ? `var(--times) repeat(${days.length}, minmax(0, 1fr))`
+    : "var(--times) minmax(0, 1fr)";
+  // The week below 1024px is compact: seven narrow columns, short texts.
+  const small = isWeek ? "text-[9px] leading-tight lg:text-[11px] lg:leading-normal" : "text-[11px]";
 
   return (
     <div
-      className="overflow-x-auto rounded-[2rem] border border-champagne/70 bg-porcelain shadow-soft"
+      className={`overflow-hidden border border-champagne/70 bg-porcelain shadow-soft ${
+        isWeek
+          ? "-mx-3 rounded-2xl [--row:36px] [--times:1.9rem] sm:mx-0 lg:rounded-[2rem] lg:[--row:44px] lg:[--times:3.5rem]"
+          : "rounded-[2rem] [--row:44px] [--times:3.5rem]"
+      }`}
       data-testid={isWeek ? "calendar-week-grid" : "calendar-day-grid"}
     >
       <div className="min-w-full" style={{ display: "grid", gridTemplateColumns: columns }}>
@@ -188,11 +203,11 @@ export default function CalendarTimeGrid({
               type="button"
               onClick={() => onSelectDay(dateKey)}
               data-testid={`calendar-day-header-${dateKey}`}
-              className={`border-b border-l border-champagne/70 px-2 py-2 text-center ${
+              className={`min-w-0 border-b border-l border-champagne/70 py-2 text-center ${isWeek ? "px-0 lg:px-2" : "px-2"} ${
                 selectedDateKey === dateKey ? "bg-white" : "bg-pearl"
               }`}
             >
-              <span className="block text-[11px] font-bold uppercase tracking-[0.12em] text-graphite/55">
+              <span className={`block truncate font-bold uppercase text-graphite/55 ${isWeek ? "text-[10px] lg:text-[11px] lg:tracking-[0.12em]" : "text-[11px] tracking-[0.12em]"}`}>
                 {formatWeekdayShort(date, language)}
               </span>
               <span
@@ -200,10 +215,17 @@ export default function CalendarTimeGrid({
                   isToday ? "bg-ink text-white" : "text-ink"
                 }`}
               >
-                {formatCompactDate(date, language)}
+                {isWeek ? (
+                  <>
+                    <span className="lg:hidden">{date.getDate()}</span>
+                    <span className="hidden lg:inline">{formatCompactDate(date, language)}</span>
+                  </>
+                ) : (
+                  formatCompactDate(date, language)
+                )}
               </span>
               {scheduleByDate[dateKey]?.override ? (
-                <span className="mt-1 block truncate text-[10px] font-semibold text-amber-800" data-testid={`calendar-override-${dateKey}`}>
+                <span className={`mt-1 block font-semibold text-amber-800 ${isWeek ? "break-words text-[9px] leading-tight lg:truncate lg:text-[10px]" : "truncate text-[10px]"}`} data-testid={`calendar-override-${dateKey}`}>
                   {scheduleByDate[dateKey].override!.enabled
                     ? `${scheduleByDate[dateKey].startTime}–${scheduleByDate[dateKey].endTime}`
                     : t.dayPlan.offBadge}
@@ -217,8 +239,8 @@ export default function CalendarTimeGrid({
           {rows.map((minutes) => (
             <div
               key={minutes}
-              className="relative border-b border-champagne/40 pr-2 text-right text-[11px] font-semibold text-graphite/50"
-              style={{ height: ROW_HEIGHT }}
+              className={`relative border-b border-champagne/40 text-right font-semibold text-graphite/50 ${isWeek ? "pr-0.5 text-[9px] lg:pr-2 lg:text-[11px]" : "pr-2 text-[11px]"}`}
+              style={{ height: rowsHeight(1) }}
             >
               {minutes % 60 === 0 ? <span className="relative top-0.5">{label(minutes)}</span> : null}
             </div>
@@ -244,7 +266,7 @@ export default function CalendarTimeGrid({
           return (
             <div
               key={dateKey}
-              className={`relative border-l border-champagne/70 ${schedule?.working === false ? "bg-graphite/[0.04]" : "bg-white/70"}`}
+              className={`relative min-w-0 border-l border-champagne/70 ${schedule?.working === false ? "bg-graphite/[0.04]" : "bg-white/70"}`}
               style={{ height }}
               data-testid={`calendar-column-${dateKey}`}
             >
@@ -258,7 +280,7 @@ export default function CalendarTimeGrid({
                   tabIndex={-1}
                   onClick={() => onSelectFreeSlot(dateKey, label(minutes))}
                   className={`block w-full cursor-copy border-b hover:bg-sage/[0.06] ${minutes % 60 === 0 ? "border-champagne/50" : "border-champagne/25"}`}
-                  style={{ height: ROW_HEIGHT }}
+                  style={{ height: rowsHeight(1) }}
                   aria-label={`${label(minutes)}`}
                   data-testid={`calendar-cell-${dateKey}-${label(minutes)}`}
                 />
@@ -266,7 +288,7 @@ export default function CalendarTimeGrid({
 
               {schedule?.working === false ? (
                 <p
-                  className="pointer-events-none absolute inset-x-2 top-3 text-center text-xs font-semibold text-graphite/50"
+                  className={`pointer-events-none absolute top-3 break-words text-center font-semibold text-graphite/50 ${isWeek ? "inset-x-0.5 text-[9px] leading-tight lg:inset-x-2 lg:text-xs" : "inset-x-2 text-xs"}`}
                   data-testid={`calendar-day-off-${dateKey}`}
                 >
                   {t.calendar.dayOff}
@@ -274,22 +296,22 @@ export default function CalendarTimeGrid({
               ) : null}
 
               {allDayEvents.length || dayNotes.length ? (
-                <div className="absolute inset-x-1 top-1 z-[7] grid gap-1">
+                <div className={`absolute top-1 z-[7] grid grid-cols-[minmax(0,1fr)] gap-1 ${isWeek ? "inset-x-0.5 lg:inset-x-1" : "inset-x-1"}`}>
                   {dayNotes.map((note) => (
                     <button
                       key={note.id}
                       type="button"
                       onClick={() => onSelectNote(dateKey, note)}
-                      className="flex min-h-6 items-center gap-1 truncate rounded-lg border border-amber-200 bg-amber-50 px-2 py-0.5 text-left text-[11px] font-semibold text-amber-900"
+                      className={`flex min-h-6 items-center gap-1 truncate rounded-lg border border-amber-200 bg-amber-50 py-0.5 text-left font-semibold text-amber-900 ${small} ${isWeek ? "px-0.5 lg:px-2" : "px-2"}`}
                       title={`${t.dayPlan.noteText} · ${note.text}`}
                       data-testid="calendar-note"
                     >
-                      <StickyNote className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <StickyNote className={`h-3 w-3 shrink-0 ${isWeek ? "hidden lg:block" : ""}`} aria-hidden="true" />
                       <span className="truncate">{note.text}</span>
                     </button>
                   ))}
                   {allDayEvents.map((event) => (
-                    <GoogleEventChip key={`${event.id}-allday`} event={event} label={t.calendar.googleAllDay} />
+                    <GoogleEventChip key={`${event.id}-allday`} event={event} label={t.calendar.googleAllDay} compact={isWeek} />
                   ))}
                 </div>
               ) : null}
@@ -297,17 +319,18 @@ export default function CalendarTimeGrid({
               {timedEvents.map((event) => (
                 <div
                   key={`${event.id}-${event.startTime}`}
-                  className={`absolute inset-x-0 z-[4] overflow-hidden border-l-4 px-2 py-1 text-[11px] font-semibold ${personalEventColor(event.summary).className} ${
+                  className={`absolute inset-x-0 z-[4] overflow-hidden font-semibold ${small} ${isWeek ? "border-l-2 px-0.5 py-0.5 lg:border-l-4 lg:px-2 lg:py-1" : "border-l-4 px-2 py-1"} ${personalEventColor(event.summary).className} ${
                     event.busy ? "" : "border-dashed opacity-70"
                   }`}
                   style={{
                     top: top(toMinutes(event.startTime)),
-                    height: Math.max(ROW_HEIGHT / 2, top(toMinutes(event.endTime)) - top(toMinutes(event.startTime)))
+                    height: span(toMinutes(event.startTime), toMinutes(event.endTime), 0.5)
                   }}
                   title={`${t.calendar.googleEvent}: ${event.summary}`}
                   data-testid="calendar-google-event"
                 >
-                  <span className="block truncate">
+                  {isWeek ? <span className="block break-words lg:hidden">{event.summary || t.calendar.googleEvent}</span> : null}
+                  <span className={`truncate ${isWeek ? "hidden lg:block" : "block"}`}>
                     {event.startTime}–{event.endTime} · {event.summary || t.calendar.googleEvent}
                     {event.busy ? "" : ` (${t.calendar.googleFree})`}
                   </span>
@@ -317,10 +340,10 @@ export default function CalendarTimeGrid({
               {unavailable.map((item) => (
                 <div
                   key={`${item.startTime}-${item.endTime}-${item.text}`}
-                  className="pointer-events-none absolute inset-x-0 overflow-hidden bg-[repeating-linear-gradient(135deg,rgba(60,60,60,0.06)_0,rgba(60,60,60,0.06)_6px,transparent_6px,transparent_12px)] px-2 py-1 text-[11px] font-semibold text-graphite/55"
+                  className={`pointer-events-none absolute inset-x-0 overflow-hidden bg-[repeating-linear-gradient(135deg,rgba(60,60,60,0.06)_0,rgba(60,60,60,0.06)_6px,transparent_6px,transparent_12px)] py-1 font-semibold text-graphite/55 ${small} ${isWeek ? "truncate px-0.5 lg:px-2" : "px-2"}`}
                   style={{
                     top: top(toMinutes(item.startTime)),
-                    height: Math.max(ROW_HEIGHT / 2, top(toMinutes(item.endTime)) - top(toMinutes(item.startTime)))
+                    height: span(toMinutes(item.startTime), toMinutes(item.endTime), 0.5)
                   }}
                 >
                   {item.text}
@@ -332,13 +355,17 @@ export default function CalendarTimeGrid({
                   key={slot.startTime}
                   type="button"
                   onClick={() => onSelectFreeSlot(dateKey, slot.startTime)}
-                  className="group absolute inset-x-1 flex items-center gap-1 rounded-xl border border-dashed border-sage/40 px-2 text-[11px] font-semibold text-sage/80 transition hover:border-sage hover:bg-sage/10 focus:outline-none focus:ring-2 focus:ring-sage/40"
-                  style={{ top: top(toMinutes(slot.startTime)) + 2, height: ROW_HEIGHT - 4 }}
+                  className={`group absolute flex items-center gap-1 border border-dashed border-sage/40 text-[11px] font-semibold text-sage/80 transition hover:border-sage hover:bg-sage/10 focus:outline-none focus:ring-2 focus:ring-sage/40 ${
+                    isWeek
+                      ? "inset-x-0.5 justify-center rounded-lg lg:inset-x-1 lg:justify-start lg:rounded-xl lg:px-2"
+                      : "inset-x-1 rounded-xl px-2"
+                  }`}
+                  style={{ top: top(toMinutes(slot.startTime), 2), height: rowsHeight(1, 4) }}
                   aria-label={`${t.calendar.freeSlot} ${slot.startTime}`}
                   data-testid={`free-slot-${dateKey}-${slot.startTime}`}
                 >
                   <Plus className="h-3.5 w-3.5 opacity-60 group-hover:opacity-100" aria-hidden="true" />
-                  {slot.startTime}
+                  <span className={isWeek ? "hidden lg:inline" : ""}>{slot.startTime}</span>
                 </button>
               ))}
 
@@ -353,15 +380,30 @@ export default function CalendarTimeGrid({
                     key={booking.id}
                     type="button"
                     onClick={() => onSelectBooking(booking)}
-                    className={`absolute z-[5] overflow-hidden rounded-xl border px-2 py-1 text-left shadow-sm transition hover:z-10 hover:shadow-soft ${agreed ? `border-l-4 ${category.badgeClass} ${category.cardClass}` : style.panelClass} ${faded ? "opacity-60" : ""}`}
+                    className={`absolute z-[5] overflow-hidden border text-left shadow-sm transition hover:z-10 hover:shadow-soft ${isWeek ? "flex flex-col justify-start rounded-md px-0.5 py-0.5 lg:block lg:rounded-xl lg:px-2 lg:py-1" : "rounded-xl px-2 py-1"} ${agreed ? `${isWeek ? "border-l-[3px] lg:border-l-4" : "border-l-4"} ${category.badgeClass} ${category.cardClass}` : style.panelClass} ${faded ? "opacity-60" : ""}`}
                     style={{
-                      top: top(start) + 1,
-                      height: Math.max(ROW_HEIGHT - 2, top(end) - top(start) - 2),
-                      left: `calc(${(lane / lanes) * 100}% + 2px)`,
-                      width: `calc(${100 / lanes}% - 4px)`
+                      top: top(start, 1),
+                      height: span(start, end, 1, 2),
+                      left: `calc(${(lane / lanes) * 100}% + 1px)`,
+                      width: `calc(${100 / lanes}% - 2px)`
                     }}
                     data-testid={`calendar-booking-${booking.id}`}
                   >
+                    {isWeek ? (
+                      <span className="block lg:hidden">
+                        <span className="block text-[9px] font-bold leading-tight">{booking.startTime}</span>
+                        {/* First and last name on their own lines: a narrow column never splits a word. */}
+                        {[booking.firstName, booking.lastName].filter(Boolean).map((part, partIndex) => (
+                          <span
+                            key={partIndex}
+                            className={`block overflow-hidden whitespace-nowrap text-[10px] font-semibold leading-[1.2] tracking-tight ${faded ? "line-through" : ""}`}
+                          >
+                            {part}
+                          </span>
+                        ))}
+                      </span>
+                    ) : null}
+                    <span className={isWeek ? "hidden lg:block" : "block"}>
                     <span className="flex items-center gap-1.5 text-[11px] font-bold">
                       <span className={`h-2 w-2 shrink-0 rounded-full ${style.dotClass}`} aria-hidden="true" />
                       {booking.startTime}–{booking.endTime}
@@ -371,6 +413,7 @@ export default function CalendarTimeGrid({
                     </span>
                     <span className="block truncate text-[11px] text-graphite/65">
                       {booking.servicesSnapshot.map((service) => service.name[language]).join(", ")}
+                    </span>
                     </span>
                   </button>
                 );
@@ -382,16 +425,16 @@ export default function CalendarTimeGrid({
                   key={note.id}
                   type="button"
                   onClick={() => onSelectNote(dateKey, note)}
-                  className="absolute right-1 z-[8] flex max-w-[55%] items-center gap-1 overflow-hidden rounded-lg border border-amber-300 bg-amber-50/95 px-1.5 text-left text-[11px] font-semibold text-amber-900 shadow-sm"
+                  className={`absolute z-[8] flex max-w-[55%] items-center gap-1 overflow-hidden rounded-lg border border-amber-300 bg-amber-50/95 text-left text-[11px] font-semibold text-amber-900 shadow-sm ${isWeek ? "right-0 px-0.5 lg:right-1 lg:px-1.5" : "right-1 px-1.5"}`}
                   style={{
-                    top: top(toMinutes(note.startTime!)) + 2,
-                    height: Math.min(ROW_HEIGHT - 4, Math.max(ROW_HEIGHT / 2, top(toMinutes(note.endTime!)) - top(toMinutes(note.startTime!)) - 4))
+                    top: top(toMinutes(note.startTime!), 2),
+                    height: rowsHeight(Math.min(1, Math.max(0.5, (toMinutes(note.endTime!) - toMinutes(note.startTime!)) / STEP)), 4)
                   }}
                   title={`${t.dayPlan.noteText} ${note.startTime}–${note.endTime} · ${note.text}`}
                   data-testid="calendar-note"
                 >
                   <StickyNote className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{note.text}</span>
+                  <span className={`truncate ${isWeek ? "hidden lg:inline" : ""}`}>{note.text}</span>
                 </button>
               ))}
 

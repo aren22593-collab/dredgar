@@ -55,15 +55,15 @@ export default function CalendarMonthView({
   }
 
   return (
-    <div className="overflow-hidden rounded-[2rem] border border-champagne/70 bg-porcelain shadow-soft">
+    <div className="overflow-hidden rounded-2xl border lg:rounded-[2rem] border-champagne/70 bg-porcelain shadow-soft">
       <div className={`grid ${viewMode === "week" ? "grid-cols-7" : "grid-cols-7"} border-b border-champagne/70 bg-pearl`}>
         {t.weekdays.slice(1).concat(t.weekdays[0]).map((day, index) => (
           <div
             key={day}
-            className="px-2 py-3 text-center text-[11px] font-bold uppercase tracking-[0.14em] text-graphite/55 sm:text-xs"
+            className="truncate px-0.5 py-2 text-center text-[10px] font-bold uppercase text-graphite/55 lg:px-2 lg:py-3 lg:text-xs lg:tracking-[0.14em]"
           >
-            <span className="hidden sm:inline">{day}</span>
-            <span className="sm:hidden">{day.slice(0, 1)}</span>
+            <span className="hidden lg:inline">{day}</span>
+            <span className="lg:hidden">{day.slice(0, 3)}</span>
             {viewMode === "week" ? (
               <span className="mt-1 block text-[10px] normal-case tracking-normal text-graphite/45">
                 {formatCompactDate(days[index], language)}
@@ -73,7 +73,7 @@ export default function CalendarMonthView({
         ))}
       </div>
 
-      <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 lg:grid-cols-7">
+      <div className="grid grid-cols-7 gap-1 p-1 lg:gap-3 lg:p-3">
         {days.map((date) => {
           const dateKey = toDateKey(date);
 

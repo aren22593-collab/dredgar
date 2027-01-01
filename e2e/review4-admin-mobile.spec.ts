@@ -63,6 +63,30 @@ test.describe("review4: doctor at 390 px (Armenian)", () => {
     await page.setViewportSize({ width: 390, height: 844 });
   });
 
+  for (const width of [360, 390, 768]) {
+    test(`calendar at ${width}: all seven days of the week, and the whole month width, are on the screen`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await loginAsAdmin(page);
+      await page.goto("/admin/calendar");
+      for (const view of ["week", "month"]) {
+        await expect(async () => {
+          await page.getByTestId(`calendar-view-${view}`).click();
+          await expect(page.getByTestId(`calendar-view-${view}`)).toHaveAttribute("aria-pressed", "true", { timeout: 1000 });
+        }).toPass();
+        if (view === "week") {
+          const headers = page.locator('[data-testid^="calendar-day-header-"]');
+          await expect(headers).toHaveCount(7);
+          for (const header of await headers.all()) {
+            const box = (await header.boundingBox())!;
+            expect(box.x).toBeGreaterThanOrEqual(0);
+            expect(box.x + box.width).toBeLessThanOrEqual(width);
+          }
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      }
+    });
+  }
+
   test("group message result table with long names: no sideways scrolling", async ({ page }) => {
     const errors = trackPageErrors(page);
     await loginAsAdmin(page);

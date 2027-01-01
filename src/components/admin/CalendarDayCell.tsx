@@ -46,13 +46,40 @@ export default function CalendarDayCell({
     <button
       type="button"
       onClick={() => onSelect(dateKey)}
-      className={`group flex min-h-36 w-full flex-col rounded-3xl border p-3 text-left transition hover:-translate-y-0.5 hover:shadow-soft focus:outline-none focus:ring-4 focus:ring-blush/25 sm:min-h-40 lg:min-h-44 ${
+      className={`group flex min-h-[4.5rem] w-full min-w-0 flex-col rounded-xl border p-1 text-left transition hover:shadow-soft focus:outline-none focus:ring-4 focus:ring-blush/25 lg:min-h-44 lg:rounded-3xl lg:p-3 lg:hover:-translate-y-0.5 ${
         isSelected
           ? "border-ink bg-white shadow-premium"
           : "border-champagne/60 bg-white/82 shadow-sm"
       } ${isCurrentMonth ? "" : "opacity-45"}`}
     >
-      <div className="flex items-start justify-between gap-2">
+      {/* Phone and tablet: the whole month fits the screen; a tap opens the day. */}
+      <span className="flex w-full flex-col items-center gap-1 lg:hidden">
+        <span
+          className={`inline-flex h-7 min-w-7 items-center justify-center rounded-lg text-sm font-semibold ${
+            isToday ? "bg-ink text-white" : "text-graphite"
+          }`}
+        >
+          {date.getDate()}
+        </span>
+        {bookings.length ? (
+          <>
+            <span className="text-[11px] font-bold leading-none text-ink">
+              {bookings.length}
+              <span className="sr-only"> {t.calendar.bookings}</span>
+            </span>
+            <span className="flex flex-wrap justify-center gap-0.5" aria-hidden="true">
+              {categoryDots.slice(0, 5).map((meta, index) => (
+                <span key={index} className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`} />
+              ))}
+            </span>
+          </>
+        ) : null}
+        {override ? (
+          <span className="h-1 w-5 rounded-full bg-amber-500" title={override.enabled ? t.dayPlan.changedBadge : t.dayPlan.offBadge} />
+        ) : null}
+      </span>
+
+      <div className="hidden items-start justify-between gap-2 lg:flex">
         <div>
           <span
             className={`inline-flex h-10 min-w-10 items-center justify-center rounded-2xl px-2 text-sm font-semibold ${
@@ -101,7 +128,7 @@ export default function CalendarDayCell({
         ) : null}
       </div>
 
-      <div className="mt-3 grid gap-1.5">
+      <div className="mt-3 hidden gap-1.5 lg:grid">
         {previewBookings.map((booking) => {
           const category = getCategoryMeta(bookingCategory(booking));
           const agreed = booking.status === "confirmed" || booking.status === "completed";
