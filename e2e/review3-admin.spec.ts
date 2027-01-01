@@ -277,13 +277,13 @@ test.describe("review3: doctor in Armenian", () => {
     await page.getByTestId("manual-booking-full-name").fill("Ռևյու Երեք");
     await page.getByTestId("manual-booking-phone").fill("094 333 001");
     const services = page.getByTestId("manual-booking-services");
-    // Category chip without consultations hides it; "all" brings it back.
-    const chips = services.locator("[data-testid^=manual-booking-category-]");
-    expect(await chips.count()).toBeGreaterThan(2);
-    await page.getByTestId("manual-booking-category-lips").click();
-    await expect(page.getByTestId("manual-booking-category-lips")).toHaveAttribute("aria-pressed", "true");
+    // One category list: a category without consultations hides it; "all" brings it back.
+    const categorySelect = page.getByTestId("manual-booking-category");
+    expect(await categorySelect.locator("option").count()).toBeGreaterThan(2);
+    await categorySelect.selectOption("lips");
+    await expect(categorySelect).toHaveValue("lips");
     await expect(services.getByText("Կոսմետոլոգիական խորհրդատվություն")).toHaveCount(0);
-    await page.getByTestId("manual-booking-category-all").click();
+    await categorySelect.selectOption("all");
     // Latin transliteration of the Armenian name.
     await page.getByTestId("manual-booking-service-search").fill("khorhrdatvutyun");
     const hyResults = await services.locator("label").count();

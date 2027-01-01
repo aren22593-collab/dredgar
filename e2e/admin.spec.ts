@@ -132,11 +132,11 @@ test.describe("admin", () => {
     await expect(page.locator("input[type=date]").last()).toHaveValue(date);
     await expect(page.locator("input[type=time]").first()).toHaveValue("17:00");
 
-    // Procedure picker: category chips and search (Latin finds the Russian name).
+    // Procedure picker: category list and search (Latin finds the Russian name).
     const services = page.getByTestId("manual-booking-services");
-    await page.getByTestId("manual-booking-category-lips").click();
+    await page.getByTestId("manual-booking-category").selectOption("lips");
     await expect(services.getByText("Консультация косметолога")).toHaveCount(0);
-    await page.getByTestId("manual-booking-category-all").click();
+    await page.getByTestId("manual-booking-category").selectOption("all");
     await page.getByTestId("manual-booking-service-search").fill("konsultacia");
     await services.getByText("Консультация косметолога").click();
     await expect(page.getByTestId("manual-booking-selected-services")).toContainText("Консультация косметолога");

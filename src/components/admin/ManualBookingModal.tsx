@@ -407,24 +407,20 @@ export default function ManualBookingModal({
                   data-testid="manual-booking-service-search"
                 />
               </div>
-              <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label={t.portfolio.category}>
+              {/* One line: opens a list of every category, the doctor picks one. */}
+              <select
+                className="field-control min-h-11"
+                aria-label={t.portfolio.category}
+                value={serviceCategory}
+                onChange={(event) => setServiceCategory(event.target.value)}
+                data-testid="manual-booking-category"
+              >
                 {["all", ...serviceCategories].map((category) => (
-                  <button
-                    key={category}
-                    type="button"
-                    aria-pressed={serviceCategory === category}
-                    onClick={() => setServiceCategory(category)}
-                    className={`min-h-9 shrink-0 rounded-full border px-3 text-xs font-semibold ${
-                      serviceCategory === category
-                        ? "border-ink bg-ink text-white"
-                        : "border-champagne/70 bg-white text-graphite"
-                    }`}
-                    data-testid={`manual-booking-category-${category}`}
-                  >
+                  <option key={category} value={category}>
                     {category === "all" ? t.calendar.serviceAllCategories : categoryName(allCategories, category, language)}
-                  </button>
+                  </option>
                 ))}
-              </div>
+              </select>
               {selectedServiceIds.length ? (
                 <div className="flex flex-wrap items-center gap-2" data-testid="manual-booking-selected-services">
                   <span className="text-xs font-semibold text-graphite/60">
