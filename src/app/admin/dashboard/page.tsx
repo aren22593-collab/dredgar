@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { CalendarDays, CalendarPlus, Settings, SlidersHorizontal } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { adminFetch } from "@/lib/admin/adminFetch";
+import { useBookingsChanged } from "@/lib/admin/bookingUpdates";
 import AdminShell from "@/components/admin/AdminShell";
 import BookingStatusBadge from "@/components/admin/BookingStatusBadge";
 import ClientRating from "@/components/admin/ClientRating";
@@ -20,7 +21,7 @@ export default function AdminDashboardPage() {
   const [clients, setClients] = useState<Client[]>([]);
   const [clientRules, setClientRules] = useState<ClientRules>(DEFAULT_CLIENT_RULES);
 
-  useEffect(() => {
+  const loadAll = useCallback(() => {
     const load = (url: string) =>
       adminFetch(url).then((response) => response.json());
 
@@ -34,6 +35,9 @@ export default function AdminDashboardPage() {
       })
       .catch(() => setClients([]));
   }, []);
+
+  useEffect(loadAll, [loadAll]);
+  useBookingsChanged(loadAll);
 
   const stats = useMemo(() => {
     const counters = getDashboardStats(bookings, clinicToday());

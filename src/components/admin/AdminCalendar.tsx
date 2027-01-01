@@ -11,6 +11,7 @@ import { adminFetch } from "@/lib/admin/adminFetch";
 import { isShownInCalendar } from "@/lib/bookings/bookingStatus";
 import type { Booking, Service } from "@/types/domain";
 import type { CalendarDaySchedule } from "@/lib/availability/calendarSchedule";
+import { useBookingsChanged } from "@/lib/admin/bookingUpdates";
 import { translateApiError } from "@/lib/i18n/apiError";
 import { useLanguage } from "@/lib/i18n/useLanguage";
 import BookingDetailsDrawer, {
@@ -97,8 +98,9 @@ export default function AdminCalendar() {
     [visibleDate, viewMode]
   );
 
-  const loadBookings = useCallback(async () => {
-    setLoading(true);
+  /** quiet: a background refresh keeps the calendar on screen, also when it fails. */
+  const loadBookings = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true);
     try {
       const params = new URLSearchParams(visibleRange);
       const response = await adminFetch(`/api/admin/calendar/bookings?${params.toString()}`);
@@ -109,10 +111,12 @@ export default function AdminCalendar() {
       setBookings(data.bookings ?? []);
       setSchedule(data.schedule ?? []);
     } catch {
-      setBookings([]);
-      setSchedule([]);
+      if (!quiet) {
+        setBookings([]);
+        setSchedule([]);
+      }
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
     }
   }, [visibleRange]);
 
@@ -123,6 +127,8 @@ export default function AdminCalendar() {
 
     return () => window.clearTimeout(timeoutId);
   }, [loadBookings]);
+
+  useBookingsChanged(() => void loadBookings(true));
 
   useEffect(() => {
     let active = true;
@@ -418,7 +424,7 @@ export default function AdminCalendar() {
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={loadBookings}
+              onClick={() => void loadBookings()}
               className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-champagne/70 bg-white px-4 py-2 text-sm font-semibold text-ink"
             >
               <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />

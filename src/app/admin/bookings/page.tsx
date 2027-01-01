@@ -12,6 +12,7 @@ import {
   UserX
 } from "lucide-react";
 import { adminFetch } from "@/lib/admin/adminFetch";
+import { useBookingsChanged } from "@/lib/admin/bookingUpdates";
 import AdminShell from "@/components/admin/AdminShell";
 import BookingStatusBadge from "@/components/admin/BookingStatusBadge";
 import BookingDetailsDrawer from "@/components/admin/BookingDetailsDrawer";
@@ -62,6 +63,7 @@ export default function AdminBookingsPage() {
   };
 
   useEffect(loadBookings, []);
+  useBookingsChanged(loadBookings);
 
   useEffect(() => {
     let active = true;
@@ -92,7 +94,9 @@ export default function AdminBookingsPage() {
         booking.servicesSnapshot.some((service) => service.category === category);
 
       return matchesQuery && matchesStatus && matchesDate && matchesCategory;
-    });
+    })
+      // Those waiting for an answer first (the sort keeps the rest in order).
+      .sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
   }, [bookings, category, date, query, status]);
 
   const runAction = async (bookingId: string, action: string, extra = {}) => {

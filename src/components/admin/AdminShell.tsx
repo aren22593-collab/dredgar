@@ -4,6 +4,7 @@ import AdminHeader from "./AdminHeader";
 import AdminMobileNav from "./AdminMobileNav";
 import AdminPageTitle from "./AdminPageTitle";
 import AdminSidebar from "./AdminSidebar";
+import PendingRequests from "./PendingRequests";
 
 export default function AdminShell({
   title,
@@ -24,6 +25,7 @@ export default function AdminShell({
             <section className="rounded-3xl border border-champagne/60 bg-premium-surface px-5 py-4 shadow-premium sm:p-7">
               <AdminPageTitle title={title} subtitle={subtitle} />
             </section>
+            <PendingRequests />
             {children}
           </div>
         </div>

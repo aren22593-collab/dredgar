@@ -13,6 +13,7 @@ import {
   SlidersHorizontal,
   UsersRound
 } from "lucide-react";
+import { usePendingBookings } from "@/lib/admin/bookingUpdates";
 import { useLanguage } from "@/lib/i18n/useLanguage";
 import { useClinicName } from "@/lib/settings/useSiteSettings";
 
@@ -33,6 +34,7 @@ export default function AdminSidebar() {
   const pathname = usePathname();
   const { language, t } = useLanguage();
   const clinicName = useClinicName(language);
+  const pendingCount = usePendingBookings().length;
 
   return (
     <aside className="sticky top-0 hidden h-screen w-72 shrink-0 overflow-y-auto overscroll-contain border-r border-champagne/60 bg-porcelain/92 p-5 shadow-soft backdrop-blur-xl lg:block">
@@ -60,6 +62,11 @@ export default function AdminSidebar() {
             >
               <Icon className="h-5 w-5" aria-hidden="true" />
               {t.nav[item.key]}
+              {item.key === "bookings" && pendingCount ? (
+                <span className="ml-auto rounded-full bg-amber-600 px-2 py-0.5 text-xs text-white" data-testid="nav-pending-count">
+                  {pendingCount}
+                </span>
+              ) : null}
             </Link>
           );
         })}
