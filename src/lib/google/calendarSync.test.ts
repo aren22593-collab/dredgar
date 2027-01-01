@@ -12,13 +12,17 @@ const fake = {
   deleted: [] as string[],
   updated: [] as Array<{ eventId: string; startTime?: string }>,
   onCreate: undefined as ((bookingId: string) => Promise<void>) | undefined,
-  failList: false
+  failList: false,
+  calendarId: undefined as string | undefined
 };
 
 vi.mock("./googleCalendarProvider", async (importOriginal) => {
   const original = await importOriginal<typeof import("./googleCalendarProvider")>();
   const provider: GoogleCalendarProvider = {
     configured: true,
+    get calendarId() {
+      return fake.calendarId;
+    },
     async getBusyEvents() {
       return [];
     },
@@ -235,5 +239,32 @@ describe("syncGoogleCalendar", () => {
     const data = await appRepository.getData();
     expect(data.googleEvents).toHaveLength(1);
     expect(data.schedulerState.googleSync?.lastError).toContain("500");
+  });
+});
+
+describe("moving to another Google calendar", () => {
+  it("creates the upcoming bookings' events there instead of taking them for deleted", async () => {
+    fake.calendarId = "old@example.com";
+    fake.events = [{ id: "ev1", status: "confirmed" }];
+    fake.created = [];
+    fake.createResult = undefined;
+    fake.onCreate = undefined;
+    fake.failList = false;
+    await appRepository.updateData((data) => ({
+      ...data,
+      bookings: [booking("b1", { googleCalendarEventId: "ev1" }), booking("past", { date: "2026-10-22", status: "completed", googleCalendarEventId: "ev0" })]
+    }));
+    await syncGoogleCalendar(NOW);
+    expect(fake.created).toEqual([]);
+
+    fake.calendarId = "new@example.com";
+    fake.events = [];
+    await syncGoogleCalendar(NOW);
+    expect(fake.created).toEqual(["b1"]);
+    const data = await appRepository.getData();
+    expect(data.bookings[0].googleCalendarEventId).toBe(bookingEventId("b1"));
+    expect(data.bookings[0].googleEventRemovedAt).toBeUndefined();
+    expect(data.schedulerState.googleSync?.calendarId).toBe("new@example.com");
+    fake.calendarId = undefined;
   });
 });

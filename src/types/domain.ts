@@ -469,6 +469,8 @@ export type SchedulerState = {
     lastErrorAt?: string;
     lastError?: string;
     eventCount?: number;
+    /** The calendar synced last; another one means the clinic moved to a new calendar. */
+    calendarId?: string;
   };
 };
 

@@ -24,6 +24,9 @@ import {
  *  - A confirmed booking whose event could not be created (Google was down)
  *    gets it on a later run. If the doctor deleted a booking's event in
  *    Google, the booking keeps its time and the event is not re-created.
+ *  - Moved to another calendar: upcoming bookings forget their events in the
+ *    old one and get events in the new one. Without this their events would
+ *    look deleted by the doctor and never be created.
  */
 
 /** Days before today that are still mirrored (recent past stays visible in the calendar). */
@@ -162,13 +165,27 @@ export async function syncGoogleCalendar(now: Date = new Date()): Promise<Google
   let mirrored = 0;
   let removed = 0;
 
-  await appRepository.updateData((current) => {
+  await appRepository.updateData((stored) => {
+    const syncedId = stored.schedulerState.googleSync?.calendarId;
+    const movedCalendar = Boolean(syncedId && provider.calendarId && syncedId !== provider.calendarId);
+    const current = movedCalendar
+      ? {
+          ...stored,
+          bookings: stored.bookings.map((booking) =>
+            booking.date >= today && activeStatuses.has(booking.status)
+              ? { ...booking, googleCalendarEventId: undefined, googleEventRemovedAt: undefined }
+              : booking
+          )
+        }
+      : stored;
     const ownEventIds = new Set(
       current.bookings.map((booking) => booking.googleCalendarEventId).filter((id): id is string => Boolean(id))
     );
     const googleEvents = mirrorEvents(events, ownEventIds);
     const gone = new Set(
-      bookingsWithRemovedEvents(current.bookings, listedIds, window, listingStartedAt).map((booking) => booking.id)
+      movedCalendar
+        ? []
+        : bookingsWithRemovedEvents(current.bookings, listedIds, window, listingStartedAt).map((booking) => booking.id)
     );
     mirrored = googleEvents.length;
     removed = gone.size;
@@ -184,7 +201,7 @@ export async function syncGoogleCalendar(now: Date = new Date()): Promise<Google
       ),
       schedulerState: {
         ...current.schedulerState,
-        googleSync: { ...current.schedulerState.googleSync, lastSyncAt: stamp, eventCount: googleEvents.length }
+        googleSync: { ...current.schedulerState.googleSync, lastSyncAt: stamp, eventCount: googleEvents.length, calendarId: provider.calendarId ?? syncedId }
       }
     };
   });

@@ -25,6 +25,8 @@ export type GoogleApiEvent = {
 };
 
 export type GoogleCalendarProvider = {
+  /** The Google calendar in use (none for the mock). */
+  calendarId?: string;
   /** false for the mock (Google not configured): nothing is synced. */
   readonly configured: boolean;
   getBusyEvents(dateFrom: string, dateTo: string): Promise<TimeSlot[]>;
@@ -210,6 +212,7 @@ function createGoogleCalendarProvider(settings: Settings): GoogleCalendarProvide
 
   return {
     configured: true,
+    calendarId: config.calendarId,
 
     async listEvents(timeMin, timeMax) {
       const events: GoogleApiEvent[] = [];
