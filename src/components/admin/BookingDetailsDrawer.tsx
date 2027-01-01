@@ -21,7 +21,7 @@ import { adminFetch } from "@/lib/admin/adminFetch";
 import type { ClientStats } from "@/lib/clients/clientSegments";
 import { useDiscountLabel } from "./ClientDiscount";
 import BookingStatusBadge from "./BookingStatusBadge";
-import WhatsAppWriteButton from "./WhatsAppWriteButton";
+import BookingMessageButton from "./BookingMessageButton";
 import ServiceCategoryBadge from "./ServiceCategoryBadge";
 import { formatDateTitle, formatMoney, parseDateKey } from "./calendarUtils";
 import { formatDate, formatDateTime as formatInstant } from "@/lib/i18n/formatDate";
@@ -439,19 +439,8 @@ export default function BookingDetailsDrawer({
             <Phone className="h-4 w-4" aria-hidden="true" />
             {t.bookings.callClient}
           </a>
-          {/* WhatsApp is manual only: opens WhatsApp with a ready text. */}
-          <WhatsAppWriteButton
-            phone={booking.phone}
-            name={booking.firstName}
-            clientLanguage={booking.language ?? "hy"}
-            booking={
-              booking.status === "pending" || booking.status === "confirmed"
-                ? { date: booking.date, startTime: booking.startTime }
-                : null
-            }
-            className="min-h-12 sm:col-span-2"
-            testId="booking-whatsapp-write"
-          />
+          {/* Asks first: SMS, WhatsApp or Telegram. */}
+          <BookingMessageButton booking={booking} className="min-h-12 sm:col-span-2" testId="booking-drawer-message" />
         </div>
 
         <section className="mt-5 rounded-3xl border border-champagne/70 bg-white/88 p-4 shadow-soft">

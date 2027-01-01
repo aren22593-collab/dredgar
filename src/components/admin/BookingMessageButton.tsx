@@ -16,7 +16,7 @@ type Labels = {
   title: string;
   channel: string;
   clientChose: string;
-  templates: Record<"reminder" | "free", string>;
+  templates: Record<WhatsAppTemplate, string>;
   text: string;
   send: string;
   openWhatsApp: string;
@@ -33,7 +33,7 @@ const labels: Record<Language, Labels> = {
     title: "Հաղորդագրություն հաճախորդին",
     channel: "Ինչով ուղարկել",
     clientChose: "հաճախորդի ընտրածը",
-    templates: { reminder: "Հիշեցում այցի մասին", free: "Ազատ տեքստ" },
+    templates: { reminder: "Հիշեցում այցի մասին", birthday: "Շնորհավորանք", free: "Ազատ տեքստ" },
     text: "Տեքստ",
     send: "Ուղարկել",
     openWhatsApp: "Բացել WhatsApp-ը",
@@ -54,7 +54,7 @@ const labels: Record<Language, Labels> = {
     title: "Сообщение клиенту",
     channel: "Чем отправить",
     clientChose: "выбор клиента",
-    templates: { reminder: "Напоминание о визите", free: "Свой текст" },
+    templates: { reminder: "Напоминание о визите", birthday: "Поздравление", free: "Свой текст" },
     text: "Текст",
     send: "Отправить",
     openWhatsApp: "Открыть WhatsApp",
@@ -75,7 +75,7 @@ const labels: Record<Language, Labels> = {
     title: "Message to the client",
     channel: "Send by",
     clientChose: "client's choice",
-    templates: { reminder: "Visit reminder", free: "Own text" },
+    templates: { reminder: "Visit reminder", birthday: "Greeting", free: "Own text" },
     text: "Text",
     send: "Send",
     openWhatsApp: "Open WhatsApp",
@@ -94,18 +94,30 @@ const labels: Record<Language, Labels> = {
 };
 
 /**
- * "Message the client" on the Bookings page: SMS or Telegram are sent by the
+ * "Message the client" on the Bookings page and in the booking window: SMS or Telegram are sent by the
  * app; WhatsApp is manual (the doctor's WhatsApp opens with the text). The
  * client's own channel is chosen first; the doctor may pick another one.
  */
-export default function BookingMessageButton({ booking, className = "" }: { booking: Booking; className?: string }) {
+export default function BookingMessageButton({
+  booking,
+  className = "",
+  testId = `booking-message-${booking.id}`
+}: {
+  booking: Booking;
+  className?: string;
+  testId?: string;
+}) {
   const { language, t } = useLanguage();
   const l = labels[language];
   const clientChannel: MessageChannel = booking.preferredChannel ?? "sms";
   const clientLanguage: Language = booking.language ?? "hy";
+  // A finished or cancelled visit has nothing to be reminded of.
+  const upcoming = booking.status === "pending" || booking.status === "confirmed";
+  const templates: WhatsAppTemplate[] = upcoming ? ["reminder", "birthday", "free"] : ["birthday", "free"];
+  const firstTemplate: WhatsAppTemplate = upcoming ? "reminder" : "free";
   const [open, setOpen] = useState(false);
   const [channel, setChannel] = useState<MessageChannel>(clientChannel);
-  const [template, setTemplate] = useState<"reminder" | "free">("reminder");
+  const [template, setTemplate] = useState<WhatsAppTemplate>("reminder");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
@@ -119,8 +131,8 @@ export default function BookingMessageButton({ booking, className = "" }: { book
 
   const openDialog = () => {
     setChannel(clientChannel);
-    setTemplate("reminder");
-    setText(textFor("reminder"));
+    setTemplate(firstTemplate);
+    setText(textFor(firstTemplate));
     setNotice(null);
     setOpen(true);
   };
@@ -155,7 +167,7 @@ export default function BookingMessageButton({ booking, className = "" }: { book
         type="button"
         onClick={openDialog}
         className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-2 text-sm font-semibold text-sky-900 ${className}`}
-        data-testid={`booking-message-${booking.id}`}
+        data-testid={testId}
       >
         <MessageSquareText className="h-4 w-4" aria-hidden="true" />
         {l.button}
@@ -200,7 +212,7 @@ export default function BookingMessageButton({ booking, className = "" }: { book
             </div>
 
             <div className="mt-4 flex flex-wrap gap-2" role="radiogroup">
-              {(["reminder", "free"] as const).map((item) => (
+              {templates.map((item) => (
                 <button
                   key={item}
                   type="button"

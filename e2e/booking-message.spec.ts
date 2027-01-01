@@ -37,5 +37,36 @@ test.describe("bookings: message the client", () => {
       expect(all.some((item) => item.bookingId === id && item.message === text)).toBe(true);
       expect(errors).toEqual([]);
     });
+
+    test(`the booking window asks SMS, WhatsApp or Telegram (${label})`, async ({ page, context }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await presetLanguage(context, "ru");
+      await loginAsAdmin(page);
+      await page.goto("/admin/calendar");
+      await page.getByTestId("calendar-view-week").click();
+      const booking = page.getByTestId(`calendar-booking-${SEED.bookings.pending}`);
+      await expect(page.locator('[data-testid^="calendar-column-"]').first()).toBeVisible();
+      if (!(await booking.isVisible())) {
+        await page.getByRole("button", { name: "Вперёд" }).click();
+      }
+      await booking.click();
+
+      const button = page.getByTestId("booking-drawer-message");
+      await expect(button).toHaveText("Написать клиенту");
+      await expect(page.getByTestId("booking-whatsapp-write")).toHaveCount(0);
+      await button.click();
+      const dialog = page.getByTestId("booking-message-dialog");
+      for (const channel of ["sms", "whatsapp", "telegram"]) {
+        await expect(dialog.getByTestId(`booking-message-channel-${channel}`)).toBeInViewport();
+      }
+      await dialog.getByTestId("booking-message-channel-whatsapp").click();
+      await expect(dialog.getByTestId("booking-message-whatsapp")).toHaveAttribute("href", /wa\.me\/37491123456\?text=/);
+      await dialog.getByTestId("booking-message-channel-telegram").click();
+      await expect(dialog.getByTestId("booking-message-send")).toBeInViewport();
+      // Closing the message returns to the booking.
+      await dialog.getByRole("button", { name: "Закрыть" }).click();
+      await expect(dialog).toHaveCount(0);
+      await expect(button).toBeVisible();
+    });
   }
 });
