@@ -23,8 +23,17 @@ done
 umask 022
 git status --short | head -10
 git diff --quiet || git stash push -m "server-local-before-$TARGET"
-git merge --ff-only origin/main | tail -3
-if [ "$(git rev-parse --short HEAD)" != "$TARGET" ]; then echo NOT_AT_TARGET; exit 1; fi
+# The server may hold a commit GitHub does not have yet: keep both, never drop it.
+if ! git -c user.name="dredgar server" -c user.email="server@dredgar.am" merge --no-edit origin/main | tail -3 || ! git merge-base --is-ancestor origin/main HEAD; then
+  git merge --abort 2>/dev/null
+  echo NOT_MERGED; exit 1
+fi
+echo "AT $(git rev-parse HEAD)"
+# When the server is ahead of GitHub: a text copy of those commits, to sync GitHub.
+if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
+  git bundle create $H/sync.bundle origin/main..HEAD 2>/dev/null
+  { echo "BEGIN"; base64 -w 100 $H/sync.bundle; echo "END"; head -c 90000 /dev/zero | tr '\\0' '#' | fold -w 100; } > $H/sync.txt
+fi
 source $H/nodevenv/repositories/dredgar/22/bin/activate
 export NODE_OPTIONS="--v8-pool-size=2 --max-old-space-size=1536" NEXT_TELEMETRY_DISABLED=1 UV_THREADPOOL_SIZE=2
 ok=0
