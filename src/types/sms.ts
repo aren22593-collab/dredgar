@@ -76,6 +76,8 @@ export type SmsTemplate = {
   enabled: boolean;
   createdAt: string;
   updatedAt: string;
+  /** Version of the starting text this row has (see TEMPLATE_REVISIONS); missing = 1. */
+  revision?: number;
 };
 
 export type SmsQueueItem = {

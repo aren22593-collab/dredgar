@@ -82,3 +82,23 @@ describe("smsParts", () => {
     expect(smsParts("").parts).toBe(0);
   });
 });
+
+describe("reminder text upgrade (Jan 2027)", () => {
+  it("replaces a stored reminder once and keeps the doctor's later edits", async () => {
+    const { withMissingDefaultTemplates, createDefaultSmsTemplates } = await import("./templates");
+    const old = createDefaultSmsTemplates().map((template) =>
+      template.type === "booking_reminder"
+        ? { ...template, body: "Old text {{date}}", revision: undefined }
+        : template
+    );
+    const upgraded = withMissingDefaultTemplates(old);
+    const hy = upgraded.find((t) => t.id === "tmpl_booking_reminder")!;
+    expect(hy.body).toContain("Սայաթ-Նովա 33");
+    expect(hy.revision).toBe(2);
+
+    const edited = upgraded.map((t) => (t.id === hy.id ? { ...t, body: "Doctor's own" } : t));
+    expect(withMissingDefaultTemplates(edited).find((t) => t.id === hy.id)!.body).toBe("Doctor's own");
+    expect(upgraded.find((t) => t.id === "tmpl_booking_reminder_ru")!.body).toContain("Саят-Нова 33");
+    expect(upgraded.find((t) => t.id === "tmpl_booking_reminder_en")!.body).toContain("Sayat-Nova 33");
+  });
+});

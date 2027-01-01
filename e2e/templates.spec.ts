@@ -20,7 +20,7 @@ test.describe("message templates", () => {
     const id = "tmpl_booking_reminder_ru";
     const body = page.getByTestId(`sms-template-body-${id}`);
     const original = await body.inputValue();
-    expect(original).toContain("Придёте?");
+    expect(original).toContain("Саят-Нова 33");
 
     await body.fill("Напоминаем: {{date}} в {{time}}. Придёте?");
     await expect(page.getByTestId(`sms-template-size-${id}`)).toContainText("частей SMS: 1");

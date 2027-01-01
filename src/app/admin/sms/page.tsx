@@ -712,7 +712,8 @@ export default function AdminSmsPage() {
                           </label>
                         </div>
                         <textarea
-                          className="field-control mt-2 min-h-32"
+                          className="field-control mt-2 min-h-32 [field-sizing:content]"
+                          rows={Math.max(4, draft.split("\n").length + Math.ceil(draft.length / 38))}
                           value={draft}
                           onChange={(event) =>
                             setTemplateDrafts((current) => ({ ...current, [template.id]: event.target.value }))

@@ -33,9 +33,11 @@ const defaultTemplateSeeds: Partial<Record<SmsType, { name: LocalizedText; body:
   booking_reminder: {
     name: { hy: "Հիշեցման SMS", ru: "Напоминание (придёте?)", en: "Reminder (will you come?)" },
     body: {
-      hy: "Բարև Ձեզ, {{clientName}}։ Հիշեցնում ենք՝ {{date}}, ժամը {{time}}-ին Դուք գրանցված եք {{doctorName}}-ի մոտ։ Կգա՞ք։ {{replyHint}}",
-      ru: "Здравствуйте, {{clientName}}! Напоминаем: {{date}} в {{time}} вы записаны к {{doctorName}}. Придёте? {{replyHint}}",
-      en: "Hello {{clientName}}! A reminder: you are booked with {{doctorName}} on {{date}} at {{time}}. Will you come? {{replyHint}}"
+      // Dr. Edgar's own wording (Jan 2, 2027). In SMS the "reply 1 / 2" line is added by itself
+      // (renderMessage); in Telegram the client answers with buttons.
+      hy: "Բարև Ձեզ {{clientName}}! Սիրով հիշեցնում ենք Ձեզ, որ վաղը ժամը {{time}}-ին Դուք ունեք այցի ամրագրում Dr. Edgar-ի մոտ։\nՀասցեն՝ Սայաթ-Նովա 33\nՍիրով՝ Dr. Edgar։\n{{replyHint}}",
+      ru: "Здравствуйте, {{clientName}}! С радостью напоминаем, что завтра в {{time}} у вас запись к Dr. Edgar.\nАдрес: Саят-Нова 33\nС любовью, Dr. Edgar.\n{{replyHint}}",
+      en: "Hello {{clientName}}! A friendly reminder that tomorrow at {{time}} you have an appointment with Dr. Edgar.\nAddress: Sayat-Nova 33\nWith love, Dr. Edgar.\n{{replyHint}}"
     }
   },
   attendance_reply_hint: {
@@ -152,6 +154,15 @@ const defaultTemplateSeeds: Partial<Record<SmsType, { name: LocalizedText; body:
   }
 };
 
+/**
+ * A starting text the doctor asked to change on the live site: stored
+ * templates of that type with a lower revision get the new text once (the
+ * revision is kept, so the doctor's later edits stay).
+ */
+const TEMPLATE_REVISIONS: Partial<Record<SmsType, number>> = {
+  booking_reminder: 2
+};
+
 /** Types that have an editable template in the admin, in display order. */
 export const TEMPLATE_TYPES = Object.keys(defaultTemplateSeeds) as SmsType[];
 
@@ -169,7 +180,8 @@ export const createDefaultSmsTemplates = (): SmsTemplate[] =>
       body: defaultTemplateSeeds[type]!.body[language],
       enabled: true,
       createdAt: SEED_TIMESTAMP,
-      updatedAt: SEED_TIMESTAMP
+      updatedAt: SEED_TIMESTAMP,
+      ...(TEMPLATE_REVISIONS[type] ? { revision: TEMPLATE_REVISIONS[type] } : {})
     }))
   );
 
@@ -179,8 +191,14 @@ export const createDefaultSmsTemplates = (): SmsTemplate[] =>
  */
 export const withMissingDefaultTemplates = (stored: SmsTemplate[]): SmsTemplate[] => {
   const present = new Set(stored.map((template) => `${template.type}:${template.language}`));
+  const upgraded = stored.map((template) => {
+    const revision = TEMPLATE_REVISIONS[template.type];
+    const seed = defaultTemplateSeeds[template.type];
+    if (!revision || !seed || (template.revision ?? 1) >= revision) return template;
+    return { ...template, body: seed.body[template.language] ?? template.body, revision };
+  });
   return [
-    ...stored,
+    ...upgraded,
     ...createDefaultSmsTemplates().filter(
       (template) => !present.has(`${template.type}:${template.language}`)
     )

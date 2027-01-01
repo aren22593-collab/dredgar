@@ -41,7 +41,7 @@ describe("reminder text per channel", () => {
       interactive: "attendance"
     });
     expect(sms).toBe(
-      "Здравствуйте, Анна! Напоминаем: 20.10.2026 в 11:00 вы записаны к Dr. Edgar. Придёте? Ответьте 1 — приду, 2 — не приду."
+      "Здравствуйте, Анна! С радостью напоминаем, что завтра в 11:00 у вас запись к Dr. Edgar.\nАдрес: Саят-Нова 33\nС любовью, Dr. Edgar.\nОтветьте 1 — приду, 2 — не приду."
     );
     const telegram = renderMessage(templates, {
       type: "booking_reminder",
