@@ -332,3 +332,20 @@ it("drops the old \"Confirmed - \" from booking titles only", async () => {
   await syncGoogleCalendar(NOW);
   expect(fake.titles).toEqual([["ev1", `${item.firstName} ${item.lastName}`]]);
 });
+
+it("deletes the Google events of cancelled, no-show and deleted bookings, and no others", async () => {
+  fake.deleted = [];
+  fake.events = ["e1", "e2", "e3", "e4", "e5", "gym"].map((id) => doctorEvent(id));
+  await appRepository.updateData((data) => ({
+    ...data,
+    bookings: [
+      booking("b1", { googleCalendarEventId: "e1", status: "cancelled" }),
+      booking("b2", { googleCalendarEventId: "e2", status: "no_show" }),
+      booking("b3", { googleCalendarEventId: "e3", status: "completed", hiddenFromCalendar: true }),
+      booking("b4", { googleCalendarEventId: "e4", status: "completed" }),
+      booking("b5", { googleCalendarEventId: "e5" })
+    ]
+  }));
+  await syncGoogleCalendar(NOW);
+  expect(fake.deleted).toEqual(["e1", "e2", "e3"]);
+});

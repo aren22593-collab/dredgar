@@ -6,6 +6,7 @@ import { confirmBooking } from "@/lib/bookings/confirmBooking";
 import { updateBookingDetails } from "@/lib/bookings/updateBookingDetails";
 import { notifyStatusChange } from "@/lib/bookings/notifyStatusChange";
 import { setBookingChannel } from "@/lib/messaging/setClientChannel";
+import { deleteBookingGoogleEvent, setBookingHidden } from "@/lib/bookings/calendarVisibility";
 import { updateBookingStatus } from "@/lib/bookings/updateBookingStatus";
 import {
   showRescheduleOptions,
@@ -116,10 +117,18 @@ export async function POST(request: NextRequest) {
       const booking = await updateBookingStatus(body.bookingId, "no_show", {
         noShowAt: new Date().toISOString()
       });
+      await deleteBookingGoogleEvent(booking);
       return ok({
         success: true,
         booking,
         warnings: await notifyStatusChange(booking)
+      });
+    }
+
+    if (body.action === "hideFromCalendar" || body.action === "showInCalendar") {
+      return ok({
+        success: true,
+        booking: await setBookingHidden(body.bookingId, body.action === "hideFromCalendar")
       });
     }
 

@@ -60,6 +60,19 @@ test.describe("admin", () => {
     const client = (await clientResponse.json()).client;
     expect(client.visitsCount ?? 0).toBe(0);
 
+    // A finished visit: one click takes it out of the calendar, it stays in Bookings and can be put back.
+    await past.getByRole("button", { name: "Пришёл" }).click();
+    await expect(past.getByText("Завершено")).toBeVisible();
+    await past.getByTestId(`booking-open-${SEED.bookings.past}`).click();
+    await page.getByTestId("booking-remove-from-calendar").click();
+    await expect(page.getByTestId("booking-remove-from-calendar")).toHaveCount(0);
+    await expect(past).toBeVisible();
+    await past.getByTestId(`booking-open-${SEED.bookings.past}`).click();
+    await page.getByTestId("booking-restore-to-calendar").click();
+    await expect(page.getByTestId("booking-restore-to-calendar")).toHaveCount(0);
+    await past.getByTestId("booking-action-no-show").click();
+    await expect(past.getByText("Не пришёл").first()).toBeVisible();
+
     // Filter by the new status.
     await page.locator("select").filter({ hasText: "Не пришёл" }).selectOption("no_show");
     await expect(row(page, SEED.bookings.past)).toBeVisible();

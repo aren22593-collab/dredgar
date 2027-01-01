@@ -2,6 +2,7 @@ import { addDays } from "@/lib/availability/time";
 import { appRepository } from "@/lib/repositories/appRepository";
 import { clinicToUtc, clinicToday } from "@/lib/time/clinicTime";
 import type { AppData, Booking, GoogleCalendarEvent, TimeSlot } from "@/types/domain";
+import { isShownInCalendar } from "@/lib/bookings/bookingStatus";
 import { bookingGoogleColor, personalEventColor } from "@/lib/calendar/eventColors";
 import { busyIntervalToClinicSlots } from "./freeBusy";
 import {
@@ -41,6 +42,8 @@ const REPAIR_LIMIT = 20;
 const MOVE_LIMIT = 40;
 /** Titles written by earlier versions: "Confirmed - Name". */
 const OLD_TITLE = /^Confirmed - /;
+/** Events of cancelled / deleted bookings removed per run at most. */
+const DELETE_LIMIT = 20;
 /** Events renamed per run at most. */
 const RENAME_LIMIT = 20;
 /** Events coloured per run at most. */
@@ -298,6 +301,22 @@ export async function syncGoogleCalendar(now: Date = new Date()): Promise<Google
         bookingId: booking.id,
         error: error instanceof Error ? error.message : "Unknown error"
       });
+      break;
+    }
+  }
+
+  // Cancelled, "did not come" and deleted bookings leave Google too (also when deleting failed at the time).
+  const out = new Set(
+    fresh.bookings
+      .filter((booking) => booking.googleCalendarEventId && !isShownInCalendar(booking))
+      .map((booking) => booking.googleCalendarEventId)
+  );
+  for (const event of events.filter((item) => item.status !== "cancelled" && out.has(item.id)).slice(0, DELETE_LIMIT)) {
+    try {
+      await provider.deleteCalendarEvent(event.id);
+      event.status = "cancelled";
+    } catch (error) {
+      console.warn("[googleSync] could not delete an event", error instanceof Error ? error.message : "Unknown error");
       break;
     }
   }

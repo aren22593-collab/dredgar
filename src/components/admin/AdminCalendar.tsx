@@ -12,7 +12,8 @@ import {
   Sparkles
 } from "lucide-react";
 import { adminFetch } from "@/lib/admin/adminFetch";
-import type { Booking, BookingStatus, Service } from "@/types/domain";
+import { isShownInCalendar } from "@/lib/bookings/bookingStatus";
+import type { Booking, Service } from "@/types/domain";
 import type { CalendarDaySchedule } from "@/lib/availability/calendarSchedule";
 import { translateApiError } from "@/lib/i18n/apiError";
 import { useLanguage } from "@/lib/i18n/useLanguage";
@@ -35,9 +36,6 @@ import {
   getWeekDays,
   toDateKey
 } from "./calendarUtils";
-
-/** Cancelled bookings stay out of the calendar; every other status is shown. */
-const shownStatuses: BookingStatus[] = ["pending", "confirmed", "reschedule_requested", "completed", "no_show"];
 
 const getRangeForView = (visibleDate: Date, viewMode: CalendarViewMode) => {
   if (viewMode === "month") {
@@ -225,7 +223,7 @@ export default function AdminCalendar() {
   const filteredBookings = useMemo(
     () =>
       bookings
-        .filter((booking) => shownStatuses.includes(booking.status))
+        .filter(isShownInCalendar)
         .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`)),
     [bookings]
   );

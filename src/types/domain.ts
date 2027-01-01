@@ -62,6 +62,8 @@ export type Booking = {
   completedAt?: string;
   /** When the doctor marked the visit as "client did not come". */
   noShowAt?: string;
+  /** The doctor deleted this finished booking from the calendar; it stays in Bookings and in the client's card. */
+  hiddenFromCalendar?: boolean;
   googleCalendarEventId?: string;
   /**
    * The doctor deleted this visit's event in Google Calendar: the app does not

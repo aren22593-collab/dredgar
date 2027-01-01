@@ -34,6 +34,16 @@ export function assertTransition(from: BookingStatus, to: BookingStatus) {
   }
 }
 
+/** Nothing more happens with the booking and it takes no time in the schedule's future. */
+export const isClosedStatus = (status: BookingStatus) =>
+  status === "cancelled" || status === "completed" || status === "no_show";
+
+/** Cancelled, "did not come" and deleted-from-calendar bookings are not in the calendar (the app's and Google's). */
+export const isShownInCalendar = (booking: Pick<Booking, "status" | "hiddenFromCalendar">) =>
+  booking.status !== "cancelled" &&
+  booking.status !== "no_show" &&
+  !(booking.hiddenFromCalendar && isClosedStatus(booking.status));
+
 /** Statuses that mean "the client visited" and count towards visitsCount. */
 export const isVisitStatus = (status: BookingStatus) => status === "completed";
 

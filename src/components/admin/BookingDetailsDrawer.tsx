@@ -9,10 +9,11 @@ import {
   Search,
   RotateCcw,
   Save,
+  Trash2,
   UserX,
   X
 } from "lucide-react";
-import { canMarkNoShow, canTransition } from "@/lib/bookings/bookingStatus";
+import { canMarkNoShow, canTransition, isShownInCalendar } from "@/lib/bookings/bookingStatus";
 import type { Booking, Service } from "@/types/domain";
 import { useLanguage } from "@/lib/i18n/useLanguage";
 import { ChannelPicker } from "@/components/ChannelIcon";
@@ -55,6 +56,24 @@ const serviceEditLabels: Record<
   }
 };
 
+const calendarLabels: Record<Language, { remove: string; restore: string; cancelConfirm: string }> = {
+  hy: {
+    remove: "Ջնջել օրացույցից",
+    restore: "Վերադարձնել օրացույց",
+    cancelConfirm: "Գրանցումը կչեղարկվի, ժամը կազատվի, հաճախորդը կստանա չեղարկման հաղորդագրություն։ Այն կջնջվի նաև Google օրացույցից։ Շարունակե՞լ։"
+  },
+  ru: {
+    remove: "Удалить из календаря",
+    restore: "Вернуть в календарь",
+    cancelConfirm: "Запись будет отменена, время освободится, клиент получит сообщение об отмене. Из Google Календаря она тоже удалится. Продолжить?"
+  },
+  en: {
+    remove: "Delete from calendar",
+    restore: "Put back in calendar",
+    cancelConfirm: "The booking will be cancelled, its time freed and the client told about the cancellation. It is also deleted from Google Calendar. Continue?"
+  }
+};
+
 const formatValue = (value?: string) => value || "—";
 
 export type BookingDetailsAction =
@@ -65,6 +84,8 @@ export type BookingDetailsAction =
   | "updateDetails"
   | "complete"
   | "noShow"
+  | "hideFromCalendar"
+  | "showInCalendar"
   | "setChannel";
 
 function DetailRow({ label, value }: { label: string; value?: string | number }) {
@@ -217,6 +238,14 @@ export default function BookingDetailsDrawer({
       comment: draftComment
     });
   };
+  const removable = isShownInCalendar(booking) && (isClosed || canCancel);
+  const removeFromCalendar = () => {
+    const labels = calendarLabels[language];
+    // A finished booking goes at one click (it can be put back); a future one is cancelled and the client told, so ask.
+    if (isClosed || window.confirm(labels.cancelConfirm)) {
+      void onRunAction(booking.id, isClosed ? "hideFromCalendar" : "cancel");
+    }
+  };
   const changeDateTime = () => {
     const nextDate = window.prompt(t.bookings.date, booking.date);
     if (!nextDate) {
@@ -303,6 +332,18 @@ export default function BookingDetailsDrawer({
         </section>
 
         <div className="mt-4 grid gap-2 sm:grid-cols-2">
+          {removable ? (
+            <button
+              type="button"
+              onClick={removeFromCalendar}
+              disabled={loadingAction.startsWith(`${booking.id}:`)}
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-800 shadow-sm disabled:opacity-50 sm:col-span-2"
+              data-testid="booking-remove-from-calendar"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              {calendarLabels[language].remove}
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => onRunAction(booking.id, "confirm")}
@@ -360,6 +401,18 @@ export default function BookingDetailsDrawer({
             >
               <UserX className="h-4 w-4" aria-hidden="true" />
               {t.bookings.markNoShow}
+            </button>
+          ) : null}
+          {booking.status === "completed" && booking.hiddenFromCalendar ? (
+            <button
+              type="button"
+              onClick={() => onRunAction(booking.id, "showInCalendar")}
+              disabled={loadingAction.startsWith(`${booking.id}:`)}
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-champagne/70 bg-white px-4 py-2 text-sm font-semibold text-ink shadow-sm disabled:opacity-50"
+              data-testid="booking-restore-to-calendar"
+            >
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              {calendarLabels[language].restore}
             </button>
           ) : null}
           {onCreateHistory ? (
