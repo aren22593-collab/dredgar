@@ -35,11 +35,18 @@ test.describe("admin", () => {
     await page.goto("/admin/bookings");
 
     // Confirm the pending request.
+    await page.getByTestId(`pending-request-${SEED.bookings.pending}`).getByTestId("pending-confirm").click();
+    await expect(page.getByTestId(`pending-request-${SEED.bookings.pending}`)).toHaveCount(0);
+    // The search looks in every week, not only in this one.
+    const search = page.getByPlaceholder("Искать по имени или телефону");
+    await search.fill(SEED.clients.aram.phone);
     const pending = row(page, SEED.bookings.pending);
-    await pending.getByRole("button", { name: "Подтвердить" }).click();
     await expect(pending.getByText("Подтверждено")).toBeVisible();
+    // No-show is not offered for a future visit.
+    await expect(pending.getByTestId("booking-action-no-show")).toHaveCount(0);
 
     // Cancel a confirmed booking.
+    await search.fill("мария");
     const toCancel = row(page, SEED.bookings.toCancel);
     await toCancel.getByRole("button", { name: "Отменить" }).click();
     await expect(toCancel.getByText("Отменено")).toBeVisible();
@@ -47,10 +54,9 @@ test.describe("admin", () => {
     await expect(toCancel.getByRole("button", { name: "Подтвердить" })).toHaveCount(0);
 
     // The past booking was auto-completed at start; the client did not come.
+    await search.fill("077 000 111");
     const past = row(page, SEED.bookings.past);
     await expect(past.getByText("Завершено")).toBeVisible();
-    // No-show is not offered for a future visit.
-    await expect(pending.getByTestId("booking-action-no-show")).toHaveCount(0);
     await past.getByTestId("booking-action-no-show").click();
     await expect(past.getByText("Не пришёл").first()).toBeVisible();
     await snap(page, "admin-bookings-after-actions-ru");
@@ -73,10 +79,10 @@ test.describe("admin", () => {
     await past.getByTestId("booking-action-no-show").click();
     await expect(past.getByText("Не пришёл").first()).toBeVisible();
 
-    // Filter by the new status.
-    await page.locator("select").filter({ hasText: "Не пришёл" }).selectOption("no_show");
-    await expect(row(page, SEED.bookings.past)).toBeVisible();
-    await expect(row(page, SEED.bookings.pending)).toHaveCount(0);
+    // Without a search: who is waiting, then this week's bookings; no filters.
+    await search.fill("");
+    await expect(page.getByTestId("bookings-list-week")).toContainText("Записи на эту неделю");
+    await expect(page.locator("main select")).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 

@@ -135,6 +135,8 @@ test.describe("works filters and changing a booking's procedures", () => {
     await loginAsAdmin(page);
     await page.goto("/admin/bookings");
     const id = "booking_e2e_pending";
+    // Another test may have confirmed it already: the search finds it either way.
+    await page.getByPlaceholder("Искать по имени или телефону").fill("091 123 456");
     await page.locator(`[data-testid="booking-open-${id}"]:visible`).first().click();
     await expect(page.getByTestId("booking-services-search")).toBeVisible();
     // Only the booking's own procedures until a category is picked; then that category's.

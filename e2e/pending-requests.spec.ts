@@ -7,14 +7,14 @@ test("a booking from the site appears in the open admin without reloading, and i
   test.setTimeout(120_000);
   await presetLanguage(context, "ru");
   const errors = trackPageErrors(page);
-  const date = nextWeekday(new Date(), 5);
+  const date = nextWeekday(new Date(), 18);
   await loginAsAdmin(page);
   // The doctor's calendar stays open on that week.
   await page.goto("/admin/calendar");
   await page.getByTestId("calendar-view-week").click();
   const column = page.getByTestId(`calendar-column-${date}`);
   await expect(page.getByTestId("calendar-week-grid")).toBeVisible();
-  for (let step = 0; step < 3 && !(await column.isVisible()); step += 1) {
+  for (let step = 0; step < 5 && !(await column.isVisible()); step += 1) {
     await page.getByRole("button", { name: "Вперёд" }).click();
     await column.waitFor({ state: "visible", timeout: 2000 }).catch(() => undefined);
   }
@@ -24,7 +24,7 @@ test("a booking from the site appears in the open admin without reloading, and i
   await presetLanguage(clientContext, "ru");
   const client = await clientContext.newPage();
   await startBooking(client, ["consultation-primary"], date);
-  await client.getByTestId("booking-slot-12:00").click();
+  await client.getByTestId("booking-slot-17:30").click();
   await goToDetails(client);
   await client.getByTestId("booking-first-name").fill("Нарине");
   await client.getByTestId("booking-last-name").fill("Ожидающая");
@@ -37,22 +37,24 @@ test("a booking from the site appears in the open admin without reloading, and i
   // Nothing is touched on the doctor's page: it shows up within one check.
   const request = page.locator('[data-testid^="pending-request-"]').filter({ hasText: "Ожидающая" });
   await expect(request).toBeVisible({ timeout: 30_000 });
-  await expect(request).toContainText("12:00");
+  await expect(request).toContainText("17:30");
   const id = (await request.getAttribute("data-testid"))!.replace("pending-request-", "");
   await expect(page.getByTestId(`calendar-booking-${id}`)).toBeVisible();
   await expect(page.getByTestId("nav-pending-count")).toBeVisible();
   await snap(page, "pending-request-calendar-ru");
 
-  // On a phone: whole, first in the bookings list too.
+  // On a phone: under the search of the bookings page, above the week.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/admin/bookings");
   await expect(request).toBeVisible();
-  await expect(page.locator('[data-testid^="booking-card-"]').first()).toContainText("Ожидает");
+  await expect(page.getByTestId("pending-requests")).toHaveCount(1);
+  await expect(page.getByTestId("bookings-list-week")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await snap(page, "pending-request-phone-ru");
 
   await request.getByTestId("pending-confirm").click();
   await expect(request).toHaveCount(0);
+  await page.getByPlaceholder("Искать по имени или телефону").fill("ожидающая");
   await expect(page.getByTestId(`booking-card-${id}`)).toContainText("Подтверждено");
   expect(errors).toEqual([]);
 });

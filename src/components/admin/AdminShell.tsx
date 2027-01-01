@@ -9,10 +9,13 @@ import PendingRequests from "./PendingRequests";
 export default function AdminShell({
   title,
   subtitle,
+  ownPending = false,
   children
 }: {
   title: string;
   subtitle?: string;
+  /** The page shows the waiting requests itself (Bookings). */
+  ownPending?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -28,7 +31,7 @@ export default function AdminShell({
             <section className="rounded-3xl border border-champagne/60 bg-premium-surface px-5 py-3 shadow-premium sm:p-7">
               <AdminPageTitle title={title} subtitle={subtitle} />
             </section>
-            <PendingRequests />
+            {ownPending ? null : <PendingRequests />}
             {children}
           </div>
         </div>

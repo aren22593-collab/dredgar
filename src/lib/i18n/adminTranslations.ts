@@ -1037,7 +1037,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
     },
     bookings: {
       title: "Գրանցումներ",
-      subtitle: "Բոլոր հայտերը՝ որոնմամբ, ֆիլտրերով և հաստատման գործողություններով։",
+      subtitle: "Սպասող գրանցումներ և այս շաբաթվա գրանցումներ։ Մյուսները գտեք որոնմամբ։",
       client: "Հաճախորդ",
       phone: "Հեռախոս",
       services: "Ծառայություններ",
@@ -1945,7 +1945,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
     },
     bookings: {
       title: "Записи",
-      subtitle: "Все заявки с поиском, фильтрами и действиями подтверждения.",
+      subtitle: "Ожидающие записи и записи на эту неделю. Остальные можно найти поиском.",
       client: "Клиент",
       phone: "Телефон",
       services: "Услуги",
@@ -2853,7 +2853,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
     },
     bookings: {
       title: "Bookings",
-      subtitle: "All requests with search, filters, and confirmation actions.",
+      subtitle: "Waiting bookings and this week's bookings. Find the others by search.",
       client: "Client",
       phone: "Phone",
       services: "Services",

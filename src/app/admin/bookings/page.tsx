@@ -15,38 +15,53 @@ import { adminFetch } from "@/lib/admin/adminFetch";
 import { useBookingsChanged } from "@/lib/admin/bookingUpdates";
 import AdminShell from "@/components/admin/AdminShell";
 import BookingStatusBadge from "@/components/admin/BookingStatusBadge";
+import PendingRequests from "@/components/admin/PendingRequests";
+import { formatCompactDate, getWeekDays, parseDateKey, toDateKey } from "@/components/admin/calendarUtils";
 import BookingDetailsDrawer from "@/components/admin/BookingDetailsDrawer";
 import ServiceCategoryBadge from "@/components/admin/ServiceCategoryBadge";
-import { useServiceCategories } from "@/lib/admin/useServiceCategories";
-import { categoryName } from "@/lib/services/serviceCategories";
 import { translateApiError } from "@/lib/i18n/apiError";
 import { useLanguage } from "@/lib/i18n/useLanguage";
-import type { Booking, BookingStatus, Service } from "@/types/domain";
+import { clinicToday } from "@/lib/time/clinicTime";
+import type { Language } from "@/data/translations";
+import type { Booking, Service } from "@/types/domain";
 import { canMarkNoShow, canTransition } from "@/lib/bookings/bookingStatus";
-import { formatDate, formatDateTime as formatInstant, formatNumber } from "@/lib/i18n/formatDate";
+import { formatDate, formatNumber } from "@/lib/i18n/formatDate";
 
-const statusOptions: Array<BookingStatus | "all"> = [
-  "all",
-  "pending",
-  "confirmed",
-  "cancelled",
-  "reschedule_requested",
-  "completed",
-  "no_show"
-];
+const callLabel: Record<Language, string> = { hy: "Զանգել", ru: "Позвонить", en: "Call" };
+
+/** Titles of the lists on this page. */
+const listLabels: Record<Language, { week: string; weekEmpty: string; offered: string; found: string; nothing: string }> = {
+  hy: {
+    week: "Շաբաթվա գրանցումներ",
+    weekEmpty: "Այս շաբաթ գրանցումներ չկան։",
+    offered: "Սպասում ենք հաճախորդի պատասխանին",
+    found: "Որոնման արդյունքներ",
+    nothing: "Ոչինչ չի գտնվել։"
+  },
+  ru: {
+    week: "Записи на эту неделю",
+    weekEmpty: "На этой неделе записей нет.",
+    offered: "Ждём ответа клиента",
+    found: "Результаты поиска",
+    nothing: "Ничего не найдено."
+  },
+  en: {
+    week: "This week's bookings",
+    weekEmpty: "No bookings this week.",
+    offered: "Waiting for the client's answer",
+    found: "Search results",
+    nothing: "Nothing found."
+  }
+};
 
 const formatMoney = (value: number, amd: string) =>
   `${formatNumber(value)} ${amd}`;
 
 export default function AdminBookingsPage() {
   const { language, t } = useLanguage();
-  const serviceCategories = useServiceCategories();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loadingAction, setLoadingAction] = useState("");
   const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<BookingStatus | "all">("all");
-  const [date, setDate] = useState("");
-  const [category, setCategory] = useState("all");
   // The booking opened in the drawer (to change its procedures and the rest).
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [services, setServices] = useState<Service[]>([]);
@@ -78,26 +93,38 @@ export default function AdminBookingsPage() {
     };
   }, []);
 
-  const filteredBookings = useMemo(() => {
-    const normalizedQuery = query.toLowerCase().trim();
+  const week = getWeekDays(parseDateKey(clinicToday()));
+  const weekFrom = toDateKey(week[0]);
+  const weekTo = toDateKey(week[6]);
+  const normalizedQuery = query.toLowerCase().trim();
 
-    return bookings.filter((booking) => {
-      const matchesQuery = normalizedQuery
-        ? `${booking.firstName} ${booking.lastName} ${booking.phone}`
-            .toLowerCase()
-            .includes(normalizedQuery)
-        : true;
-      const matchesStatus = status === "all" || booking.status === status;
-      const matchesDate = !date || booking.date === date;
-      const matchesCategory =
-        category === "all" ||
-        booking.servicesSnapshot.some((service) => service.category === category);
+  /** Found in all bookings of all time, the newest visits first. */
+  const found = useMemo(() => {
+    if (!normalizedQuery) return [];
+    // "094 12-34-56" finds +37494123456 too.
+    const digits = normalizedQuery.replace(/\D/g, "").replace(/^0/, "");
+    return bookings
+      .filter(
+        (booking) =>
+          `${booking.firstName} ${booking.lastName} ${booking.phone}`.toLowerCase().includes(normalizedQuery) ||
+          (digits.length >= 3 && !/\p{L}/u.test(normalizedQuery) && booking.phone.replace(/\D/g, "").includes(digits))
+      )
+      .sort((a, b) => `${b.date} ${b.startTime}`.localeCompare(`${a.date} ${a.startTime}`));
+  }, [bookings, normalizedQuery]);
 
-      return matchesQuery && matchesStatus && matchesDate && matchesCategory;
-    })
-      // Those waiting for an answer first (the sort keeps the rest in order).
-      .sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
-  }, [bookings, category, date, query, status]);
+  const byTime = (a: Booking, b: Booking) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`);
+  // The doctor offered another time: the client has not answered yet, whatever week it is.
+  const offered = bookings.filter((booking) => booking.status === "reschedule_requested").sort(byTime);
+  // Those waiting for the doctor or the client are above.
+  const thisWeek = bookings
+    .filter(
+      (booking) =>
+        booking.date >= weekFrom &&
+        booking.date <= weekTo &&
+        booking.status !== "pending" &&
+        booking.status !== "reschedule_requested"
+    )
+    .sort(byTime);
 
   const runAction = async (bookingId: string, action: string, extra = {}) => {
     setLoadingAction(`${bookingId}:${action}`);
@@ -253,65 +280,16 @@ export default function AdminBookingsPage() {
     );
   };
 
-  return (
-    <AdminShell title={t.bookings.title} subtitle={t.bookings.subtitle}>
-      <section className="rounded-3xl border border-champagne/60 bg-white/86 p-4 shadow-soft">
-        <div className="grid gap-3 lg:grid-cols-[1fr_auto_auto_auto]">
-          <label className="relative">
-            <Search
-              className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-graphite/45"
-              aria-hidden="true"
-            />
-            <input
-              className="field-control min-h-12 pl-12"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={t.bookings.searchPlaceholder}
-            />
-          </label>
-          <select
-            className="field-control min-h-12"
-            value={status}
-            onChange={(event) => setStatus(event.target.value as BookingStatus | "all")}
-          >
-            {statusOptions.map((option) => (
-              <option key={option} value={option}>
-                {option === "all" ? t.bookings.allStatuses : t.status[option]}
-              </option>
-            ))}
-          </select>
-          <input
-            className="field-control min-h-12"
-            type="date"
-            value={date}
-            onChange={(event) => setDate(event.target.value)}
-            aria-label={t.bookings.filterByDate}
-          />
-          <select
-            className="field-control min-h-12"
-            value={category}
-            onChange={(event) => setCategory(event.target.value)}
-          >
-            <option value="all">{t.bookings.allCategories}</option>
-            {serviceCategories.map((serviceCategory) => (
-              <option key={serviceCategory.id} value={serviceCategory.id}>
-                {categoryName(serviceCategories, serviceCategory.id, language)}
-              </option>
-            ))}
-          </select>
-        </div>
-      </section>
+  const labels = listLabels[language];
 
-      {notice ? (
-        <p className={`rounded-2xl border px-4 py-3 text-sm font-semibold ${
-          notice.type === "success"
-            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-            : "border-amber-200 bg-amber-50 text-amber-800"
-        }`}>
-          {notice.text}
-        </p>
-      ) : null}
-
+  /** One titled list: a table on a computer, cards on a phone. */
+  const bookingList = (id: string, title: string, list: Booking[], empty: string) => (
+    <div className="grid gap-3" data-testid={`bookings-list-${id}`}>
+      <h2 className="px-1 text-xl font-semibold">
+        {title} <span className="text-base text-graphite/50">({list.length})</span>
+      </h2>
+      {list.length ? (
+        <>
       <section className="hidden overflow-hidden rounded-3xl border border-champagne/60 bg-white/86 shadow-soft lg:block">
         <table className="w-full border-collapse text-left text-sm">
           <thead className="bg-pearl text-xs uppercase tracking-[0.14em] text-graphite/55">
@@ -325,7 +303,7 @@ export default function AdminBookingsPage() {
             </tr>
           </thead>
           <tbody>
-            {filteredBookings.map((booking) => (
+            {list.map((booking) => (
               <tr key={booking.id} className="border-t border-champagne/50 align-top" data-testid={`booking-row-${booking.id}`}>
                 <td className="px-4 py-4">
                   <p className="font-semibold">
@@ -365,16 +343,16 @@ export default function AdminBookingsPage() {
         </table>
       </section>
 
-      <section className="grid gap-4 lg:hidden">
-        {filteredBookings.map((booking) => (
+      <section className="grid gap-3 lg:hidden">
+        {list.map((booking) => (
           <article
             key={booking.id}
             data-testid={`booking-card-${booking.id}`}
-            className="rounded-3xl border border-champagne/60 bg-white/86 p-5 shadow-soft"
+            className="rounded-3xl border border-champagne/60 bg-white/86 p-4 shadow-soft"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-xl font-semibold">
+                <p className="text-lg font-semibold">
                   {booking.firstName} {booking.lastName}
                 </p>
                 <a href={`tel:${booking.phone}`} className="mt-1 block text-sm text-graphite/70">
@@ -383,27 +361,92 @@ export default function AdminBookingsPage() {
               </div>
               <BookingStatusBadge status={booking.status} />
             </div>
-            <p className="mt-4 text-sm font-semibold">
+            <p className="mt-2 text-sm font-semibold">
               {formatDate(booking.date, language)} · {booking.startTime}-{booking.endTime}
             </p>
             <p className="mt-2 text-sm text-graphite/75">
               {booking.servicesSnapshot.map((service) => service.name[language]).join(", ")}
             </p>
-            <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
-              <span>{booking.totalDurationMinutes} {t.common.minutes}</span>
-              <span>{formatMoney(booking.totalPrice, t.common.amd)}</span>
-              <span>{t.bookings.createdAt}: {formatInstant(booking.createdAt, language)}</span>
-              <span>{t.bookings.googleEvent}: {booking.googleCalendarEventId || "—"}</span>
-            </div>
+            <p className="mt-2 text-sm font-semibold text-graphite/75">
+              {booking.totalDurationMinutes} {t.common.minutes} · {formatMoney(booking.totalPrice, t.common.amd)}
+            </p>
             {booking.comment ? (
               <p className="mt-3 rounded-2xl bg-pearl p-3 text-sm">
                 {booking.comment}
               </p>
             ) : null}
-            <div className="mt-4">{actionButtons(booking)}</div>
+            {/* A short card on a phone: every other action is in the details. */}
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setSelectedBooking(booking)}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-champagne/70 bg-white px-3 py-2 text-sm font-semibold text-ink"
+                data-testid={`booking-open-${booking.id}`}
+              >
+                <ListChecks className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {t.common.details}
+              </button>
+              <a
+                href={`tel:${booking.phone}`}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-ink px-3 py-2 text-sm font-semibold text-white"
+              >
+                <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {callLabel[language]}
+              </a>
+            </div>
           </article>
         ))}
       </section>
+        </>
+      ) : (
+        <p className="rounded-3xl border border-dashed border-champagne bg-white/75 p-6 text-center text-sm font-semibold text-graphite/60">
+          {empty}
+        </p>
+      )}
+    </div>
+  );
+
+  return (
+    <AdminShell title={t.bookings.title} subtitle={t.bookings.subtitle} ownPending>
+      <section className="rounded-3xl border border-champagne/60 bg-white/86 p-4 shadow-soft">
+          <label className="relative block">
+            <Search
+              className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-graphite/45"
+              aria-hidden="true"
+            />
+            <input
+              className="field-control min-h-12 pl-12"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={t.bookings.searchPlaceholder}
+            />
+          </label>
+      </section>
+
+      {notice ? (
+        <p className={`rounded-2xl border px-4 py-3 text-sm font-semibold ${
+          notice.type === "success"
+            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+            : "border-amber-200 bg-amber-50 text-amber-800"
+        }`}>
+          {notice.text}
+        </p>
+      ) : null}
+
+      {normalizedQuery ? (
+        bookingList("found", labels.found, found, labels.nothing)
+      ) : (
+        <>
+          <PendingRequests always onOpen={setSelectedBooking} />
+          {offered.length ? bookingList("offered", labels.offered, offered, "") : null}
+          {bookingList(
+            "week",
+            `${labels.week} · ${formatCompactDate(week[0], language)} – ${formatCompactDate(week[6], language)}`,
+            thisWeek,
+            labels.weekEmpty
+          )}
+        </>
+      )}
       <BookingDetailsDrawer
         booking={selectedBooking}
         loadingAction={loadingAction}

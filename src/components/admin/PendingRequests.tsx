@@ -1,6 +1,6 @@
 "use client";
 
-import { BellRing, Check, Phone, X } from "lucide-react";
+import { BellRing, Check, ListChecks, Phone, X } from "lucide-react";
 import { useState } from "react";
 import type { Language } from "@/data/translations";
 import { adminFetch } from "@/lib/admin/adminFetch";
@@ -10,29 +10,42 @@ import { formatDate } from "@/lib/i18n/formatDate";
 import { useLanguage } from "@/lib/i18n/useLanguage";
 import type { Booking } from "@/types/domain";
 
-const labels: Record<Language, { title: string; hint: string; decline: string; declineConfirm: string }> = {
+const labels: Record<Language, { title: string; none: string; hint: string; decline: string; declineConfirm: string }> = {
   hy: {
     title: "Նոր գրանցումներ՝ սպասում են հաստատման",
+    none: "Հաստատման սպասող գրանցումներ չկան։",
     hint: "Ստուգեք ժամը և պատասխանեք՝ հաճախորդը սպասում է։",
     decline: "Մերժել",
     declineConfirm: "Մերժե՞լ գրանցումը։ Ժամը կազատվի, հաճախորդը կստանա չեղարկման հաղորդագրություն։"
   },
   ru: {
     title: "Новые записи ждут подтверждения",
+    none: "Записей, ожидающих подтверждения, нет.",
     hint: "Проверьте время и ответьте: клиент ждёт.",
     decline: "Отклонить",
     declineConfirm: "Отклонить запись? Время освободится, клиент получит сообщение об отмене."
   },
   en: {
     title: "New bookings are waiting for confirmation",
+    none: "No bookings are waiting for confirmation.",
     hint: "Check the time and answer: the client is waiting.",
     decline: "Decline",
     declineConfirm: "Decline the booking? Its time is freed and the client gets a cancellation message."
   }
 };
 
-/** On top of every admin page while a client is waiting for an answer. */
-export default function PendingRequests() {
+/**
+ * On top of every admin page while a client is waiting for an answer.
+ * `always`: the place stays (with "none waiting") when nobody is.
+ * `onOpen`: shows "Details" (procedures, another time...), where the page has them.
+ */
+export default function PendingRequests({
+  always = false,
+  onOpen
+}: {
+  always?: boolean;
+  onOpen?: (booking: Booking) => void;
+}) {
   const { language, t } = useLanguage();
   const pending = usePendingBookings();
   const [busy, setBusy] = useState("");
@@ -40,7 +53,12 @@ export default function PendingRequests() {
   const text = labels[language];
 
   if (!pending.length) {
-    return null;
+    return always ? (
+      <section className="flex items-center gap-2 rounded-3xl border border-champagne/60 bg-white/86 px-5 py-4 text-sm font-semibold text-graphite/65 shadow-soft" data-testid="pending-requests-none">
+        <Check className="h-4 w-4 shrink-0 text-sage" aria-hidden="true" />
+        {text.none}
+      </section>
+    ) : null;
   }
 
   const answer = async (booking: Booking, action: "confirm" | "cancel") => {
@@ -121,6 +139,17 @@ export default function PendingRequests() {
                 <X className="h-4 w-4" aria-hidden="true" />
                 {text.decline}
               </button>
+              {onOpen ? (
+                <button
+                  type="button"
+                  onClick={() => onOpen(booking)}
+                  className="col-span-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-champagne/70 bg-white px-4 py-2 text-sm font-semibold text-ink"
+                  data-testid={`booking-open-${booking.id}`}
+                >
+                  <ListChecks className="h-4 w-4" aria-hidden="true" />
+                  {t.common.details}
+                </button>
+              ) : null}
             </div>
           </li>
         ))}
