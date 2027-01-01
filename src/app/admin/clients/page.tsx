@@ -68,7 +68,6 @@ type ImportSummary = {
   errors: number;
 };
 
-type DeleteMode = "selected" | "all";
 type OriginTab = "all" | "online" | "doctor" | "archive";
 const originTabs: OriginTab[] = ["all", "online", "doctor", "archive"];
 type CategoryKey =
@@ -133,8 +132,7 @@ export default function AdminClientsPage() {
   const [selectedClientIds, setSelectedClientIds] = useState<Set<string>>(
     () => new Set()
   );
-  const [deleteMode, setDeleteMode] = useState<DeleteMode | null>(null);
-  const [deleteAllConfirmation, setDeleteAllConfirmation] = useState("");
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [groupsOpen, setGroupsOpen] = useState(false);
   const [groupMessageOpen, setGroupMessageOpen] = useState(false);
@@ -671,12 +669,7 @@ export default function AdminClientsPage() {
       return;
     }
 
-    setDeleteMode("selected");
-  };
-
-  const openDeleteAllModal = () => {
-    setDeleteAllConfirmation("");
-    setDeleteMode("all");
+    setDeleteOpen(true);
   };
 
   const closeDeleteModal = () => {
@@ -684,8 +677,7 @@ export default function AdminClientsPage() {
       return;
     }
 
-    setDeleteMode(null);
-    setDeleteAllConfirmation("");
+    setDeleteOpen(false);
   };
 
   const resetImportState = () => {
@@ -775,7 +767,7 @@ export default function AdminClientsPage() {
   };
 
   const confirmDelete = async () => {
-    if (!deleteMode) {
+    if (!deleteOpen) {
       return;
     }
 
@@ -783,10 +775,7 @@ export default function AdminClientsPage() {
     setNotice(null);
 
     try {
-      const payload =
-        deleteMode === "all"
-          ? { deleteAll: true, confirmation: deleteAllConfirmation }
-          : { clientIds: Array.from(selectedClientIds) };
+      const payload = { clientIds: Array.from(selectedClientIds) };
       const response = await adminFetch("/api/admin/clients", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
@@ -800,13 +789,10 @@ export default function AdminClientsPage() {
 
       setClients(
         data.clients ??
-          (deleteMode === "all"
-            ? []
-            : clients.filter((client) => !selectedClientIds.has(client.id)))
+          clients.filter((client) => !selectedClientIds.has(client.id))
       );
       setSelectedClientIds(new Set());
-      setDeleteMode(null);
-      setDeleteAllConfirmation("");
+      setDeleteOpen(false);
       setNotice({
         type: "success",
         text: `${t.clients.deleteSuccess} (${data.deleted ?? 0})`
@@ -1299,15 +1285,6 @@ export default function AdminClientsPage() {
           </button>
           <button
             type="button"
-            onClick={openDeleteAllModal}
-            disabled={clients.length === 0}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-[#B85C55]/40 bg-white px-4 py-2 text-sm font-semibold text-[#7A342F] disabled:opacity-50"
-          >
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
-            {t.clients.deleteAllClients}
-          </button>
-          <button
-            type="button"
             onClick={() => void archiveInactive()}
             disabled={bulkBusy || activeClients.length === 0}
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-champagne/70 bg-white px-4 py-2 text-sm font-semibold text-ink disabled:opacity-50 md:order-first md:justify-self-start"
@@ -1589,7 +1566,7 @@ export default function AdminClientsPage() {
         />
       ) : null}
 
-      {deleteMode ? (
+      {deleteOpen ? (
         <div className="fixed inset-0 z-50 flex items-end bg-ink/35 p-0 backdrop-blur-sm sm:items-center sm:justify-center sm:p-6">
           <section className="w-full rounded-t-3xl border border-champagne/60 bg-[#F8F3EF] p-5 shadow-premium sm:max-w-lg sm:rounded-3xl sm:p-6">
             <div className="flex items-start justify-between gap-4">
@@ -1598,9 +1575,7 @@ export default function AdminClientsPage() {
                   {t.clients.confirmDelete}
                 </p>
                 <h2 className="mt-2 text-2xl font-semibold">
-                  {deleteMode === "all"
-                    ? t.clients.deleteAllClients
-                    : t.clients.deleteSelected}
+                  {t.clients.deleteSelected}
                 </h2>
               </div>
               <button
@@ -1613,21 +1588,8 @@ export default function AdminClientsPage() {
               </button>
             </div>
             <p className="mt-4 text-sm leading-6 text-graphite/75">
-              {deleteMode === "all"
-                ? t.clients.deleteAllConfirmationText
-                : t.clients.deleteConfirmationText}
+              {t.clients.deleteConfirmationText}
             </p>
-            {deleteMode === "all" ? (
-              <label className="mt-4 block">
-                <span className="field-label">{t.clients.typeDeleteClients}</span>
-                <input
-                  className="field-control min-h-12"
-                  value={deleteAllConfirmation}
-                  onChange={(event) => setDeleteAllConfirmation(event.target.value)}
-                  placeholder="DELETE CLIENTS"
-                />
-              </label>
-            ) : null}
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
               <button
                 type="button"
@@ -1640,10 +1602,7 @@ export default function AdminClientsPage() {
               <button
                 type="button"
                 onClick={confirmDelete}
-                disabled={
-                  deleting ||
-                  (deleteMode === "all" && deleteAllConfirmation !== "DELETE CLIENTS")
-                }
+                disabled={deleting}
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#B85C55] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />

@@ -368,20 +368,5 @@ export const clientsRepository = {
     });
 
     return deleted;
-  },
-
-  async deleteAllClientsSafely() {
-    let deleted = 0;
-
-    await appRepository.updateData((data) => {
-      deleted = data.clients.length;
-
-      return {
-        ...data,
-        clients: []
-      };
-    });
-
-    return deleted;
   }
 };

@@ -182,3 +182,17 @@ test.describe("clients: rules, VIP and discounts", () => {
     await expect(page.getByTestId("client-rules-lostDays")).toHaveValue("180");
   });
 });
+
+test("there is no way to delete all clients at once", async ({ page, context }) => {
+  await presetLanguage(context, "hy");
+  await loginAsAdmin(page);
+  await page.goto("/admin/clients");
+  await expect(page.getByTestId("clients-archive-inactive")).toBeVisible();
+  await expect(page.getByText("Ջնջել բոլոր հաճախորդներին")).toHaveCount(0);
+  const before = (await (await page.request.get("/api/admin/clients")).json()).clients.length;
+  const status = await page.evaluate(async () =>
+    (await fetch("/api/admin/clients", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ deleteAll: true, confirmation: "DELETE CLIENTS" }) })).status
+  );
+  expect(status).toBe(400);
+  expect((await (await page.request.get("/api/admin/clients")).json()).clients).toHaveLength(before);
+});

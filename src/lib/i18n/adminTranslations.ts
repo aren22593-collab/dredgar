@@ -380,15 +380,12 @@ export type AdminTranslation = {
     | "selectAll"
     | "deselectAll"
     | "deleteSelected"
-    | "deleteAllClients"
     | "selectedClients"
     | "confirmDelete"
     | "cancelDelete"
     | "yesDelete"
     | "noClientsSelected"
     | "deleteConfirmationText"
-    | "deleteAllConfirmationText"
-    | "typeDeleteClients"
     | "deleteSuccess"
     | "deleteError"
     | "clientProfile"
@@ -1227,15 +1224,12 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       selectAll: "Ընտրել բոլորը",
       deselectAll: "Հանել ընտրությունը",
       deleteSelected: "Ջնջել ընտրվածները",
-      deleteAllClients: "Ջնջել բոլոր հաճախորդներին",
       selectedClients: "Ընտրված հաճախորդներ",
       confirmDelete: "Հաստատել ջնջումը",
       cancelDelete: "Չեղարկել",
       yesDelete: "Այո, ջնջել",
       noClientsSelected: "Հաճախորդներ ընտրված չեն",
       deleteConfirmationText: "Դուք վստահ եք, որ ցանկանում եք ջնջել ընտրված հաճախորդներին։ Այս գործողությունը հնարավոր չէ հետարկել։",
-      deleteAllConfirmationText: "Դուք վստահ եք, որ ցանկանում եք ջնջել բոլոր հաճախորդներին։ Այս գործողությունը հնարավոր չէ հետարկել։",
-      typeDeleteClients: "Հաստատելու համար մուտքագրեք DELETE CLIENTS",
       deleteSuccess: "Հաճախորդները հաջողությամբ ջնջվել են",
       deleteError: "Չհաջողվեց ջնջել հաճախորդներին",
       clientProfile: "Հաճախորդի քարտ",
@@ -2137,15 +2131,12 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       selectAll: "Выбрать всё",
       deselectAll: "Снять выбор",
       deleteSelected: "Удалить выбранных",
-      deleteAllClients: "Удалить всех клиентов",
       selectedClients: "Выбранные клиенты",
       confirmDelete: "Подтвердить удаление",
       cancelDelete: "Отмена",
       yesDelete: "Да, удалить",
       noClientsSelected: "Клиенты не выбраны",
       deleteConfirmationText: "Вы уверены, что хотите удалить выбранных клиентов? Это действие нельзя отменить.",
-      deleteAllConfirmationText: "Вы уверены, что хотите удалить всех клиентов? Это действие нельзя отменить.",
-      typeDeleteClients: "Введите DELETE CLIENTS для подтверждения",
       deleteSuccess: "Клиенты успешно удалены",
       deleteError: "Не удалось удалить клиентов",
       clientProfile: "Карточка клиента",
@@ -3047,15 +3038,12 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       selectAll: "Select all",
       deselectAll: "Deselect all",
       deleteSelected: "Delete selected",
-      deleteAllClients: "Delete all clients",
       selectedClients: "Selected clients",
       confirmDelete: "Confirm delete",
       cancelDelete: "Cancel",
       yesDelete: "Yes, delete",
       noClientsSelected: "No clients selected",
       deleteConfirmationText: "Are you sure you want to delete the selected clients? This action cannot be undone.",
-      deleteAllConfirmationText: "Are you sure you want to delete all clients? This action cannot be undone.",
-      typeDeleteClients: "Type DELETE CLIENTS to confirm",
       deleteSuccess: "Clients deleted successfully",
       deleteError: "Failed to delete clients",
       clientProfile: "Client profile",

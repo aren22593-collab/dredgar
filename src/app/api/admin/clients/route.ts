@@ -39,26 +39,7 @@ export async function DELETE(request: NextRequest) {
 
     const body = (await request.json()) as {
       clientIds?: unknown;
-      deleteAll?: unknown;
-      confirmation?: unknown;
     };
-
-    if (body.deleteAll === true) {
-      if (body.confirmation !== "DELETE CLIENTS") {
-        return NextResponse.json(
-          {
-            success: false,
-            code: "confirmation_required",
-            error: "Confirmation text is required",
-            message: "Confirmation text is required"
-          },
-          { status: 400 }
-        );
-      }
-
-      const deleted = await clientsRepository.deleteAllClientsSafely();
-      return ok({ success: true, deleted });
-    }
 
     if (
       !Array.isArray(body.clientIds) ||
