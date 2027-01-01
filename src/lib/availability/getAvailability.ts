@@ -53,6 +53,17 @@ export type Availability = {
 
 export const SLOT_TAKEN = "Slot is taken";
 export const SLOT_UNAVAILABLE = "Selected slot is no longer available";
+export const PERSONAL_EVENT_TIME = "Personal event at this time";
+
+/**
+ * The doctor's personal events with a time (made in the app's calendar)
+ * close that time, like his busy Google events (Jan 2027). Whole-day ones
+ * are notes and close nothing.
+ */
+export const personalEventIntervals = (data: Pick<AppData, "calendarNotes">, date: string): Interval[] =>
+  (data.calendarNotes ?? [])
+    .filter((note) => note.date === date && note.startTime && note.endTime)
+    .map((note) => ({ start: minutesFromTime(note.startTime!), end: minutesFromTime(note.endTime!) }));
 
 const slotStepMinutes = 30;
 const busyStatuses: BookingStatus[] = [
@@ -167,6 +178,7 @@ export function computeAvailability(
       ...storedGoogleBusy(data)
         .filter((busy) => busy.date === date)
         .map(slotToInterval),
+      ...personalEventIntervals(data, date),
       ...googleBusy
         .filter((busy) => busy.date === date)
         .map(slotToInterval)
@@ -277,6 +289,10 @@ export function assertSlotAvailableInData(
     );
     if (overlaps) {
       throw new Error(SLOT_TAKEN);
+    }
+    // Even the doctor's own booking does not go over his personal event.
+    if (personalEventIntervals(data, slot.date).some((busy) => intervalsOverlap(requested, busy))) {
+      throw new Error(PERSONAL_EVENT_TIME);
     }
     return { services: chosen, ...calculateTotals(chosen), slots: [slot], snugSlots: [] };
   }

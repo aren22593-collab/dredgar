@@ -112,7 +112,7 @@ test.describe("calendar: day hours and private notes (as the doctor, Armenian)",
     await page.getByTestId("day-panel-add").click();
     await page.getByTestId("add-choice-event").click();
     const modal = page.getByTestId("calendar-note-modal");
-    await expect(modal).toContainText("Նշումը տեսնում եք միայն Դուք");
+    await expect(modal).toContainText("Նշված ժամը փակվում է գրանցման համար");
     await modal.getByTestId("calendar-note-whole-day").uncheck();
     await modal.getByTestId("calendar-note-start").fill("12:00");
     await modal.getByTestId("calendar-note-end").fill("12:30");
@@ -122,8 +122,9 @@ test.describe("calendar: day hours and private notes (as the doctor, Armenian)",
     await page.getByTestId("calendar-view-day").click();
     const note = page.getByTestId("calendar-day-grid").getByTestId("calendar-note");
     await expect(note).toContainText("E2E private note");
-    // A note does not block booking time.
-    await expect(page.getByTestId(`free-slot-${date}-12:00`)).toBeVisible();
+    // A personal event with a time closes it for bookings (Jan 2027); the next half hour stays free.
+    await expect(page.getByTestId(`free-slot-${date}-12:00`)).toHaveCount(0);
+    await expect(page.getByTestId(`free-slot-${date}-12:30`)).toBeVisible();
     await snap(page, "calendar-private-note-mobile-hy");
     const site = await (await page.request.get("/api/site-data")).json();
     expect(JSON.stringify(site)).not.toContain("E2E private note");
@@ -137,6 +138,8 @@ test.describe("calendar: day hours and private notes (as the doctor, Armenian)",
     await note.click();
     await modal.getByTestId("calendar-note-delete").click();
     await expect(page.getByTestId("calendar-note")).toHaveCount(0);
+    // Deleted: the time is free again.
+    await expect(page.getByTestId(`free-slot-${date}-12:00`)).toBeVisible();
     expect(errors).toEqual([]);
   });
 

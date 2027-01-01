@@ -189,3 +189,34 @@ describe("getPublicBookingWindow", () => {
     expect(long.lastDate).toBe("2027-01-27");
   });
 });
+
+describe("personal events close their time (Jan 2027)", () => {
+  const note = (startTime?: string, endTime?: string) => ({
+    id: `note-${startTime ?? "day"}`,
+    date: WEDNESDAY,
+    text: "Gym",
+    ...(startTime ? { startTime, endTime } : {}),
+    createdAt: "2026-09-01T00:00:00.000Z",
+    updatedAt: "2026-09-01T00:00:00.000Z"
+  });
+
+  it("no online slot overlaps a personal event with a time; a whole-day note closes nothing", () => {
+    const slots = starts(baseData({ calendarNotes: [note("11:00", "12:00"), note()] }), ["consultation-primary"]);
+    expect(slots).toContain("10:30");
+    expect(slots).not.toContain("11:00");
+    expect(slots).not.toContain("11:30");
+    expect(slots).toContain("12:00");
+  });
+
+  it("the doctor's own booking cannot go over it either", () => {
+    const data = baseData({ calendarNotes: [note("11:00", "12:00")] });
+    const check = (startTime: string, endTime: string) => () =>
+      assertSlotAvailableInData(data, [], {
+        selectedServiceIds: ["consultation-primary"],
+        slot: { date: WEDNESDAY, startTime, endTime },
+        ignoreSchedule: true
+      });
+    expect(check("11:30", "12:00")).toThrow("Personal event at this time");
+    expect(check("12:00", "12:30")).not.toThrow();
+  });
+});

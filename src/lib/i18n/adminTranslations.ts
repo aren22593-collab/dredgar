@@ -27,6 +27,7 @@ export type AdminErrorCode =
   | "invalid_services"
   | "slot_unavailable"
   | "slot_taken"
+  | "personal_event_time"
   | "booking_status_conflict"
   | "booking_not_started"
   | "reschedule_option_not_found"
@@ -151,6 +152,12 @@ export type AdminTranslation = {
     | "add"
     | "addWhat"
     | "addPersonalEvent"
+    | "zoomTaller"
+    | "zoomShorter"
+    | "zoomWider"
+    | "zoomNarrower"
+    | "zoomReset"
+    | "zoomHint"
     | "addPersonalEventHint"
     | "addClientBooking"
     | "addClientBookingHint"
@@ -1008,6 +1015,12 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       addWhat: "Ի՞նչ ավելացնել",
       addPersonalEvent: "Անձնական իրադարձություն",
       addPersonalEventHint: "Ձեր գործը կամ նշումը, հաճախորդները չեն տեսնում",
+      zoomTaller: "Ավելի բարձր",
+      zoomShorter: "Ավելի ցածր",
+      zoomWider: "Ավելի լայն",
+      zoomNarrower: "Ավելի նեղ",
+      zoomReset: "Սովորական չափ",
+      zoomHint: "Չափը փոխելու համար՝ երկու մատով կամ Ctrl + մկնիկի անիվով",
       addClientBooking: "Հաճախորդի գրանցում",
       addClientBookingHint: "Գրանցել հաճախորդին ընթացակարգի",
       selectClient: "Ընտրել հաճախորդ",
@@ -1713,7 +1726,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       noteAdd: "Անձնական նշում",
       noteTitleNew: "Նոր անձնական նշում",
       noteTitleEdit: "Անձնական նշում",
-      noteHint: "Նշումը տեսնում եք միայն Դուք։ Հաճախորդներն այն չեն տեսնում, և ժամը չի փակվում գրանցման համար։",
+      noteHint: "Տեսնում եք միայն Դուք։ Նշված ժամը փակվում է գրանցման համար (ամբողջ օրվա նշումը ոչինչ չի փակում)։",
       noteText: "Նշում",
       noteWholeDay: "Ամբողջ օրվա համար",
       noteFrom: "Սկիզբ",
@@ -1805,6 +1818,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       invalid_services: "Ընտրված ծառայությունները սխալ են։",
       slot_unavailable: "Ընտրված ժամն այլևս հասանելի չէ։",
       slot_taken: "Այս ժամն արդեն զբաղված է։ Ընտրեք այլ ժամ։",
+      personal_event_time: "Այս ժամին Ձեր անձնական իրադարձությունն է։ Ընտրեք այլ ժամ կամ տեղափոխեք իրադարձությունը։",
       booking_status_conflict: "Այս գործողությունը հնարավոր չէ գրանցման ընթացիկ կարգավիճակում։",
       reschedule_option_not_found: "Այս տարբերակն այլևս արդիական չէ։ Կրկին բացեք ժամերի ցանկը։",
       booking_not_owned_by_client: "Գրանցումը չի պատկանում այս հաճախորդին։",
@@ -1927,6 +1941,12 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       addWhat: "Что добавить?",
       addPersonalEvent: "Личное событие",
       addPersonalEventHint: "Ваше дело или заметка, клиенты не видят",
+      zoomTaller: "Выше",
+      zoomShorter: "Ниже",
+      zoomWider: "Шире",
+      zoomNarrower: "Уже",
+      zoomReset: "Обычный размер",
+      zoomHint: "Размер меняется двумя пальцами или Ctrl + колесо мыши",
       addClientBooking: "Запись пациента",
       addClientBookingHint: "Записать клиента на процедуру",
       selectClient: "Выбрать клиента",
@@ -2632,7 +2652,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       noteAdd: "Личная заметка",
       noteTitleNew: "Новая личная заметка",
       noteTitleEdit: "Личная заметка",
-      noteHint: "Заметку видите только вы. Клиенты её не видят, и время для записи не закрывается.",
+      noteHint: "Видите только вы. Указанное время закрывается для записи (заметка на весь день ничего не закрывает).",
       noteText: "Заметка",
       noteWholeDay: "На весь день",
       noteFrom: "Начало",
@@ -2724,6 +2744,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       invalid_services: "Выбранные услуги указаны неверно.",
       slot_unavailable: "Выбранное время больше недоступно.",
       slot_taken: "Это время уже занято. Выберите другое.",
+      personal_event_time: "В это время у вас личное событие. Выберите другое время или перенесите событие.",
       booking_status_conflict: "Это действие невозможно при текущем статусе записи.",
       reschedule_option_not_found: "Этот вариант устарел. Откройте список времени заново.",
       booking_not_owned_by_client: "Запись не принадлежит этому клиенту.",
@@ -2846,6 +2867,12 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       addWhat: "What to add?",
       addPersonalEvent: "Personal event",
       addPersonalEventHint: "Your own plan or note, clients do not see it",
+      zoomTaller: "Taller",
+      zoomShorter: "Shorter",
+      zoomWider: "Wider",
+      zoomNarrower: "Narrower",
+      zoomReset: "Normal size",
+      zoomHint: "Change the size with two fingers or Ctrl + mouse wheel",
       addClientBooking: "Client booking",
       addClientBookingHint: "Book a client for a treatment",
       selectClient: "Select client",
@@ -3551,7 +3578,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       noteAdd: "Private note",
       noteTitleNew: "New private note",
       noteTitleEdit: "Private note",
-      noteHint: "Only you see this note. Clients never see it and it does not block booking time.",
+      noteHint: "Only you see it. Its time is closed for bookings (a whole-day note closes nothing).",
       noteText: "Note",
       noteWholeDay: "For the whole day",
       noteFrom: "From",
@@ -3643,6 +3670,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       invalid_services: "Selected services are invalid.",
       slot_unavailable: "The selected time is no longer available.",
       slot_taken: "This time is already taken. Choose another one.",
+      personal_event_time: "You have a personal event at this time. Choose another time or move the event.",
       booking_status_conflict: "This action isn't allowed for the booking's current status.",
       reschedule_option_not_found: "This option is out of date. Open the list of times again.",
       booking_not_owned_by_client: "This booking doesn't belong to this client.",

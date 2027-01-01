@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import { Plus, UserRound } from "lucide-react";
 import type { Booking } from "@/types/domain";
 import type { CalendarDaySchedule } from "@/lib/availability/calendarSchedule";
@@ -12,8 +12,10 @@ import { formatCompactDate, formatWeekdayShort, toDateKey } from "./calendarUtil
 
 /**
  * Height of one 30-minute row (also the touch target) is the CSS variable
- * --row: 44px; in the week on phones and tablets less, so that the whole week
- * fits the screen width and a day takes fewer swipes.
+ * --row: 44px (--row-base); in the week on phones and tablets less, so that
+ * the whole week fits the screen width and a day takes fewer swipes. The
+ * doctor's two-finger zoom multiplies it (zoom.y) and widens the columns
+ * (zoom.x, the grid then scrolls sideways with the hours column fixed).
  */
 const rowsHeight = (count: number, minusPx = 0) =>
   `calc(var(--row) * ${count}${minusPx ? ` - ${minusPx}px` : ""})`;
@@ -86,7 +88,31 @@ type DayNote = CalendarDaySchedule["notes"][number];
  * events): one strong colour that no treatment category uses, so it never
  * looks like a client's booking (Jan 2027).
  */
-const PERSONAL_CLASS = "border-purple-800 bg-purple-600 text-white";
+const PERSONAL_CLASS = "border-[#6d4f93] bg-[#8b6bb1] text-white";
+
+/**
+ * Bookings as solid blocks with white text, like events in Google Calendar:
+ * the dark shade of the treatment category's colour (Jan 2027).
+ */
+const DARK_BY_COLOR: Record<string, string> = {
+  gray: "border-slate-800 bg-slate-600",
+  rose: "border-rose-800 bg-rose-600",
+  pink: "border-pink-800 bg-pink-600",
+  sky: "border-sky-800 bg-sky-600",
+  violet: "border-violet-900 bg-violet-700",
+  amber: "border-amber-900 bg-amber-700",
+  yellow: "border-yellow-900 bg-yellow-700",
+  emerald: "border-emerald-800 bg-emerald-600",
+  green: "border-green-800 bg-green-600",
+  indigo: "border-indigo-800 bg-indigo-600",
+  cyan: "border-cyan-900 bg-cyan-700",
+  orange: "border-orange-800 bg-orange-600",
+  teal: "border-teal-800 bg-teal-600",
+  fuchsia: "border-fuchsia-800 bg-fuchsia-600",
+  lime: "border-lime-900 bg-lime-700",
+  red: "border-red-800 bg-red-600",
+  stone: "border-stone-800 bg-stone-600"
+};
 
 /** An all-day Google event at the top of a day column. */
 function GoogleEventChip({ event, label, compact }: { event: GoogleDayEvent; label: string; compact: boolean }) {
@@ -111,7 +137,8 @@ export default function CalendarTimeGrid({
   onSelectBooking,
   onSelectFreeSlot,
   onSelectDay,
-  onSelectNote
+  onSelectNote,
+  zoom = { x: 1, y: 1 }
 }: {
   days: Date[];
   bookingsByDate: Record<string, Booking[]>;
@@ -122,6 +149,8 @@ export default function CalendarTimeGrid({
   onSelectDay: (dateKey: string) => void;
   /** Opens one of the doctor's private notes for editing. */
   onSelectNote: (dateKey: string, note: DayNote) => void;
+  /** Two-finger zoom: x widens the columns, y makes the rows taller (1 = normal). */
+  zoom?: { x: number; y: number };
 }) {
   const { language, t } = useLanguage();
   const [nowMinutes, setNowMinutes] = useState<number | null>(null);
@@ -194,14 +223,20 @@ export default function CalendarTimeGrid({
 
   return (
     <div
-      className={`overflow-hidden border border-champagne/70 bg-porcelain shadow-soft ${
+      className={`overflow-y-hidden border border-champagne/70 bg-porcelain shadow-soft ${zoom.x > 1 ? "overflow-x-auto" : "overflow-x-hidden"} ${
         isWeek
-          ? "-mx-3 rounded-2xl [--row:36px] [--times:1.9rem] sm:mx-0 lg:rounded-[2rem] lg:[--row:44px] lg:[--times:3.5rem]"
-          : "rounded-[2rem] [--row:44px] [--times:3.5rem]"
+          ? "-mx-3 rounded-2xl [--row-base:36px] [--times:1.9rem] sm:mx-0 lg:rounded-[2rem] lg:[--row-base:44px] lg:[--times:3.5rem]"
+          : "rounded-[2rem] [--row-base:44px] [--times:3.5rem]"
       }`}
+      style={{ "--row": `calc(var(--row-base) * ${zoom.y})` } as CSSProperties}
       data-testid={isWeek ? "calendar-week-grid" : "calendar-day-grid"}
+      data-zoom-x={zoom.x.toFixed(2)}
+      data-zoom-y={zoom.y.toFixed(2)}
     >
-      <div className="min-w-full" style={{ display: "grid", gridTemplateColumns: columns }}>
+      <div
+        className="min-w-full"
+        style={{ display: "grid", gridTemplateColumns: columns, width: zoom.x > 1 ? `${zoom.x * 100}%` : undefined }}
+      >
         <div className="sticky left-0 z-20 border-b border-champagne/70 bg-pearl" />
         {days.map((date, index) => {
           const dateKey = dateKeys[index];
@@ -384,15 +419,16 @@ export default function CalendarTimeGrid({
               {dayBookings.map(({ booking, start, end, lane, lanes }) => {
                 const style = BOOKING_STATUS_STYLES[booking.status];
                 const faded = booking.status === "cancelled" || booking.status === "no_show";
-                // Agreed visits by treatment category; the dot and the other statuses keep the status colours.
+                // Every booking in the dark shade of its category; the dot keeps the status
+                // colour, and a visit still waiting for an answer has a dashed edge.
                 const category = getCategoryMeta(bookingCategory(booking));
-                const agreed = booking.status === "confirmed" || booking.status === "completed";
+                const waiting = booking.status === "pending" || booking.status === "reschedule_requested";
                 return (
                   <button
                     key={booking.id}
                     type="button"
                     onClick={() => onSelectBooking(booking)}
-                    className={`absolute z-[5] overflow-hidden border text-left shadow-sm transition hover:z-10 hover:shadow-soft ${isWeek ? "flex flex-col justify-start rounded-md px-0.5 py-0.5 lg:block lg:rounded-xl lg:px-2 lg:py-1" : "rounded-xl px-2 py-1"} ${agreed ? `${isWeek ? "border-l-[3px] lg:border-l-4" : "border-l-4"} ${category.badgeClass} ${category.cardClass}` : style.panelClass} ${faded ? "opacity-60" : ""}`}
+                    className={`absolute z-[5] overflow-hidden border text-left shadow-sm transition hover:z-10 hover:shadow-soft ${isWeek ? "flex flex-col justify-start rounded-md px-0.5 py-0.5 lg:block lg:rounded-xl lg:px-2 lg:py-1" : "rounded-xl px-2 py-1"} ${isWeek ? "border-l-[3px] lg:border-l-4" : "border-l-4"} ${DARK_BY_COLOR[category.color] ?? DARK_BY_COLOR.gray} text-white ${waiting ? "border-dashed" : ""} ${faded ? "opacity-60" : ""}`}
                     style={{
                       top: top(start, 1),
                       height: span(start, end, 1, 2),
@@ -400,6 +436,7 @@ export default function CalendarTimeGrid({
                       width: `calc(${100 / lanes}% - 2px)`
                     }}
                     data-testid={`calendar-booking-${booking.id}`}
+                    data-waiting={waiting ? "true" : undefined}
                   >
                     {isWeek ? (
                       <span className="block lg:hidden">
@@ -417,13 +454,13 @@ export default function CalendarTimeGrid({
                     ) : null}
                     <span className={isWeek ? "hidden lg:block" : "block"}>
                     <span className="flex items-center gap-1.5 text-[11px] font-bold">
-                      <span className={`h-2 w-2 shrink-0 rounded-full ${style.dotClass}`} aria-hidden="true" />
+                      <span className={`h-2 w-2 shrink-0 rounded-full ring-1 ring-white ${style.dotClass}`} aria-hidden="true" />
                       {booking.startTime}–{booking.endTime}
                     </span>
                     <span className={`block truncate text-xs font-semibold ${faded ? "line-through" : ""}`}>
                       {`${booking.firstName} ${booking.lastName}`.trim()}
                     </span>
-                    <span className="block truncate text-[11px] text-graphite/65">
+                    <span className="block truncate text-[11px] text-white/80">
                       {booking.servicesSnapshot.map((service) => service.name[language]).join(", ")}
                     </span>
                     </span>
@@ -431,23 +468,34 @@ export default function CalendarTimeGrid({
                 );
               })}
 
-              {/* Notes never block time: a small chip at the right edge, above the bookings. */}
+              {/* A personal event with a time closes that time: a full block like a booking, in the personal colour. */}
               {timedNotes.map((note) => (
                 <button
                   key={note.id}
                   type="button"
                   onClick={() => onSelectNote(dateKey, note)}
-                  className={`absolute z-[8] flex max-w-[55%] items-center gap-1 overflow-hidden rounded-lg border text-left text-[11px] font-semibold shadow-sm ${PERSONAL_CLASS} ${isWeek ? "right-0 px-0.5 lg:right-1 lg:px-1.5" : "right-1 px-1.5"}`}
+                  className={`absolute inset-x-0 z-[5] overflow-hidden border text-left font-semibold shadow-sm transition hover:z-10 hover:shadow-soft ${PERSONAL_CLASS} ${isWeek ? "rounded-md border-l-[3px] px-0.5 py-0.5 lg:rounded-xl lg:border-l-4 lg:px-2 lg:py-1" : "rounded-xl border-l-4 px-2 py-1"}`}
                   style={{
-                    top: top(toMinutes(note.startTime!), 2),
-                    height: rowsHeight(Math.min(1, Math.max(0.5, (toMinutes(note.endTime!) - toMinutes(note.startTime!)) / STEP)), 4)
+                    top: top(toMinutes(note.startTime!), 1),
+                    height: span(toMinutes(note.startTime!), toMinutes(note.endTime!), 1, 2)
                   }}
                   title={`${t.calendar.addPersonalEvent} ${note.startTime}–${note.endTime} · ${note.text}`}
                   data-testid="calendar-note"
                   data-personal="true"
                 >
-                  <UserRound className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  <span className={`truncate ${isWeek ? "hidden lg:inline" : ""}`}>{note.text}</span>
+                  {isWeek ? (
+                    <span className="block lg:hidden">
+                      <span className="block text-[9px] font-bold leading-tight">{note.startTime}</span>
+                      <span className="block break-words text-[10px] leading-[1.2]">{note.text}</span>
+                    </span>
+                  ) : null}
+                  <span className={isWeek ? "hidden lg:block" : "block"}>
+                    <span className="flex items-center gap-1.5 text-[11px] font-bold">
+                      <UserRound className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      {note.startTime}–{note.endTime}
+                    </span>
+                    <span className="block truncate text-xs">{note.text}</span>
+                  </span>
                 </button>
               ))}
 

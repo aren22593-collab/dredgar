@@ -4,7 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
+  ChevronsDownUp,
+  ChevronsLeftRight,
+  ChevronsRightLeft,
+  ChevronsUpDown,
   RefreshCw,
+  RotateCcw,
   Sparkles,
   UserRound
 } from "lucide-react";
@@ -63,6 +68,15 @@ const formatSyncTime = (iso?: string) =>
   iso ? new Date(iso).toLocaleString("sv-SE", { dateStyle: "short", timeStyle: "short" }) : "—";
 
 const viewStorageKey = "dr_edgar_admin_calendar_view";
+const zoomStorageKey = "dr_edgar_admin_calendar_zoom";
+
+/** Two-finger / Ctrl+wheel zoom of the week and day grid: x = column width, y = row height. */
+type CalendarZoom = { x: number; y: number };
+const NORMAL_ZOOM: CalendarZoom = { x: 1, y: 1 };
+const clampZoom = (zoom: CalendarZoom): CalendarZoom => ({
+  x: Math.round(Math.min(3, Math.max(1, zoom.x)) * 100) / 100,
+  y: Math.round(Math.min(2.5, Math.max(0.6, zoom.y)) * 100) / 100
+});
 const viewModes: CalendarViewMode[] = ["day", "week", "month"];
 
 
@@ -93,6 +107,35 @@ export default function AdminCalendar() {
   /** "Add" first asks: personal event or client booking (date, and time when a slot was tapped). */
   const [addChoice, setAddChoice] = useState<{ dateKey: string; startTime?: string } | null>(null);
   const [dayHoursOpen, setDayHoursOpen] = useState(false);
+  const [zoom, setZoomState] = useState<CalendarZoom>(NORMAL_ZOOM);
+  const zoomRef = useRef<CalendarZoom>(NORMAL_ZOOM);
+  const setZoom = useCallback((next: CalendarZoom) => {
+    const clamped = clampZoom(next);
+    zoomRef.current = clamped;
+    setZoomState(clamped);
+    try {
+      window.localStorage.setItem(zoomStorageKey, JSON.stringify(clamped));
+    } catch {
+      // Private mode: the size is just not remembered.
+    }
+  }, []);
+
+  // The size chosen last time, on this device.
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      try {
+        const stored = JSON.parse(window.localStorage.getItem(zoomStorageKey) ?? "null") as CalendarZoom | null;
+        if (stored && Number.isFinite(stored.x) && Number.isFinite(stored.y)) {
+          const clamped = clampZoom(stored);
+          zoomRef.current = clamped;
+          setZoomState(clamped);
+        }
+      } catch {
+        // Nothing stored or unreadable: the normal size.
+      }
+    }, 0);
+    return () => window.clearTimeout(timeoutId);
+  }, []);
 
   const visibleRange = useMemo(
     () => getRangeForView(visibleDate, viewMode),
@@ -312,19 +355,27 @@ export default function AdminCalendar() {
   const wheelSum = useRef(0);
   const wheelLock = useRef(0);
   const movePeriodRef = useRef<(direction: number) => void>(() => undefined);
+  /** True while two fingers are on the calendar (a zoom, not a swipe). */
+  const pinching = useRef(false);
   useEffect(() => {
     movePeriodRef.current = movePeriod;
   });
 
   const onSwipeDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
+    // A second finger: the swipe becomes a zoom.
+    if (pinching.current || (swipeStart.current && swipeStart.current.id !== event.pointerId)) {
+      swipeStart.current = null;
+      if (swipeRef.current) swipeRef.current.style.transform = "";
+      return;
+    }
     swipeStart.current = { x: event.clientX, y: event.clientY, id: event.pointerId };
     swiped.current = false;
   };
   const onSwipeMove = (event: React.PointerEvent<HTMLDivElement>) => {
     const start = swipeStart.current;
     const element = swipeRef.current;
-    if (!start || start.id !== event.pointerId || !element) return;
+    if (!start || start.id !== event.pointerId || !element || pinching.current) return;
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
     if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.5) {
@@ -364,6 +415,14 @@ export default function AdminCalendar() {
     const element = swipeRef.current;
     if (!element) return;
     const onWheel = (event: WheelEvent) => {
+      // Trackpad pinch (Chrome, Firefox) and Ctrl + mouse wheel: bigger / smaller.
+      if (event.ctrlKey || event.metaKey) {
+        event.preventDefault();
+        const factor = Math.exp(-event.deltaY * (event.deltaMode === 1 ? 0.05 : 0.01));
+        const current = zoomRef.current;
+        setZoom({ x: current.x * factor, y: current.y * factor });
+        return;
+      }
       if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
       // Sideways: ours (this also stops the browser's "back" gesture).
       event.preventDefault();
@@ -375,9 +434,80 @@ export default function AdminCalendar() {
         wheelLock.current = Date.now() + 700;
       }
     };
+
+    // Two fingers: spreading them sideways widens the days, up and down makes
+    // the hours taller; pinching makes them smaller again.
+    let pinch: { dx: number; dy: number; zoom: CalendarZoom } | null = null;
+    let frame = 0;
+    let pending: CalendarZoom | null = null;
+    const apart = (event: TouchEvent) => ({
+      dx: Math.abs(event.touches[0].clientX - event.touches[1].clientX),
+      dy: Math.abs(event.touches[0].clientY - event.touches[1].clientY)
+    });
+    const onTouchStart = (event: TouchEvent) => {
+      if (event.touches.length !== 2) return;
+      event.preventDefault();
+      pinching.current = true;
+      swipeStart.current = null;
+      element.style.transform = "";
+      pinch = { ...apart(event), zoom: zoomRef.current };
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      if (!pinch || event.touches.length < 2) return;
+      event.preventDefault();
+      const now = apart(event);
+      pending = {
+        x: pinch.dx > 40 ? (pinch.zoom.x * now.dx) / pinch.dx : pinch.zoom.x,
+        y: pinch.dy > 40 ? (pinch.zoom.y * now.dy) / pinch.dy : pinch.zoom.y
+      };
+      if (!frame) {
+        frame = window.requestAnimationFrame(() => {
+          frame = 0;
+          if (pending) setZoom(pending);
+        });
+      }
+    };
+    const onTouchEnd = (event: TouchEvent) => {
+      if (event.touches.length < 2) pinch = null;
+      if (event.touches.length === 0 && pinching.current) {
+        // The taps of a zoom must not open a free time or a booking.
+        swiped.current = true;
+        window.setTimeout(() => {
+          pinching.current = false;
+          swiped.current = false;
+        }, 300);
+      }
+    };
+    // Safari on a Mac trackpad: pinch arrives as gesture events.
+    let gestureZoom: CalendarZoom | null = null;
+    const onGestureStart = (event: Event) => {
+      event.preventDefault();
+      gestureZoom = pinch ? null : zoomRef.current;
+    };
+    const onGestureChange = (event: Event) => {
+      event.preventDefault();
+      const scale = (event as Event & { scale?: number }).scale ?? 1;
+      if (gestureZoom && !pinch) setZoom({ x: gestureZoom.x * scale, y: gestureZoom.y * scale });
+    };
+
     element.addEventListener("wheel", onWheel, { passive: false });
-    return () => element.removeEventListener("wheel", onWheel);
-  }, [loading]);
+    element.addEventListener("touchstart", onTouchStart, { passive: false });
+    element.addEventListener("touchmove", onTouchMove, { passive: false });
+    element.addEventListener("touchend", onTouchEnd);
+    element.addEventListener("touchcancel", onTouchEnd);
+    element.addEventListener("gesturestart", onGestureStart);
+    element.addEventListener("gesturechange", onGestureChange);
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      element.removeEventListener("wheel", onWheel);
+      element.removeEventListener("touchstart", onTouchStart);
+      element.removeEventListener("touchmove", onTouchMove);
+      element.removeEventListener("touchend", onTouchEnd);
+      element.removeEventListener("touchcancel", onTouchEnd);
+      element.removeEventListener("gesturestart", onGestureStart);
+      element.removeEventListener("gesturechange", onGestureChange);
+    };
+  }, [loading, setZoom]);
 
   const handleSelectDay = (dateKey: string) => {
     setSelectedDateKey(dateKey);
@@ -575,12 +705,48 @@ export default function AdminCalendar() {
       ) : null}
 
       <section className="-mx-3 overflow-hidden rounded-[2rem] border border-champagne/70 bg-white/72 p-3 shadow-premium sm:mx-0 sm:p-4">
-        <p className="mb-2 flex items-center gap-2 px-1 text-xs font-semibold text-graphite/70" data-testid="calendar-personal-legend">
-          <span className="inline-flex h-4 w-4 items-center justify-center rounded bg-purple-600 text-white" aria-hidden="true">
-            <UserRound className="h-3 w-3" />
-          </span>
-          {t.calendar.addPersonalEvent}
-        </p>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
+          <p className="flex items-center gap-2 text-xs font-semibold text-graphite/70" data-testid="calendar-personal-legend">
+            <span className="inline-flex h-4 w-4 items-center justify-center rounded bg-[#8b6bb1] text-white" aria-hidden="true">
+              <UserRound className="h-3 w-3" />
+            </span>
+            {t.calendar.addPersonalEvent}
+          </p>
+          {viewMode !== "month" ? (
+            <div className="flex items-center gap-1" title={t.calendar.zoomHint} data-testid="calendar-zoom-controls">
+              {([
+                ["shorter", t.calendar.zoomShorter, ChevronsDownUp, { ...zoom, y: zoom.y / 1.25 }],
+                ["taller", t.calendar.zoomTaller, ChevronsUpDown, { ...zoom, y: zoom.y * 1.25 }],
+                ["narrower", t.calendar.zoomNarrower, ChevronsRightLeft, { ...zoom, x: zoom.x / 1.25 }],
+                ["wider", t.calendar.zoomWider, ChevronsLeftRight, { ...zoom, x: zoom.x * 1.25 }]
+              ] as const).map(([key, label, Icon, next]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setZoom(next)}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-champagne/70 bg-white text-graphite transition hover:bg-pearl"
+                  aria-label={label}
+                  title={`${label} · ${t.calendar.zoomHint}`}
+                  data-testid={`calendar-zoom-${key}`}
+                >
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                </button>
+              ))}
+              {zoom.x !== 1 || zoom.y !== 1 ? (
+                <button
+                  type="button"
+                  onClick={() => setZoom(NORMAL_ZOOM)}
+                  className="inline-flex h-9 items-center gap-1 rounded-xl border border-champagne/70 bg-white px-2 text-xs font-semibold text-graphite transition hover:bg-pearl"
+                  title={t.calendar.zoomReset}
+                  data-testid="calendar-zoom-reset"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t.calendar.zoomReset}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
         <div
           ref={swipeRef}
           className="touch-pan-y select-none transition-transform duration-150"
@@ -616,6 +782,7 @@ export default function AdminCalendar() {
             onSelectFreeSlot={(dateKey, startTime) => openAddChoice(dateKey, startTime)}
             onSelectDay={openDaySettings}
             onSelectNote={(dateKey, note) => setNoteDraft({ ...note, date: dateKey })}
+            zoom={zoom}
           />
         )}
         </div>

@@ -78,8 +78,17 @@ test.describe("calendar: swipe weeks, tap a day for its settings, personal event
       // The personal event has its own colour, unlike bookings.
       const personal = page.getByTestId(`calendar-column-${date}`).getByTestId("calendar-note");
       await expect(personal).toHaveAttribute("data-personal", "true");
-      await expect(personal).toHaveClass(/bg-purple-600/);
+      await expect(personal).toHaveClass(/bg-\[#8b6bb1\]/);
       await expect(page.getByTestId("calendar-personal-legend")).toBeVisible();
+      // Its time is closed: no free time 12:00 or 12:30 that day, and the doctor cannot book over it.
+      await expect(page.getByTestId(`free-slot-${date}-12:00`)).toHaveCount(0);
+      await expect(page.getByTestId(`free-slot-${date}-12:30`)).toHaveCount(0);
+      // (From the test, not the page: a refused request would be a console error there.)
+      const over = await page.request.post("/api/admin/bookings/manual", {
+        data: { fullName: "Անձնական Թեստ", phone: "+37494777124", selectedServiceIds: ["consultation-primary"], date, startTime: "12:00", endTime: "12:30", status: "confirmed" }
+      });
+      expect(over.status()).toBe(409);
+      expect((await over.json()).code).toBe("personal_event_time");
 
       // A tap on the day at the top: date, "Day off" and "Special hours", Cancel / Save.
       await page.getByTestId(`calendar-day-header-${date}`).click();
@@ -125,4 +134,84 @@ test.describe("calendar: swipe weeks, tap a day for its settings, personal event
       expect(errors).toEqual([]);
     });
   }
+
+  test("size: buttons, Ctrl + wheel and two fingers make the grid taller / wider; bookings are dark with white text", async ({ page, context }) => {
+    const errors = trackPageErrors(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await loginAsAdmin(page);
+    await page.evaluate(() => window.localStorage.removeItem("dr_edgar_admin_calendar_zoom"));
+    const date = nextWeekday(new Date(), 17);
+    const created = await page.evaluate(async (date) => {
+      const response = await fetch("/api/admin/bookings/manual", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fullName: "Չափս Թեստ", phone: "+37494777123", selectedServiceIds: ["consultation-primary"], date, startTime: "12:00", endTime: "12:30", status: "confirmed" })
+      });
+      return response.json();
+    }, date);
+    await showWeekOf(page, date);
+
+    const booking = page.getByTestId(`calendar-booking-${created.booking.id}`);
+    await expect(booking).toHaveClass(/text-white/);
+    await expect(booking).toHaveClass(/bg-slate-600/);
+
+    const grid = page.getByTestId("calendar-week-grid");
+    const height = async () => (await booking.boundingBox())!.height;
+    const width = async () => (await grid.locator("> div").boundingBox())!.width;
+    const baseHeight = await height();
+    const baseWidth = await width();
+
+    await page.getByTestId("calendar-zoom-taller").click();
+    await expect.poll(height).toBeGreaterThan(baseHeight * 1.2);
+    await page.getByTestId("calendar-zoom-wider").click();
+    await expect.poll(width).toBeGreaterThan(baseWidth * 1.2);
+    // The time column stays and the days scroll sideways.
+    expect(await grid.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+
+    // The size is remembered on this device.
+    await page.reload();
+    await expect(page.getByTestId("calendar-zoom-reset")).toBeVisible();
+    await page.getByTestId("calendar-zoom-reset").click();
+    await expect(page.getByTestId("calendar-zoom-reset")).toHaveCount(0);
+    await expect(grid).toHaveAttribute("data-zoom-y", "1.00");
+
+    // Ctrl + mouse wheel (and a trackpad pinch): bigger, then smaller.
+    await page.getByTestId("calendar-swipe-area").hover();
+    await page.keyboard.down("Control");
+    await page.mouse.wheel(0, -100);
+    await page.keyboard.up("Control");
+    await expect.poll(async () => Number(await grid.getAttribute("data-zoom-y"))).toBeGreaterThan(1.5);
+    await page.keyboard.down("Control");
+    await page.mouse.wheel(0, 100);
+    await page.keyboard.up("Control");
+    await expect.poll(async () => Number(await grid.getAttribute("data-zoom-y"))).toBeLessThan(1.1);
+    await page.getByTestId("calendar-zoom-reset").click().catch(() => undefined);
+
+    // Two fingers on a touch screen: spread up and down = taller, sideways = wider.
+    const area = page.getByTestId("calendar-swipe-area");
+    await area.scrollIntoViewIfNeeded();
+    const box = (await area.boundingBox())!;
+    const cx = box.x + box.width / 2;
+    const cy = Math.max(box.y, 0) + 250;
+    const cdp = await context.newCDPSession(page);
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd", points: Array<{ x: number; y: number }>) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+    await touch("touchStart", [{ x: cx, y: cy - 50 }, { x: cx + 5, y: cy + 50 }]);
+    for (let step = 1; step <= 5; step += 1) {
+      await touch("touchMove", [{ x: cx, y: cy - 50 - step * 10 }, { x: cx + 5, y: cy + 50 + step * 10 }]);
+    }
+    await touch("touchEnd", []);
+    await expect.poll(async () => Number(await grid.getAttribute("data-zoom-y"))).toBeGreaterThan(1.5);
+    await expect(grid).toHaveAttribute("data-zoom-x", "1.00");
+    await touch("touchStart", [{ x: cx - 100, y: cy }, { x: cx + 100, y: cy + 5 }]);
+    for (let step = 1; step <= 5; step += 1) {
+      await touch("touchMove", [{ x: cx - 100 - step * 20, y: cy }, { x: cx + 100 + step * 20, y: cy + 5 }]);
+    }
+    await touch("touchEnd", []);
+    await expect.poll(async () => Number(await grid.getAttribute("data-zoom-x"))).toBeGreaterThan(1.5);
+    // A zoom never opens a free time.
+    await expect(page.getByTestId("add-choice-modal")).toHaveCount(0);
+    await page.getByTestId("calendar-zoom-reset").click();
+    expect(errors).toEqual([]);
+  });
 });
