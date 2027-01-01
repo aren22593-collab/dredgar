@@ -403,6 +403,7 @@ export const settingsSchema = z.object({
   phone: z.string().min(1),
   instagramUrl: optionalUrlSchema,
   googleCalendarId: z.string().optional(),
+  googleBookingsCalendarId: z.string().trim().max(300).optional(),
   telegramChatId: z.string().optional(),
   googleCalendarEnabled: z.boolean(),
   bookingHorizonDays: z.number().int().min(7).max(120).default(60),

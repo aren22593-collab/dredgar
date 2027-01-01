@@ -13,7 +13,8 @@ const fake = {
   updated: [] as Array<{ eventId: string; startTime?: string }>,
   onCreate: undefined as ((bookingId: string) => Promise<void>) | undefined,
   failList: false,
-  calendarId: undefined as string | undefined
+  calendarId: undefined as string | undefined,
+  moved: undefined as string[] | undefined
 };
 
 vi.mock("./googleCalendarProvider", async (importOriginal) => {
@@ -22,6 +23,10 @@ vi.mock("./googleCalendarProvider", async (importOriginal) => {
     configured: true,
     get calendarId() {
       return fake.calendarId;
+    },
+    get moveToBookingsCalendar() {
+      const moved = fake.moved;
+      return moved ? async (id: string) => void moved.push(id) : undefined;
     },
     async getBusyEvents() {
       return [];
@@ -290,5 +295,24 @@ describe("event colours", () => {
       { id: "sleep", colorId: "8" },
       { id: "gym", colorId: "10" }
     ]);
+  });
+});
+
+describe("a separate calendar for bookings", () => {
+  it("moves the bookings' events there and leaves the doctor's own ones", async () => {
+    fake.moved = [];
+    fake.created = [];
+    fake.events = [doctorEvent("ev1"), doctorEvent("gym"), doctorEvent("ev2", { inBookingsCalendar: true })];
+    await appRepository.updateData((data) => ({
+      ...data,
+      bookings: [booking("b1", { googleCalendarEventId: "ev1" }), booking("b2", { googleCalendarEventId: "ev2", startTime: "15:00", endTime: "16:00" })]
+    }));
+    await syncGoogleCalendar(NOW);
+    expect(fake.moved).toEqual(["ev1"]);
+    expect(fake.created).toEqual([]);
+    const data = await appRepository.getData();
+    expect(data.bookings.map((item) => item.googleCalendarEventId)).toEqual(["ev1", "ev2"]);
+    expect(data.googleEvents.map((event) => event.id)).toEqual(["gym"]);
+    fake.moved = undefined;
   });
 });

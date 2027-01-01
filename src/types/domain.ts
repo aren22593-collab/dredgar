@@ -426,6 +426,11 @@ export type Settings = {
   instagramUrl: string;
   clinic?: Partial<ClinicProfile>;
   googleCalendarId?: string;
+  /**
+   * A separate Google calendar for the bookings, so they get their own colour in
+   * Apple Calendar (one colour per calendar). Empty = the main calendar.
+   */
+  googleBookingsCalendarId?: string;
   telegramChatId?: string;
   googleCalendarEnabled: boolean;
   bookingHorizonDays: number;

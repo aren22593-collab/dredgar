@@ -36,6 +36,8 @@ const PAST_DAYS = 7;
 const MIN_FUTURE_DAYS = 90;
 /** Booking events re-created per run at most (a long Google outage must not flood it). */
 const REPAIR_LIMIT = 20;
+/** Booking events moved to the separate calendar per run at most. */
+const MOVE_LIMIT = 40;
 /** Events coloured per run at most. */
 const COLOR_LIMIT = 20;
 /** A booking confirmed this recently may still be creating its own event. */
@@ -128,25 +130,31 @@ export function bookingsNeedingEvents(bookings: Booking[], today: string, now: D
  * should get. A colour chosen by hand is never changed; a repeating event is
  * coloured once, as a series; invitations from others are left alone.
  */
-export function eventsNeedingColor(events: GoogleApiEvent[], bookings: Booking[]): Array<{ id: string; colorId: string }> {
+export function eventsNeedingColor(
+  events: GoogleApiEvent[],
+  bookings: Booking[]
+): Array<{ id: string; colorId: string; inBookingsCalendar?: boolean }> {
   const bookingByEvent = new Map(
     bookings.flatMap((booking) => (booking.googleCalendarEventId ? [[booking.googleCalendarEventId, booking] as const] : []))
   );
-  const colors = new Map<string, string>();
+  const colors = new Map<string, { colorId: string; inBookingsCalendar?: boolean }>();
   for (const event of events) {
     if (!event.id || event.colorId || event.status === "cancelled") continue;
     const booking = bookingByEvent.get(event.id);
     if (booking) {
-      colors.set(event.id, bookingGoogleColor(booking));
+      colors.set(event.id, { colorId: bookingGoogleColor(booking), ...(event.inBookingsCalendar ? { inBookingsCalendar: true } : {}) });
     } else if (
       !event.extendedProperties?.private?.[BOOKING_EVENT_PROPERTY] &&
       event.organizer?.self !== false &&
       (event.eventType ?? "default") === "default"
     ) {
-      colors.set(event.recurringEventId ?? event.id, personalEventColor(event.summary ?? "").googleColor);
+      colors.set(event.recurringEventId ?? event.id, {
+        colorId: personalEventColor(event.summary ?? "").googleColor,
+        ...(event.inBookingsCalendar ? { inBookingsCalendar: true } : {})
+      });
     }
   }
-  return [...colors].map(([id, colorId]) => ({ id, colorId }));
+  return [...colors].map(([id, color]) => ({ id, ...color }));
 }
 
 /** Busy time from the mirrored events, for availability. */
@@ -289,10 +297,25 @@ export async function syncGoogleCalendar(now: Date = new Date()): Promise<Google
     }
   }
 
-  if (provider.setEventColor) {
-    for (const { id, colorId } of eventsNeedingColor(events, fresh.bookings).slice(0, COLOR_LIMIT)) {
+  // A separate calendar for bookings was chosen: their events still in the main one go there (same ids).
+  if (provider.moveToBookingsCalendar) {
+    const own = new Set(fresh.bookings.map((booking) => booking.googleCalendarEventId));
+    const toMove = events.filter((event) => !event.inBookingsCalendar && event.status !== "cancelled" && own.has(event.id));
+    for (const event of toMove.slice(0, MOVE_LIMIT)) {
       try {
-        await provider.setEventColor(id, colorId);
+        await provider.moveToBookingsCalendar(event.id);
+        event.inBookingsCalendar = true;
+      } catch (error) {
+        console.warn("[googleSync] could not move an event", error instanceof Error ? error.message : "Unknown error");
+        break;
+      }
+    }
+  }
+
+  if (provider.setEventColor) {
+    for (const { id, colorId, inBookingsCalendar } of eventsNeedingColor(events, fresh.bookings).slice(0, COLOR_LIMIT)) {
+      try {
+        await provider.setEventColor(id, colorId, inBookingsCalendar);
       } catch (error) {
         // Only a colour: never a reason to fail the sync.
         console.warn("[googleSync] could not colour an event", error instanceof Error ? error.message : "Unknown error");

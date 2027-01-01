@@ -25,6 +25,8 @@ export type GoogleApiEvent = {
   recurringEventId?: string;
   eventType?: string;
   organizer?: { self?: boolean };
+  /** Set by listEvents: the event is in the separate bookings calendar. */
+  inBookingsCalendar?: boolean;
   start?: { date?: string; dateTime?: string };
   end?: { date?: string; dateTime?: string };
   extendedProperties?: { private?: Record<string, string> };
@@ -42,7 +44,9 @@ export type GoogleCalendarProvider = {
   deleteCalendarEvent(eventId: string): Promise<void>;
   updateCalendarEvent(eventId: string, data: Partial<CalendarEventInput>): Promise<void>;
   /** Changes only the colour; nobody is notified. */
-  setEventColor?(eventId: string, colorId: string): Promise<void>;
+  setEventColor?(eventId: string, colorId: string, inBookingsCalendar?: boolean): Promise<void>;
+  /** Moves a booking's event from the main calendar to the bookings calendar (undefined when there is only one). */
+  moveToBookingsCalendar?(eventId: string): Promise<void>;
 };
 
 const calendarScope = "https://www.googleapis.com/auth/calendar";
@@ -217,7 +221,12 @@ function createGoogleCalendarProvider(settings: Settings): GoogleCalendarProvide
     });
   };
 
-  const eventsUrl = `${calendarBaseUrl}/calendars/${encodeURIComponent(config.calendarId)}/events`;
+  const eventsUrlOf = (calendarId: string) => `${calendarBaseUrl}/calendars/${encodeURIComponent(calendarId)}/events`;
+  const mainUrl = eventsUrlOf(config.calendarId);
+  const separate = settings.googleBookingsCalendarId?.trim();
+  const bookingsCalendarId = separate && separate !== config.calendarId ? separate : undefined;
+  // Bookings' own events; the same calendar unless a separate one is set.
+  const eventsUrl = bookingsCalendarId ? eventsUrlOf(bookingsCalendarId) : mainUrl;
 
   return {
     configured: true,
@@ -225,28 +234,34 @@ function createGoogleCalendarProvider(settings: Settings): GoogleCalendarProvide
 
     async listEvents(timeMin, timeMax) {
       const events: GoogleApiEvent[] = [];
-      let pageToken: string | undefined;
-      // A hard stop on pages: a calendar of ~25 000 events in the window is not real.
-      for (let page = 0; page < 10; page += 1) {
-        const params = new URLSearchParams({
-          timeMin,
-          timeMax,
-          singleEvents: "true",
-          showDeleted: "false",
-          maxResults: "2500"
-        });
-        if (pageToken) {
-          params.set("pageToken", pageToken);
-        }
-        const response = await authFetch(`${eventsUrl}?${params}`);
-        if (!response.ok) {
-          throw new Error(`Google list events failed: ${response.status} ${await response.text()}`);
-        }
-        const data = (await response.json()) as { items?: GoogleApiEvent[]; nextPageToken?: string };
-        events.push(...(data.items ?? []));
-        pageToken = data.nextPageToken;
-        if (!pageToken) {
-          break;
+      for (const url of bookingsCalendarId ? [mainUrl, eventsUrl] : [mainUrl]) {
+        let pageToken: string | undefined;
+        // A hard stop on pages: a calendar of ~25 000 events in the window is not real.
+        for (let page = 0; page < 10; page += 1) {
+          const params = new URLSearchParams({
+            timeMin,
+            timeMax,
+            singleEvents: "true",
+            showDeleted: "false",
+            maxResults: "2500"
+          });
+          if (pageToken) {
+            params.set("pageToken", pageToken);
+          }
+          const response = await authFetch(`${url}?${params}`);
+          if (!response.ok) {
+            throw new Error(`Google list events failed: ${response.status} ${await response.text()}`);
+          }
+          const data = (await response.json()) as { items?: GoogleApiEvent[]; nextPageToken?: string };
+          events.push(
+            ...(data.items ?? []).map((item) =>
+              bookingsCalendarId && url === eventsUrl ? { ...item, inBookingsCalendar: true } : item
+            )
+          );
+          pageToken = data.nextPageToken;
+          if (!pageToken) {
+            break;
+          }
         }
       }
       return events;
@@ -260,7 +275,7 @@ function createGoogleCalendarProvider(settings: Settings): GoogleCalendarProvide
           timeMin: clinicToUtc(dateFrom, "00:00").toISOString(),
           timeMax: clinicToUtc(addDays(dateTo, 1), "00:00").toISOString(),
           timeZone: getClinicTimeZone(),
-          items: [{ id: config.calendarId }]
+          items: [config.calendarId, ...(bookingsCalendarId ? [bookingsCalendarId] : [])].map((id) => ({ id }))
         })
       });
 
@@ -274,7 +289,7 @@ function createGoogleCalendarProvider(settings: Settings): GoogleCalendarProvide
       // freeBusy answers in UTC regardless of the requested timeZone; convert
       // to clinic wall-clock time and split events that cross midnight.
       return freeBusyToClinicSlots(
-        data.calendars?.[config.calendarId]?.busy ?? []
+        [config.calendarId, bookingsCalendarId].flatMap((id) => (id && data.calendars?.[id]?.busy) || [])
       );
     },
 
@@ -305,7 +320,7 @@ function createGoogleCalendarProvider(settings: Settings): GoogleCalendarProvide
 
     async deleteCalendarEvent(eventId) {
       const response = await authFetch(
-        `${calendarBaseUrl}/calendars/${encodeURIComponent(config.calendarId)}/events/${encodeURIComponent(eventId)}`,
+        `${eventsUrl}/${encodeURIComponent(eventId)}`,
         { method: "DELETE" }
       );
 
@@ -314,8 +329,20 @@ function createGoogleCalendarProvider(settings: Settings): GoogleCalendarProvide
       }
     },
 
-    async setEventColor(eventId, colorId) {
-      const response = await authFetch(`${eventsUrl}/${encodeURIComponent(eventId)}?sendUpdates=none`, {
+    ...(bookingsCalendarId
+      ? {
+          async moveToBookingsCalendar(eventId: string) {
+            const params = new URLSearchParams({ destination: bookingsCalendarId, sendUpdates: "none" });
+            const response = await authFetch(`${mainUrl}/${encodeURIComponent(eventId)}/move?${params}`, { method: "POST" });
+            if (!response.ok) {
+              throw new Error(`Google move event failed: ${response.status} ${(await response.text()).slice(0, 200)}`);
+            }
+          }
+        }
+      : {}),
+
+    async setEventColor(eventId, colorId, inBookingsCalendar) {
+      const response = await authFetch(`${inBookingsCalendar ? eventsUrl : mainUrl}/${encodeURIComponent(eventId)}?sendUpdates=none`, {
         method: "PATCH",
         body: JSON.stringify({ colorId })
       });
@@ -326,7 +353,7 @@ function createGoogleCalendarProvider(settings: Settings): GoogleCalendarProvide
 
     async updateCalendarEvent(eventId, data) {
       const response = await authFetch(
-        `${calendarBaseUrl}/calendars/${encodeURIComponent(config.calendarId)}/events/${encodeURIComponent(eventId)}`,
+        `${eventsUrl}/${encodeURIComponent(eventId)}`,
         {
           method: "PATCH",
           body: JSON.stringify(
