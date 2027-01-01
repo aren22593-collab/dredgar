@@ -139,11 +139,12 @@ export async function answerAttendance(params: {
     return { outcome: "confirmed", booking: updated };
   }
 
-  // "I can't come": the time is freed right away; the reason comes next.
+  // "I can't come": the time is freed right away. The reason is not asked
+  // (Jan 2, 2027); whatever the client writes later goes to the doctor.
   const { booking: cancelled } = await cancelBooking(booking.id, {
     cancelledBy: "client",
     notifyClient: false,
-    patch: { attendance: { ...attendance, reasonAskedAt: answeredAt } }
+    patch: { attendance }
   });
   await sendClientMessage({
     type: "attendance_ask_reason",
@@ -175,13 +176,6 @@ export async function recordDeclineReason(params: {
       }
     })) ?? params.booking;
 
-  await sendClientMessage({
-    type: "attendance_reason_thanks",
-    booking: updated,
-    channel: params.channel,
-    ignoreQuietHours: true,
-    dedupe: false
-  });
   await notifySafely("reason", () => notifyDoctorReason(updated), updated);
   return updated;
 }

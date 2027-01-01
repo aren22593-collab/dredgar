@@ -52,17 +52,9 @@ const defaultTemplateSeeds: Partial<Record<SmsType, { name: LocalizedText; body:
   attendance_ask_reason: {
     name: { hy: "Պատասխան՝ «Չեմ գա»", ru: "Ответ на «Не приду»", en: "Reply to \"I can't come\"" },
     body: {
-      hy: "Ձեր գրանցումը {{date}}, ժամը {{time}}-ին չեղարկվեց։ Խնդրում ենք մեկ հաղորդագրությամբ գրել պատճառը։ Նոր ժամի կարող եք գրանցվել ցանկացած պահի։",
-      ru: "Ваша запись на {{date}} в {{time}} отменена. Напишите, пожалуйста, одним сообщением, почему не получается прийти. Записаться на другое время можно в любой момент.",
-      en: "Your booking on {{date}} at {{time}} has been cancelled. Please tell us in one message why you can't come. You can book another time at any moment."
-    }
-  },
-  attendance_reason_thanks: {
-    name: { hy: "Շնորհակալություն պատճառի համար", ru: "Спасибо за причину", en: "Thanks for the reason" },
-    body: {
-      hy: "Շնորհակալություն, փոխանցեցինք բժշկին։",
-      ru: "Спасибо, мы передали врачу.",
-      en: "Thank you, we have passed it on to the doctor."
+      hy: "Ձեր գրանցումը {{date}}, ժամը {{time}}-ին չեղարկվեց։ Նոր ժամի կարող եք գրանցվել ցանկացած պահի։",
+      ru: "Ваша запись на {{date}} в {{time}} отменена. Записаться на другое время можно в любой момент.",
+      en: "Your booking on {{date}} at {{time}} has been cancelled. You can book another time at any moment."
     }
   },
   telegram_start_help: {
@@ -154,8 +146,13 @@ const defaultTemplateSeeds: Partial<Record<SmsType, { name: LocalizedText; body:
  */
 const TEMPLATE_REVISIONS: Partial<Record<SmsType, number>> = {
   booking_confirmation: 3,
-  booking_reminder: 2
+  booking_reminder: 2,
+  // Jan 2, 2027: no longer asks the client to write the reason.
+  attendance_ask_reason: 2
 };
+
+/** Message types that are no longer sent; stored texts of them are dropped. */
+const REMOVED_TEMPLATE_TYPES: SmsType[] = ["attendance_reply_hint", "attendance_reason_thanks"];
 
 /** Types that have an editable template in the admin, in display order. */
 export const TEMPLATE_TYPES = Object.keys(defaultTemplateSeeds) as SmsType[];
@@ -187,7 +184,8 @@ export const withMissingDefaultTemplates = (stored: SmsTemplate[]): SmsTemplate[
   const present = new Set(stored.map((template) => `${template.type}:${template.language}`));
   // SMS no longer asks "will you come?" (Jan 2, 2027): the "reply 1 / 2"
   // template is gone and {{replyHint}} is taken out of stored texts.
-  const upgraded = stored.filter((template) => template.type !== "attendance_reply_hint").map((row) => {
+  // Jan 2, 2027: the "thanks for the reason" message is gone too (the reason is not asked).
+  const upgraded = stored.filter((template) => !REMOVED_TEMPLATE_TYPES.includes(template.type)).map((row) => {
     const template = /\{\{\s*replyHint\s*\}\}/.test(row.body)
       ? { ...row, body: row.body.replace(/\s*\{\{\s*replyHint\s*\}\}/g, "").trim() }
       : row;

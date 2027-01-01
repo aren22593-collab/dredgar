@@ -148,3 +148,30 @@ describe("no SMS reply hint (Jan 2027)", () => {
     expect(result.every((t) => !t.body.includes("replyHint"))).toBe(true);
   });
 });
+
+describe("no reason request (Jan 2027)", () => {
+  it("drops stored thanks-for-the-reason texts and updates the cancel reply once", async () => {
+    const { withMissingDefaultTemplates, createDefaultSmsTemplates } = await import("./templates");
+    const old = [
+      ...createDefaultSmsTemplates().map((template) =>
+        template.type === "attendance_ask_reason"
+          ? { ...template, body: "Cancelled. Please write the reason.", revision: undefined }
+          : template
+      ),
+      {
+        id: "tmpl_attendance_reason_thanks",
+        type: "attendance_reason_thanks" as const,
+        name: "Thanks",
+        language: "hy" as const,
+        body: "Շնորհակալություն, փոխանցեցինք բժշկին։",
+        enabled: true,
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z"
+      }
+    ];
+    const result = withMissingDefaultTemplates(old);
+    expect(result.some((t) => t.type === "attendance_reason_thanks")).toBe(false);
+    const hy = result.find((t) => t.id === "tmpl_attendance_ask_reason")!;
+    expect(hy.body).toBe("Ձեր գրանցումը {{date}}, ժամը {{time}}-ին չեղարկվեց։ Նոր ժամի կարող եք գրանցվել ցանկացած պահի։");
+  });
+});

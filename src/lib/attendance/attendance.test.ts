@@ -75,8 +75,8 @@ describe("reminder text per channel", () => {
       template.language === "en" ? { ...template, enabled: false } : template
     );
     expect(
-      renderMessage(disabled, { type: "attendance_reason_thanks", language: "en", variables: {} })
-    ).toBe("Շնորհակալություն, փոխանցեցինք բժշկին։");
+      renderMessage(disabled, { type: "attendance_confirmed", language: "en", variables: {} })
+    ).toBe(renderMessage(templates, { type: "attendance_confirmed", language: "hy", variables: {} }));
   });
 });
 
@@ -240,7 +240,7 @@ describe("reminder -> answer -> reason (data copy)", () => {
     expect(data.smsQueue.some((item) => item.type === "attendance_confirmed" && item.bookingId === "b1")).toBe(true);
   });
 
-  it('"2" cancels the visit, frees the time and asks why; the next text is the reason', async () => {
+  it('"2" cancels the visit and frees the time; the reason is not asked, a later text goes to the doctor', async () => {
     const { handleIncomingText } = await import("./attendance");
     const { appRepository } = await import("@/lib/repositories/appRepository");
     const now = new Date("2026-10-19T16:00:00Z");
@@ -248,33 +248,31 @@ describe("reminder -> answer -> reason (data copy)", () => {
     const declined = await handleIncomingText({ channel: "sms", phone: "+37491000002", text: "2", now });
     expect(declined.handled).toBe("attendance");
 
-    let data = await appRepository.getData();
-    let b2 = data.bookings.find((item) => item.id === "b2")!;
+    const data = await appRepository.getData();
+    const b2 = data.bookings.find((item) => item.id === "b2")!;
     expect(b2.status).toBe("cancelled");
     expect(b2.cancelledBy).toBe("client");
     expect(b2.attendance?.status).toBe("declined");
-    // The usual "booking cancelled" text is replaced by the question.
+    expect(b2.attendance?.reasonAskedAt).toBeUndefined();
+    // One "your booking is cancelled" message, without asking for the reason.
     expect(data.smsQueue.some((item) => item.bookingId === "b2" && item.type === "booking_cancelled")).toBe(false);
-    expect(data.smsQueue.some((item) => item.bookingId === "b2" && item.type === "attendance_ask_reason")).toBe(true);
+    const sent = data.smsQueue.find((item) => item.bookingId === "b2" && item.type === "attendance_ask_reason")!;
+    expect(sent.message).toContain("չեղարկվեց");
+    expect(sent.message).not.toContain("պատճառ");
 
-    const reason = await handleIncomingText({ channel: "sms", phone: "+37491000002", text: "Заболела", now });
-    expect(reason.handled).toBe("reason");
-    data = await appRepository.getData();
-    b2 = data.bookings.find((item) => item.id === "b2")!;
-    expect(b2.cancellationReason).toBe("Заболела");
-    expect(b2.attendance?.reason).toBe("Заболела");
+    // The doctor heard about the cancellation at once.
+    const notice = doctorMessages().find((text) => text.includes("Клиент отказался от визита"))!;
+    expect(notice).toContain("Запись отменена, время свободно.");
+    expect(notice).not.toContain("Причину");
 
-    // The doctor heard about the cancellation at once, then got the reason.
-    expect(doctorMessages().some((text) => text.includes("Клиент отказался от визита"))).toBe(true);
-    expect(doctorMessages().some((text) => text.includes("«Заболела»"))).toBe(true);
-
-    // A later message is not a reason any more.
-    const other = await handleIncomingText({ channel: "sms", phone: "+37491000002", text: "Спасибо", now });
+    // A later message is not taken as a reason and nobody is thanked for it.
+    const other = await handleIncomingText({ channel: "sms", phone: "+37491000002", text: "Заболела", now });
     expect(other.handled).toBe("none");
+    expect((await appRepository.getData()).smsQueue.some((item) => (item.type as string) === "attendance_reason_thanks")).toBe(false);
     // The webhook forwards such a message to the doctor.
     const { handleUnknownClientMessage } = await import("@/lib/messaging/incoming");
-    await handleUnknownClientMessage({ channel: "sms", text: "Спасибо", client: telegramClient, sender: "+37491000002" });
-    expect(doctorMessages().at(-1)).toContain("«Спасибо»");
+    await handleUnknownClientMessage({ channel: "sms", text: "Заболела", client: telegramClient, sender: "+37491000002" });
+    expect(doctorMessages().at(-1)).toContain("«Заболела»");
   });
 
   it("marks reminders without an answer on the morning of the visit", async () => {

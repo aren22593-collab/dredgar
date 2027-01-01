@@ -62,7 +62,7 @@ export function buildMorningSummary(data: AppData, date: string): string | null 
     "",
     ...section("✅ Подтвердили, что придут", confirmed),
     ...section("❌ Отказались", declined, (booking) =>
-      booking.cancellationReason ? `\n   причина: «${booking.cancellationReason}»` : "\n   причину не написали"
+      booking.cancellationReason ? `\n   причина: «${booking.cancellationReason}»` : ""
     ),
     ...section("❓ Не ответили на напоминание", noAnswer),
     ...section("📌 Без напоминания (записаны поздно)", notAsked),
@@ -97,7 +97,7 @@ export async function notifyDoctorDeclined(booking: Booking) {
       servicesOf(booking) ? `💉 ${servicesOf(booking)}` : "",
       booking.attendance?.channel ? `📨 Ответ пришёл через ${CHANNEL_LABELS[booking.attendance.channel]}` : "",
       "",
-      "Запись отменена, время свободно. Причину пришлю, когда клиент ответит."
+      "Запись отменена, время свободно."
     ]
       .filter((part, index, all) => part !== "" || all[index - 1] !== "")
       .join("\n")
