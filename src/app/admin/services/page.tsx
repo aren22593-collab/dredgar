@@ -89,18 +89,27 @@ export default function AdminServicesPage() {
     return counts;
   }, [services, categoryMoves]);
 
+  // The filter list follows the category editor above at once (added,
+  // renamed, removed); a filter on a removed category falls back to "all".
+  const activeFilter = categoryFilter === "all" || categories.some((category) => category.id === categoryFilter) ? categoryFilter : "all";
+  const servicesPerCategory = useMemo(() => {
+    const counts = new Map<string, number>();
+    services.forEach((service) => counts.set(service.category, (counts.get(service.category) ?? 0) + 1));
+    return counts;
+  }, [services]);
+
   const shownServices = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase();
     return services.filter(
       (service) =>
-        (categoryFilter === "all" || service.category === categoryFilter) &&
+        (activeFilter === "all" || service.category === activeFilter) &&
         (!needle ||
           [service.name.hy, service.name.ru, service.name.en, categoryName(categories, service.category, language)]
             .join(" ")
             .toLocaleLowerCase()
             .includes(needle))
     );
-  }, [services, query, categoryFilter, categories, language]);
+  }, [services, query, activeFilter, categories, language]);
 
   // ---- Categories ----
   const editCategories = (next: ServiceCategory[]) => {
@@ -571,22 +580,23 @@ export default function AdminServicesPage() {
             data-testid="admin-services-search"
           />
         </label>
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-          {["all", ...savedCategories.map((category) => category.id)].map((id) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setCategoryFilter(id)}
-              aria-pressed={categoryFilter === id}
-              className={`min-h-10 shrink-0 rounded-full border px-4 text-sm font-semibold ${
-                categoryFilter === id ? "border-ink bg-ink text-white" : "border-champagne/70 bg-white text-graphite"
-              }`}
-            >
-              {id === "all" ? t.services.allCategories : categoryName(savedCategories, id, language)}
-              {id !== "all" ? <span className="ml-1.5 opacity-60">{countByCategory.get(id) ?? 0}</span> : null}
-            </button>
+        {/* One line: opens the list of every category, pick one to see its procedures. */}
+        <select
+          className="field-control min-h-12"
+          aria-label={t.services.allCategories}
+          value={activeFilter}
+          onChange={(event) => setCategoryFilter(event.target.value)}
+          data-testid="admin-services-category"
+        >
+          <option value="all">
+            {t.services.allCategories} ({services.length})
+          </option>
+          {categories.map((category) => (
+            <option key={category.id} value={category.id}>
+              {categoryName(categories, category.id, language) || t.services.newCategory} ({servicesPerCategory.get(category.id) ?? 0})
+            </option>
           ))}
-        </div>
+        </select>
       </section>
 
       <section className="grid gap-4 lg:grid-cols-2">

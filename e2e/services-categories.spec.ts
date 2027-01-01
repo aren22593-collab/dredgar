@@ -23,6 +23,9 @@ test.describe("admin: treatment categories, treatments and the client search", (
     const newRow = rows.last();
     const newId = ((await newRow.getAttribute("data-testid")) ?? "").replace("category-row-", "");
     await page.getByTestId(`category-name-${newId}-hy`).fill("Մազերի խնամք");
+    // The filter list under the editor follows it at once.
+    const filter = page.getByTestId("admin-services-category");
+    await expect(filter.locator(`option[value="${newId}"]`)).toContainText("Մազերի խնամք");
     // Rename a starting category in Russian.
     await page.getByTestId("category-edit-lips").click();
     await page.getByTestId("category-name-lips-ru").fill("Губы и контур");
@@ -40,6 +43,7 @@ test.describe("admin: treatment categories, treatments and the client search", (
     await page.getByTestId("category-move-target-collagen").selectOption("skincare");
     await page.getByTestId("category-delete-confirm-collagen").click();
     await expect(page.getByTestId("category-row-collagen")).toHaveCount(0);
+    await expect(filter.locator('option[value="collagen"]')).toHaveCount(0);
     await Promise.all([
       page.waitForResponse((response) => response.url().endsWith("/api/admin/service-categories") && response.request().method() === "PUT"),
       page.getByTestId("categories-save").click()
@@ -75,6 +79,11 @@ test.describe("admin: treatment categories, treatments and the client search", (
     await page.getByTestId("service-save").click();
     await expect(page.getByTestId(`admin-service-${added.id}`)).toContainText("60");
     await expect(page.getByTestId(`admin-service-${added.id}`)).toContainText("30 000");
+    // Picking a category in the one-line filter shows only its procedures.
+    await filter.selectOption(newId);
+    await expect(page.locator('[data-testid^="admin-service-edit-"]')).toHaveCount(1);
+    await expect(page.getByTestId(`admin-service-${added.id}`)).toBeVisible();
+    await filter.selectOption("all");
     await snap(page, "admin-services-categories-mobile-hy");
 
     // The booking page offers the new category and the renamed one.
