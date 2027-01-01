@@ -33,6 +33,8 @@ export type AdminErrorCode =
   | "booking_not_owned_by_client"
   | "invalid_file_type"
   | "file_too_large"
+  | "instagram_key_rejected"
+  | "instagram_unavailable"
   | "file_required"
   | "unsupported_file"
   | "rows_required"
@@ -1806,6 +1808,8 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       booking_not_owned_by_client: "Գրանցումը չի պատկանում այս հաճախորդին։",
       invalid_file_type: "Ֆայլի ձևաչափը թույլատրված չէ։",
       file_too_large: "Ֆայլը չափազանց մեծ է։",
+      instagram_key_rejected: "Instagram-ը չընդունեց բանալին։ Ստուգեք, որ ամբողջն եք պատճենել։",
+      instagram_unavailable: "Instagram-ը հիմա չի պատասխանում։ Փորձեք մի փոքր ուշ։",
       file_required: "Անհրաժեշտ է ընտրել ֆայլ։",
       unsupported_file: "Թույլատրվում են միայն .xlsx և .csv ֆայլերը։",
       rows_required: "Ներմուծելու տվյալներ չկան։",
@@ -2722,6 +2726,8 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       booking_not_owned_by_client: "Запись не принадлежит этому клиенту.",
       invalid_file_type: "Недопустимый тип файла.",
       file_too_large: "Файл слишком большой.",
+      instagram_key_rejected: "Instagram не принял ключ. Проверьте, что он скопирован целиком.",
+      instagram_unavailable: "Instagram сейчас не отвечает. Попробуйте чуть позже.",
       file_required: "Необходимо выбрать файл.",
       unsupported_file: "Поддерживаются только файлы .xlsx и .csv.",
       rows_required: "Нет данных для импорта.",
@@ -3638,6 +3644,8 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       booking_not_owned_by_client: "This booking doesn't belong to this client.",
       invalid_file_type: "This file type isn't allowed.",
       file_too_large: "The file is too large.",
+      instagram_key_rejected: "Instagram did not accept the key. Check that it was copied whole.",
+      instagram_unavailable: "Instagram is not answering now. Try a little later.",
       file_required: "Please choose a file.",
       unsupported_file: "Only .xlsx and .csv files are supported.",
       rows_required: "There is no data to import.",

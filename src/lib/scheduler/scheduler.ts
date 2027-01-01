@@ -9,6 +9,7 @@ import { holdLease } from "@/lib/storage/dataFile";
 import { getStorageDirectory } from "@/lib/storage/storageDirectory";
 import { appRepository } from "@/lib/repositories/appRepository";
 import { syncGoogleCalendarThrottled } from "@/lib/google/calendarSync";
+import { syncInstagramThrottled } from "@/lib/instagram/instagramSync";
 import { createDueReminders, dispatchDueMessages } from "@/lib/sms/smsService";
 import { utcToClinic } from "@/lib/time/clinicTime";
 import type { Settings } from "@/types/domain";
@@ -108,6 +109,8 @@ export async function runSchedulerTick(now: Date = new Date()): Promise<Schedule
   // Google Calendar both ways, every 2 minutes (lib/google/calendarSync.ts).
   // Last, so a slow Google never holds up reminders and messages.
   await step("googleSync", () => syncGoogleCalendarThrottled(now));
+  // New Instagram posts become hidden blog drafts, every 5 minutes.
+  await step("instagram", () => syncInstagramThrottled(now));
 
   return result;
 }

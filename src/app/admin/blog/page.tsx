@@ -4,6 +4,7 @@ import { type ChangeEvent, useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import { ArrowDown, ArrowUp, Eye, EyeOff, Film, ImagePlus, Pencil, Plus, Trash2, X, Youtube } from "lucide-react";
 import AdminShell from "@/components/admin/AdminShell";
+import InstagramBlogCard from "@/components/admin/InstagramBlogCard";
 import { languageOptions, type Language } from "@/data/translations";
 import { adminFetch } from "@/lib/admin/adminFetch";
 import { textIn, youtubeId } from "@/lib/blog/blog";
@@ -435,6 +436,7 @@ export default function AdminBlogPage() {
           {l.openSite}
         </a>
       </div>
+      {draft ? null : <InstagramBlogCard onBrought={() => void load()} />}
 
       {notice ? (
         <p
@@ -710,6 +712,14 @@ export default function AdminBlogPage() {
                   <span className={post.published ? "text-emerald-700" : "text-amber-700"}>
                     {post.published ? l.published : l.draft}
                   </span>
+                  {post.instagramUrl ? (
+                    <>
+                      {" · "}
+                      <a href={post.instagramUrl} target="_blank" rel="noopener noreferrer" className="text-sky-800 underline">
+                        Instagram
+                      </a>
+                    </>
+                  ) : null}
                 </p>
                 <h2 className="mt-1 text-lg font-semibold text-ink [overflow-wrap:anywhere]">
                   {textIn(post.title, adminLanguage)}

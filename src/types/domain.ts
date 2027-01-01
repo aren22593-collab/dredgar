@@ -518,6 +518,9 @@ export type BlogPost = {
   /** Photos and videos under the text, each with its caption. */
   media?: BlogMedia[];
   published: boolean;
+  /** Brought from the doctor's Instagram (as a hidden draft): the post there. */
+  instagramId?: string;
+  instagramUrl?: string;
   /** The date shown on the post (YYYY-MM-DD). */
   date: string;
   createdAt: string;
