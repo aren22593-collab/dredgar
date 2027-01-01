@@ -2,15 +2,15 @@
 # Read-only check of the live server: running app processes and the data files
 # (counts, ids, dates and statuses only; no names, phones or secrets).
 H=/home/dredgar
-OUT=$H/diagnose.log
+OUT=$H/diagnose2.log
 [ "$(stat -c %s $OUT 2>/dev/null || echo 0)" -gt 200000 ] && : > $OUT
 source $H/nodevenv/repositories/dredgar/22/bin/activate
 {
   echo "=== $(date)"
   for pid in $(pgrep -u dredgar -f 'lsnode|next|node ' ); do
-    echo "PROC $pid start=$(ps -o lstart= -p $pid) cwd=$(readlink /proc/$pid/cwd) storage=$(tr '\0' '\n' < /proc/$pid/environ 2>/dev/null | grep '^STORAGE_DIR=') cmd=$(ps -o args= -p $pid | cut -c1-90)"
+    echo "PROC $pid mem=$(ps -o rss= -p $pid) start=$(ps -o lstart= -p $pid) cwd=$(readlink /proc/$pid/cwd) storage=$(tr '\0' '\n' < /proc/$pid/environ 2>/dev/null | grep '^STORAGE_DIR=') cmd=$(ps -o args= -p $pid | cut -c1-90)"
   done
-  find $H -name '*app-data*.json*' -not -path '*/node_modules/*' -newermt '2027-01-01 12:00' 2>/dev/null | while read -r f; do
+echo $H/edgar-storage/app-data.json | while read -r f; do
     node -e '
       const fs=require("fs"),f=process.argv[1];
       let d; try { d=JSON.parse(fs.readFileSync(f,"utf8")); } catch { console.log("FILE",f,"(not plain JSON)",fs.statSync(f).mtime.toISOString()); process.exit(); }
