@@ -6,6 +6,7 @@ import { bookingGoogleColor, personalEventColor } from "@/lib/calendar/eventColo
 import { busyIntervalToClinicSlots } from "./freeBusy";
 import {
   BOOKING_EVENT_PROPERTY,
+  bookingEventTitle,
   getGoogleCalendarProvider,
   isMockEventId,
   type GoogleApiEvent
@@ -38,6 +39,10 @@ const MIN_FUTURE_DAYS = 90;
 const REPAIR_LIMIT = 20;
 /** Booking events moved to the separate calendar per run at most. */
 const MOVE_LIMIT = 40;
+/** Titles written by earlier versions: "Confirmed - Name". */
+const OLD_TITLE = /^Confirmed - /;
+/** Events renamed per run at most. */
+const RENAME_LIMIT = 20;
 /** Events coloured per run at most. */
 const COLOR_LIMIT = 20;
 /** A booking confirmed this recently may still be creating its own event. */
@@ -307,6 +312,21 @@ export async function syncGoogleCalendar(now: Date = new Date()): Promise<Google
         event.inBookingsCalendar = true;
       } catch (error) {
         console.warn("[googleSync] could not move an event", error instanceof Error ? error.message : "Unknown error");
+        break;
+      }
+    }
+  }
+
+  if (provider.setEventTitle) {
+    const byEvent = new Map(fresh.bookings.map((booking) => [booking.googleCalendarEventId, booking]));
+    const toRename = events.filter(
+      (event) => event.status !== "cancelled" && OLD_TITLE.test(event.summary ?? "") && byEvent.has(event.id)
+    );
+    for (const event of toRename.slice(0, RENAME_LIMIT)) {
+      try {
+        await provider.setEventTitle(event.id, bookingEventTitle(byEvent.get(event.id)!), event.inBookingsCalendar);
+      } catch (error) {
+        console.warn("[googleSync] could not rename an event", error instanceof Error ? error.message : "Unknown error");
         break;
       }
     }

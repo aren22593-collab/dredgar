@@ -14,7 +14,8 @@ const fake = {
   onCreate: undefined as ((bookingId: string) => Promise<void>) | undefined,
   failList: false,
   calendarId: undefined as string | undefined,
-  moved: undefined as string[] | undefined
+  moved: undefined as string[] | undefined,
+  titles: [] as Array<[string, string]>
 };
 
 vi.mock("./googleCalendarProvider", async (importOriginal) => {
@@ -27,6 +28,9 @@ vi.mock("./googleCalendarProvider", async (importOriginal) => {
     get moveToBookingsCalendar() {
       const moved = fake.moved;
       return moved ? async (id: string) => void moved.push(id) : undefined;
+    },
+    async setEventTitle(id: string, title: string) {
+      fake.titles.push([id, title]);
     },
     async getBusyEvents() {
       return [];
@@ -315,4 +319,16 @@ describe("a separate calendar for bookings", () => {
     expect(data.googleEvents.map((event) => event.id)).toEqual(["gym"]);
     fake.moved = undefined;
   });
+});
+
+it("drops the old \"Confirmed - \" from booking titles only", async () => {
+  fake.titles = [];
+  fake.events = [
+    doctorEvent("ev1", { summary: "Confirmed - Old Name" }),
+    doctorEvent("mine", { summary: "Confirmed - dinner" })
+  ];
+  const item = booking("b1", { googleCalendarEventId: "ev1" });
+  await appRepository.updateData((data) => ({ ...data, bookings: [item] }));
+  await syncGoogleCalendar(NOW);
+  expect(fake.titles).toEqual([["ev1", `${item.firstName} ${item.lastName}`]]);
 });

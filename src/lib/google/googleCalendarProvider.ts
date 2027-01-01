@@ -45,6 +45,8 @@ export type GoogleCalendarProvider = {
   updateCalendarEvent(eventId: string, data: Partial<CalendarEventInput>): Promise<void>;
   /** Changes only the colour; nobody is notified. */
   setEventColor?(eventId: string, colorId: string, inBookingsCalendar?: boolean): Promise<void>;
+  /** Changes only the title; nobody is notified. */
+  setEventTitle?(eventId: string, title: string, inBookingsCalendar?: boolean): Promise<void>;
   /** Moves a booking's event from the main calendar to the bookings calendar (undefined when there is only one). */
   moveToBookingsCalendar?(eventId: string): Promise<void>;
 };
@@ -134,11 +136,15 @@ function getServiceList(booking: CalendarEventInput) {
     .join("\n");
 }
 
+/** Only the client's name: every event in Google is a confirmed booking anyway. */
+export const bookingEventTitle = (booking: Pick<Booking, "firstName" | "lastName">) =>
+  `${booking.firstName} ${booking.lastName}`.trim();
+
 function calendarEventBody(booking: CalendarEventInput) {
   const timeZone = getClinicTimeZone();
 
   return {
-    summary: `Confirmed - ${booking.firstName} ${booking.lastName}`,
+    summary: bookingEventTitle(booking),
     colorId: bookingGoogleColor(booking),
     extendedProperties: { private: { [BOOKING_EVENT_PROPERTY]: booking.id } },
     description: [
@@ -340,6 +346,16 @@ function createGoogleCalendarProvider(settings: Settings): GoogleCalendarProvide
           }
         }
       : {}),
+
+    async setEventTitle(eventId, title, inBookingsCalendar) {
+      const response = await authFetch(
+        `${inBookingsCalendar ? eventsUrl : mainUrl}/${encodeURIComponent(eventId)}?sendUpdates=none`,
+        { method: "PATCH", body: JSON.stringify({ summary: title }) }
+      );
+      if (!response.ok) {
+        throw new Error(`Google event title failed: ${response.status} ${(await response.text()).slice(0, 200)}`);
+      }
+    },
 
     async setEventColor(eventId, colorId, inBookingsCalendar) {
       const response = await authFetch(`${inBookingsCalendar ? eventsUrl : mainUrl}/${encodeURIComponent(eventId)}?sendUpdates=none`, {
