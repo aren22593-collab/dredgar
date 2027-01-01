@@ -49,9 +49,10 @@ test.describe("admin", () => {
     await search.fill("мария");
     const toCancel = row(page, SEED.bookings.toCancel);
     await toCancel.getByRole("button", { name: "Отменить" }).click();
-    await expect(toCancel.getByText("Отменено")).toBeVisible();
-    // A cancelled booking offers no further status actions.
-    await expect(toCancel.getByRole("button", { name: "Подтвердить" })).toHaveCount(0);
+    // A cancelled booking leaves the Bookings page, even in the search.
+    await expect(toCancel).toHaveCount(0);
+    const afterCancel = (await (await page.request.get("/api/admin/bookings")).json()).bookings as Array<{ id: string; status: string }>;
+    expect(afterCancel.find((booking) => booking.id === SEED.bookings.toCancel)?.status).toBe("cancelled");
 
     // The past booking was auto-completed at start; the client did not come.
     await search.fill("077 000 111");
@@ -81,7 +82,11 @@ test.describe("admin", () => {
 
     // Without a search: who is waiting, then this week's bookings; no filters.
     await search.fill("");
-    await expect(page.getByTestId("bookings-list-week")).toContainText("Записи на эту неделю");
+    await expect(page.getByTestId("bookings-list-week")).toContainText("Подтверждённые записи на эту неделю");
+    // Only confirmed bookings in the week list: no cancelled, finished or no-show ones.
+    for (const other of ["Отменено", "Завершено", "Не пришёл", "Ожидает"]) {
+      await expect(page.getByTestId("bookings-list-week")).not.toContainText(other);
+    }
     await expect(page.locator("main select")).toHaveCount(0);
     expect(errors).toEqual([]);
   });

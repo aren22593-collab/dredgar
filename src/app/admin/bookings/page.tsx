@@ -32,22 +32,22 @@ const callLabel: Record<Language, string> = { hy: "Զանգել", ru: "Позв�
 /** Titles of the lists on this page. */
 const listLabels: Record<Language, { week: string; weekEmpty: string; offered: string; found: string; nothing: string }> = {
   hy: {
-    week: "Շաբաթվա գրանցումներ",
-    weekEmpty: "Այս շաբաթ գրանցումներ չկան։",
+    week: "Շաբաթվա հաստատված գրանցումներ",
+    weekEmpty: "Այս շաբաթ հաստատված գրանցումներ չկան։",
     offered: "Սպասում ենք հաճախորդի պատասխանին",
     found: "Որոնման արդյունքներ",
     nothing: "Ոչինչ չի գտնվել։"
   },
   ru: {
-    week: "Записи на эту неделю",
-    weekEmpty: "На этой неделе записей нет.",
+    week: "Подтверждённые записи на эту неделю",
+    weekEmpty: "На этой неделе подтверждённых записей нет.",
     offered: "Ждём ответа клиента",
     found: "Результаты поиска",
     nothing: "Ничего не найдено."
   },
   en: {
-    week: "This week's bookings",
-    weekEmpty: "No bookings this week.",
+    week: "This week's confirmed bookings",
+    weekEmpty: "No confirmed bookings this week.",
     offered: "Waiting for the client's answer",
     found: "Search results",
     nothing: "Nothing found."
@@ -98,12 +98,13 @@ export default function AdminBookingsPage() {
   const weekTo = toDateKey(week[6]);
   const normalizedQuery = query.toLowerCase().trim();
 
-  /** Found in all bookings of all time, the newest visits first. */
+  /** Found in all bookings of all time (cancelled ones left out), the newest visits first. */
   const found = useMemo(() => {
     if (!normalizedQuery) return [];
     // "094 12-34-56" finds +37494123456 too.
     const digits = normalizedQuery.replace(/\D/g, "").replace(/^0/, "");
     return bookings
+      .filter((booking) => booking.status !== "cancelled")
       .filter(
         (booking) =>
           `${booking.firstName} ${booking.lastName} ${booking.phone}`.toLowerCase().includes(normalizedQuery) ||
@@ -115,15 +116,10 @@ export default function AdminBookingsPage() {
   const byTime = (a: Booking, b: Booking) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`);
   // The doctor offered another time: the client has not answered yet, whatever week it is.
   const offered = bookings.filter((booking) => booking.status === "reschedule_requested").sort(byTime);
-  // Those waiting for the doctor or the client are above.
+  // Waiting ones (new requests, offered times) are above; below only this
+  // week's confirmed bookings — no cancelled, finished or no-show ones.
   const thisWeek = bookings
-    .filter(
-      (booking) =>
-        booking.date >= weekFrom &&
-        booking.date <= weekTo &&
-        booking.status !== "pending" &&
-        booking.status !== "reschedule_requested"
-    )
+    .filter((booking) => booking.date >= weekFrom && booking.date <= weekTo && booking.status === "confirmed")
     .sort(byTime);
 
   const runAction = async (bookingId: string, action: string, extra = {}) => {

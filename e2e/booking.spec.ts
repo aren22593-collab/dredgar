@@ -95,10 +95,12 @@ test.describe("public booking", () => {
   test("past dates and past times cannot be booked", async ({ page, request }) => {
     const yesterday = clinicDate(new Date(), -1);
 
-    // The booking page does not even offer yesterday.
+    // The booking page does not offer yesterday.
     await page.goto("/book");
     await expect(page.getByTestId("overview-calendar")).toBeVisible();
-    await expect(page.getByTestId(`book-day-${yesterday}`)).not.toBeAttached();
+    // Yesterday is either in another month (not shown) or greyed out and cannot be tapped.
+    const yesterdayCell = page.getByTestId(`book-day-${yesterday}`);
+    if (await yesterdayCell.count()) await expect(yesterdayCell).toBeDisabled();
 
     // The server refuses it too.
     const response = await request.post("/api/booking", {
