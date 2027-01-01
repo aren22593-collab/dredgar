@@ -187,6 +187,14 @@ const toOptionalNumber = (value: string) => {
   return Number.isFinite(parsed) ? parsed : undefined;
 };
 
+/** "27.09.2006" (also with / or -) is kept as 2006-09-27, the form the birthday rules read. */
+export const toBirthDate = (value: string) => {
+  const match = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(value.trim());
+  return match
+    ? `${match[3]}-${match[2].padStart(2, "0")}-${match[1].padStart(2, "0")}`
+    : toOptionalValue(value);
+};
+
 export function buildClientDraft(
   values: Partial<Record<ClientImportField, string>>
 ): {
@@ -231,7 +239,7 @@ export function buildClientDraft(
       // The discount is a percent now; a bigger number (an old amount in
       // drams) is not taken, so nobody gets "5000 %".
       discount: toPercent(toOptionalNumber(String(values.discount ?? "").replace("%", ""))),
-      birthDate: toOptionalValue(values.birthDate ?? ""),
+      birthDate: toBirthDate(values.birthDate ?? ""),
       email: toOptionalValue(values.email ?? ""),
       address: toOptionalValue(values.address ?? ""),
       source: "excel"
