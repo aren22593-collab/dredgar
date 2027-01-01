@@ -3,6 +3,10 @@ import { runBirthdayMorning } from "@/lib/birthdays/birthdayJob";
 import { sendMorningSummary } from "@/lib/reports/doctorReports";
 import { minutesFromTime } from "@/lib/availability/time";
 import { autoCompletePastBookings } from "@/lib/bookings/autoCompleteBookings";
+import { randomUUID } from "node:crypto";
+import path from "node:path";
+import { holdLease } from "@/lib/storage/dataFile";
+import { getStorageDirectory } from "@/lib/storage/storageDirectory";
 import { appRepository } from "@/lib/repositories/appRepository";
 import { syncGoogleCalendarThrottled } from "@/lib/google/calendarSync";
 import { createDueReminders, dispatchDueMessages } from "@/lib/sms/smsService";
@@ -17,7 +21,9 @@ import { messagingTimes } from "./quietHours";
  * quiet hours end) and sends what is due. Each step is isolated: one failing
  * step never stops the others.
  *
- * It must run in exactly one process (the app keeps its data in one file).
+ * The hosting may run several server processes: a lease file lets only one of
+ * them work, otherwise a client could get the same reminder twice. When that
+ * process ends, another takes over within LEASE_MS.
  */
 
 export type MorningJob = {
@@ -107,9 +113,10 @@ export async function runSchedulerTick(now: Date = new Date()): Promise<Schedule
 }
 
 const TICK_MS = 60 * 1000;
+const LEASE_MS = 3 * 60 * 1000;
 
 type SchedulerGlobal = typeof globalThis & {
-  __edgarScheduler?: { timer: NodeJS.Timeout; running: boolean };
+  __edgarScheduler?: { timer: NodeJS.Timeout; running: boolean; owner: string };
 };
 
 /**
@@ -127,16 +134,27 @@ export function startScheduler() {
     return;
   }
 
-  const state = { running: false, timer: undefined as unknown as NodeJS.Timeout };
+  const state = { running: false, owner: randomUUID(), timer: undefined as unknown as NodeJS.Timeout };
   const tick = async () => {
     // A slow pass (network) must not overlap with the next one.
     if (state.running) {
       return;
     }
     state.running = true;
+    const lease = () => holdLease(path.join(getStorageDirectory(), "scheduler-lease.json"), state.owner, LEASE_MS);
+    let renewing: NodeJS.Timeout | undefined;
     try {
+      if (!(await lease())) {
+        return;
+      }
+      // A long pass (many messages) keeps the lease.
+      renewing = setInterval(() => void lease().catch(() => undefined), TICK_MS);
+      renewing.unref();
       await runSchedulerTick();
+    } catch (error) {
+      console.error("[scheduler] pass failed", { error: error instanceof Error ? error.message : "Unknown error" });
     } finally {
+      clearInterval(renewing);
       state.running = false;
     }
   };

@@ -1,3 +1,6 @@
+import path from "node:path";
+import { withFileLock } from "@/lib/storage/dataFile";
+import { getStorageDirectory } from "@/lib/storage/storageDirectory";
 import type { Language } from "@/data/translations";
 import { normalizePhoneNumber } from "@/lib/phone/armenianPhone";
 import { appRepository } from "@/lib/repositories/appRepository";
@@ -326,6 +329,11 @@ export async function fallbackToSms(id: string, reason: string): Promise<SmsQueu
  * cannot reach the client falls back to SMS.
  */
 export async function dispatchQueueItem(id: string): Promise<SmsQueueItem | null> {
+  // One message is sent by one process at a time: the next one sees it as sent.
+  return withFileLock(path.join(getStorageDirectory(), "locks", id.replace(/[^\w-]/g, "_")), () => sendQueueItem(id));
+}
+
+async function sendQueueItem(id: string): Promise<SmsQueueItem | null> {
   const data = await appRepository.getData();
   const item = data.smsQueue.find((entry) => entry.id === id);
 

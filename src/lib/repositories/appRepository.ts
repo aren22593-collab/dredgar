@@ -14,7 +14,9 @@ import { createDailyBackup, getBackupDirectory } from "@/lib/storage/backups";
 import {
   StorageCorruptedError,
   corruptedStorageHelp,
+  fileSignature,
   parseDataFile,
+  withFileLock,
   writeFileAtomic
 } from "@/lib/storage/dataFile";
 import type {
@@ -48,8 +50,16 @@ const activeBookingStatuses: BookingStatus[] = [
  * live on globalThis, per data file: Next.js may load this module more than
  * once in one server (the scheduler from instrumentation, the API routes),
  * and two caches or two write queues could overwrite each other's changes.
+ * The hosting may also run several server processes, each with its own copy:
+ * so the copy is used only while the file on disk is still the same one, and
+ * every change is made under a lock on the freshest file (updateData).
  */
-type DataStore = { cache: AppData | null; queue: Promise<unknown> };
+type DataStore = {
+  cache: AppData | null;
+  /** The file the cache was read from or written to (fileSignature). */
+  signature: string;
+  queue: Promise<unknown>;
+};
 type DataStoreGlobal = typeof globalThis & { __edgarDataStores?: Map<string, DataStore> };
 
 const store = (): DataStore => {
@@ -58,7 +68,7 @@ const store = (): DataStore => {
   const key = dataPath();
   let state = holder.__edgarDataStores.get(key);
   if (!state) {
-    state = { cache: null, queue: Promise.resolve() };
+    state = { cache: null, signature: "", queue: Promise.resolve() };
     holder.__edgarDataStores.set(key, state);
   }
   return state;
@@ -151,8 +161,10 @@ const mergeWithDefaults = (data: Partial<AppData>): AppData => {
 };
 
 async function readData(): Promise<AppData> {
-  const cached = store().cache;
-  if (cached) {
+  const { cache: cached, signature: cachedSignature } = store();
+  // Taken before reading: if the file changes meanwhile, the next read sees it.
+  const signature = await fileSignature(dataPath());
+  if (cached && signature && signature === cachedSignature) {
     return clone(cached);
   }
 
@@ -171,7 +183,10 @@ async function readData(): Promise<AppData> {
   }
 
   try {
-    store().cache = mergeWithDefaults(parseDataFile<Partial<AppData>>(raw, dataPath()));
+    const data = mergeWithDefaults(parseDataFile<Partial<AppData>>(raw, dataPath()));
+    store().cache = data;
+    store().signature = signature;
+    return clone(data);
   } catch (error) {
     // A damaged file is never replaced with empty defaults (that used to
     // wipe every client): stop with a clear error until it is restored.
@@ -182,16 +197,17 @@ async function readData(): Promise<AppData> {
     }
     throw error;
   }
-
-  return clone(store().cache!);
 }
 
 async function writeData(data: AppData) {
   const next = clone(data);
   await mkdir(dataDirectory(), { recursive: true });
   await writeFileAtomic(dataPath(), JSON.stringify(next, null, 2));
+  const signature = await fileSignature(dataPath());
   // The cache follows the disk: a failed write leaves the old data in place.
   store().cache = next;
+  store().signature = signature;
+  return next;
 }
 
 /**
@@ -208,12 +224,12 @@ async function backupDaily(date = clinicToday()) {
 }
 
 async function updateData(updater: (data: AppData) => AppData | Promise<AppData>) {
-  const runUpdate = async () => {
-    const current = await readData();
-    const next = await updater(current);
-    await writeData(mergeWithDefaults(next));
-    return readData();
-  };
+  const runUpdate = () =>
+    withFileLock(dataPath(), async () => {
+      const current = await readData();
+      const next = await updater(current);
+      return clone(await writeData(mergeWithDefaults(next)));
+    });
   const state = store();
   const result = state.queue.then(runUpdate, runUpdate);
   state.queue = result.catch(() => undefined);

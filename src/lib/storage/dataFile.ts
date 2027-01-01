@@ -1,4 +1,4 @@
-import { open, rename, rm } from "node:fs/promises";
+import { mkdir, open, readFile, rename, rm, stat, utimes } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 
@@ -51,6 +51,83 @@ export function parseDataFile<T extends object>(raw: string, filePath: string): 
   }
 
   return parsed as T;
+}
+
+export const STORAGE_BUSY = "Storage is busy";
+
+/** Changes whenever the file is replaced (every write is a rename: a new inode). "" = no file. */
+export async function fileSignature(filePath: string): Promise<string> {
+  try {
+    const info = await stat(filePath, { bigint: true });
+    return `${info.ino}:${info.mtimeNs}:${info.size}`;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return "";
+    throw error;
+  }
+}
+
+const LOCK_STALE_MS = 20_000;
+const LOCK_WAIT_MS = 45_000;
+
+/**
+ * Runs `run` while holding `<file>.lock`, so that of several server processes
+ * (shared hosting starts more than one) only one changes the file at a time.
+ * The lock is a folder: creating it either succeeds or fails, nothing between.
+ * Its time is refreshed while held; one left by a killed process expires.
+ */
+export async function withFileLock<T>(filePath: string, run: () => Promise<T>): Promise<T> {
+  const lock = `${filePath}.lock`;
+  const deadline = Date.now() + LOCK_WAIT_MS;
+  await mkdir(path.dirname(filePath), { recursive: true });
+
+  for (;;) {
+    try {
+      await mkdir(lock);
+      break;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code !== "EEXIST" && code !== "EPERM" && code !== "EACCES") throw error;
+    }
+    const info = await stat(lock).catch(() => null);
+    if (info && Date.now() - info.mtimeMs > LOCK_STALE_MS) {
+      // Renamed first: of several waiting processes only one removes it.
+      const abandoned = `${lock}.${randomUUID()}`;
+      await rename(lock, abandoned).then(() => rm(abandoned, { recursive: true, force: true }), () => undefined);
+      continue;
+    }
+    if (Date.now() > deadline) throw new Error(STORAGE_BUSY);
+    await sleep(15 + Math.random() * 25);
+  }
+
+  const alive = setInterval(() => {
+    const now = new Date();
+    utimes(lock, now, now).catch(() => undefined);
+  }, 4_000);
+  alive.unref();
+  try {
+    return await run();
+  } finally {
+    clearInterval(alive);
+    await rm(lock, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Whether this process holds the lease in `leaseFile` (taken or renewed now for
+ * `ttlMs`). Used so that only one server process runs the scheduler.
+ */
+export async function holdLease(leaseFile: string, owner: string, ttlMs: number, now = Date.now()): Promise<boolean> {
+  return withFileLock(leaseFile, async () => {
+    let lease: { owner?: string; until?: number } = {};
+    try {
+      lease = JSON.parse(await readFile(leaseFile, "utf-8"));
+    } catch {
+      // No lease yet, or unreadable: free.
+    }
+    if (lease.owner && lease.owner !== owner && (lease.until ?? 0) > now) return false;
+    await writeFileAtomic(leaseFile, JSON.stringify({ owner, until: now + ttlMs }));
+    return true;
+  });
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));

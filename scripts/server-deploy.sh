@@ -46,6 +46,11 @@ if [ "$ok" = 1 ]; then
   mkdir -p tmp && touch tmp/restart.txt
   pkill -u dredgar -f lsnode || true
   sleep 5
+  # Records gathered while two old processes overwrote each other (server-recover.sh), if any.
+  if [ -f $H/recover/union.json ]; then
+    touch $H/recover/stop; sleep 2
+    node scripts/recover-data.mjs apply
+  fi
   for p in / /book /blog /api/health; do curl -sS -o /dev/null -w "$p:%{http_code}\n" https://dredgar.am$p || true; done
 fi
 echo "DONE $TARGET"
