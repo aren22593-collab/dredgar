@@ -22,6 +22,7 @@ import {
   Plus,
   Search,
   Send,
+  SlidersHorizontal,
   Archive,
   ArchiveRestore,
   Ban,
@@ -116,6 +117,9 @@ export default function AdminClientsPage() {
   const [blacklistFilter, setBlacklistFilter] =
     useState<"all" | "blacklisted" | "clean">("all");
   const [debtFilter, setDebtFilter] = useState<"all" | "debt" | "noDebt">("all");
+  // Phones: the filters fold under one button; a computer always shows them.
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const activeFilterCount = [statusFilter, channelFilter, vipFilter, blacklistFilter, debtFilter].filter((value) => value !== "all").length;
   const [sortKey, setSortKey] = useState<SortKey>("createdAt");
   const [importOpen, setImportOpen] = useState(false);
   const [selectedFileName, setSelectedFileName] = useState("");
@@ -1089,86 +1093,119 @@ export default function AdminClientsPage() {
             </button>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
-            <select
-              className="field-control min-h-12"
-              value={channelFilter}
-              onChange={(event) =>
-                setChannelFilter(event.target.value as MessageChannel | "all")
-              }
-              aria-label={t.channels.title}
-              data-testid="clients-channel-filter"
-            >
-              <option value="all">{t.channels.filterAll}</option>
-              {MESSAGE_CHANNELS.map((channel) => (
-                <option key={channel} value={channel}>
-                  {CHANNEL_LABELS[channel]}
-                </option>
-              ))}
-            </select>
-            <select
-              className="field-control min-h-12"
-              value={statusFilter}
-              onChange={(event) =>
-                setStatusFilter(event.target.value as ClientStatus | "all")
-              }
-              aria-label={t.clients.status}
-            >
-              {statusOptions.map((status) => (
-                <option key={status} value={status}>
-                  {statusLabel(status)}
-                </option>
-              ))}
-            </select>
-            <select
-              className="field-control min-h-12"
-              value={vipFilter}
-              onChange={(event) =>
-                setVipFilter(event.target.value as "all" | "vip" | "nonVip")
-              }
-              aria-label={t.clients.vip}
-            >
-              <option value="all">{t.common.all}</option>
-              <option value="vip">{t.clients.vip}</option>
-              <option value="nonVip">{t.clients.nonVip}</option>
-            </select>
-            <select
-              className="field-control min-h-12"
-              value={blacklistFilter}
-              onChange={(event) =>
-                setBlacklistFilter(event.target.value as "all" | "blacklisted" | "clean")
-              }
-              aria-label={t.clients.blacklist}
-            >
-              <option value="all">{t.common.all}</option>
-              <option value="blacklisted">{t.clients.blacklist}</option>
-              <option value="clean">{t.clients.notBlacklisted}</option>
-            </select>
-            <select
-              className="field-control min-h-12"
-              value={debtFilter}
-              onChange={(event) =>
-                setDebtFilter(event.target.value as "all" | "debt" | "noDebt")
-              }
-              aria-label={t.clients.debtors}
-            >
-              <option value="all">{t.common.all}</option>
-              <option value="debt">{t.clients.debtors}</option>
-              <option value="noDebt">{t.clients.noDebt}</option>
-            </select>
-            <select
-              className="field-control min-h-12"
-              value={sortKey}
-              onChange={(event) => setSortKey(event.target.value as SortKey)}
-              aria-label={t.clients.sortBy}
-            >
-              <option value="createdAt">{t.clients.sortCreatedAt}</option>
-              <option value="name">{t.clients.sortName}</option>
-              <option value="lastVisitDate">{t.clients.sortLastVisitDate}</option>
-              <option value="balance">{t.clients.sortBalance}</option>
-              <option value="visits">{t.rating.sortVisits}</option>
-              <option value="spent">{t.rating.sortSpent}</option>
-            </select>
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((open) => !open)}
+            aria-expanded={filtersOpen}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-champagne/70 bg-white px-4 text-sm font-semibold text-ink lg:hidden"
+            data-testid="clients-filters-toggle"
+          >
+            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+            {t.portfolio.filtersTitle}
+            {activeFilterCount ? (
+              <span className="rounded-full bg-ink px-2 py-0.5 text-xs text-white">{activeFilterCount}</span>
+            ) : null}
+            <ChevronDown className={`h-4 w-4 transition ${filtersOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+          </button>
+
+          <div className={`${filtersOpen ? "grid" : "hidden"} gap-3 sm:grid-cols-2 lg:grid lg:grid-cols-3 xl:grid-cols-6`} data-testid="clients-filters">
+            <label className="grid gap-1">
+              <span className="px-1 text-xs font-semibold text-graphite/60">{t.channels.title}</span>
+              <select
+                className="field-control min-h-12"
+                value={channelFilter}
+                onChange={(event) =>
+                  setChannelFilter(event.target.value as MessageChannel | "all")
+                }
+                aria-label={t.channels.title}
+                data-testid="clients-channel-filter"
+              >
+                <option value="all">{t.channels.filterAll}</option>
+                {MESSAGE_CHANNELS.map((channel) => (
+                  <option key={channel} value={channel}>
+                    {CHANNEL_LABELS[channel]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="grid gap-1">
+              <span className="px-1 text-xs font-semibold text-graphite/60">{t.clients.status}</span>
+              <select
+                className="field-control min-h-12"
+                value={statusFilter}
+                onChange={(event) =>
+                  setStatusFilter(event.target.value as ClientStatus | "all")
+                }
+                aria-label={t.clients.status}
+              >
+                {statusOptions.map((status) => (
+                  <option key={status} value={status}>
+                    {statusLabel(status)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="grid gap-1">
+              <span className="px-1 text-xs font-semibold text-graphite/60">{t.clients.vip}</span>
+              <select
+                className="field-control min-h-12"
+                value={vipFilter}
+                onChange={(event) =>
+                  setVipFilter(event.target.value as "all" | "vip" | "nonVip")
+                }
+                aria-label={t.clients.vip}
+              >
+                <option value="all">{t.common.all}</option>
+                <option value="vip">{t.clients.vip}</option>
+                <option value="nonVip">{t.clients.nonVip}</option>
+              </select>
+            </label>
+            <label className="grid gap-1">
+              <span className="px-1 text-xs font-semibold text-graphite/60">{t.clients.blacklist}</span>
+              <select
+                className="field-control min-h-12"
+                value={blacklistFilter}
+                onChange={(event) =>
+                  setBlacklistFilter(event.target.value as "all" | "blacklisted" | "clean")
+                }
+                aria-label={t.clients.blacklist}
+              >
+                <option value="all">{t.common.all}</option>
+                <option value="blacklisted">{t.clients.blacklist}</option>
+                <option value="clean">{t.clients.notBlacklisted}</option>
+              </select>
+            </label>
+            <label className="grid gap-1">
+              <span className="px-1 text-xs font-semibold text-graphite/60">{t.clients.debtors}</span>
+              <select
+                className="field-control min-h-12"
+                value={debtFilter}
+                onChange={(event) =>
+                  setDebtFilter(event.target.value as "all" | "debt" | "noDebt")
+                }
+                aria-label={t.clients.debtors}
+              >
+                <option value="all">{t.common.all}</option>
+                <option value="debt">{t.clients.debtors}</option>
+                <option value="noDebt">{t.clients.noDebt}</option>
+              </select>
+            </label>
+            <label className="grid gap-1">
+              <span className="px-1 text-xs font-semibold text-graphite/60">{t.clients.sortBy}</span>
+              <select
+                className="field-control min-h-12"
+                value={sortKey}
+                onChange={(event) => setSortKey(event.target.value as SortKey)}
+                aria-label={t.clients.sortBy}
+              >
+                <option value="createdAt">{t.clients.sortCreatedAt}</option>
+                <option value="name">{t.clients.sortName}</option>
+                <option value="lastVisitDate">{t.clients.sortLastVisitDate}</option>
+                <option value="balance">{t.clients.sortBalance}</option>
+                <option value="visits">{t.rating.sortVisits}</option>
+                <option value="spent">{t.rating.sortSpent}</option>
+              </select>
+            </label>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 border-t border-champagne/55 pt-3">

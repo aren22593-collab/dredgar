@@ -13,8 +13,8 @@ export default function AdminPageTitle({
 
   return (
     <div>
-      <p className="text-sm font-semibold text-sage">{t.common.admin}</p>
-      <h1 className="mt-1 text-2xl font-semibold tracking-normal text-ink sm:mt-2 sm:text-4xl">
+      <p className="hidden text-sm font-semibold text-sage sm:block">{t.common.admin}</p>
+      <h1 className="text-2xl font-semibold tracking-normal text-ink sm:mt-2 sm:text-4xl">
         {title}
       </h1>
       {subtitle ? (

@@ -195,4 +195,25 @@ test.describe("review4: doctor at 390 px (Armenian)", () => {
       expect(await sidewaysIssues(page.locator("body"))).toEqual([]);
     }
   });
+
+  test("phone menu: one short row; \"More\" holds the other screens, the language, the site and logout", async ({ page }) => {
+    const errors = trackPageErrors(page);
+    await loginAsAdmin(page);
+    await page.goto("/admin/calendar");
+    const nav = page.getByTestId("admin-mobile-nav");
+    const box = (await nav.boundingBox())!;
+    expect(box.height, "bottom menu is one row").toBeLessThan(100);
+    await expect(nav.locator("a")).toHaveCount(4);
+    await page.getByTestId("admin-more").click();
+    const sheet = page.getByTestId("admin-more-sheet");
+    await expect(sheet).toBeVisible();
+    await expect(sheet).toContainText("Կարգավորումներ");
+    await expect(sheet.getByRole("button", { name: "Рус" })).toBeVisible();
+    await expect(sheet).toContainText("Դուրս գալ");
+    await sheet.getByRole("link", { name: "Կարգավորումներ" }).click();
+    await expect(page).toHaveURL(/\/admin\/settings/);
+    await expect(sheet).toHaveCount(0);
+    await expect(page.getByTestId("admin-more")).toHaveClass(/bg-ink/);
+    expect(errors).toEqual([]);
+  });
 });

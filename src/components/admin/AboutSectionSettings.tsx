@@ -227,7 +227,7 @@ export default function AboutSectionSettings({
                   disabled={index === 0}
                   aria-label={l.up}
                   title={l.up}
-                  className="rounded-xl border border-champagne/70 p-2 disabled:opacity-30"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-champagne/70 disabled:opacity-30"
                 >
                   <ArrowUp className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -237,7 +237,7 @@ export default function AboutSectionSettings({
                   disabled={index === section.stats.length - 1}
                   aria-label={l.down}
                   title={l.down}
-                  className="rounded-xl border border-champagne/70 p-2 disabled:opacity-30"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-champagne/70 disabled:opacity-30"
                 >
                   <ArrowDown className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -246,7 +246,7 @@ export default function AboutSectionSettings({
                   onClick={() => onChange({ ...section, stats: section.stats.filter((_, i) => i !== index) })}
                   aria-label={l.removeStat}
                   title={l.removeStat}
-                  className="rounded-xl border border-red-200 bg-red-50 p-2 text-red-700"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-700"
                   data-testid={`settings-about-stat-remove-${index}`}
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />

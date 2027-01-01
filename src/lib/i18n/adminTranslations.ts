@@ -64,7 +64,8 @@ export type AdminTranslation = {
     | "sms"
     | "settings"
     | "logout"
-    | "openSite",
+    | "openSite"
+    | "more",
     string
   >;
   common: Record<
@@ -913,7 +914,8 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       sms: "SMS",
       settings: "Կարգավորումներ",
       logout: "Դուրս գալ",
-      openSite: "Բացել կայքը"
+      openSite: "Բացել կայքը",
+      more: "Ավելին"
     },
     common: {
       admin: "Կառավարման վահանակ",
@@ -1820,7 +1822,8 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       sms: "SMS",
       settings: "Настройки",
       logout: "Выйти",
-      openSite: "Открыть сайт"
+      openSite: "Открыть сайт",
+      more: "Ещё"
     },
     common: {
       admin: "Панель управления",
@@ -2727,7 +2730,8 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       sms: "SMS",
       settings: "Settings",
       logout: "Logout",
-      openSite: "Open site"
+      openSite: "Open site",
+      more: "More"
     },
     common: {
       admin: "Admin panel",

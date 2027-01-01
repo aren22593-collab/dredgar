@@ -170,7 +170,8 @@ export default function AdminBookingsPage() {
     const canComplete = booking.status === "confirmed" || booking.status === "no_show";
 
     return (
-    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+    // Two columns of compact buttons on a computer, so a table row stays short.
+    <div className="grid gap-2 sm:grid-cols-2 lg:gap-1.5 lg:[&>*]:min-h-10 lg:[&>*]:px-3 lg:[&>*]:text-xs">
       <button
         type="button"
         onClick={() => setSelectedBooking(booking)}
@@ -357,7 +358,7 @@ export default function AdminBookingsPage() {
                   <BookingStatusBadge status={booking.status} />
                 </td>
                 <td className="px-4 py-4 font-semibold">{formatMoney(booking.totalPrice, t.common.amd)}</td>
-                <td className="px-4 py-4">{actionButtons(booking)}</td>
+                <td className="w-[22rem] px-4 py-4">{actionButtons(booking)}</td>
               </tr>
             ))}
           </tbody>

@@ -21,7 +21,7 @@ export default function LanguageSwitcher({
             key={option.code}
             type="button"
             onClick={() => onLanguageChange(option.code)}
-            className={`rounded-full px-3 py-2 text-xs font-semibold transition sm:px-4 ${
+            className={`min-h-10 rounded-full px-3 py-2 text-xs font-semibold transition sm:px-4 ${
               isActive
                 ? "bg-white text-ink shadow-sm"
                 : "text-white/86 hover:bg-white/14 hover:text-white"
