@@ -13,14 +13,13 @@ import {
   StickyNote
 } from "lucide-react";
 import { adminFetch } from "@/lib/admin/adminFetch";
-import type { Booking, Service } from "@/types/domain";
+import type { Booking, BookingStatus, Service } from "@/types/domain";
 import type { CalendarDaySchedule } from "@/lib/availability/calendarSchedule";
 import { translateApiError } from "@/lib/i18n/apiError";
 import { useLanguage } from "@/lib/i18n/useLanguage";
 import BookingDetailsDrawer, {
   type BookingDetailsAction
 } from "./BookingDetailsDrawer";
-import CalendarFilters, { type CalendarFiltersState } from "./CalendarFilters";
 import CalendarNoteModal, { type CalendarNoteDraft } from "./CalendarNoteModal";
 import DayHoursModal from "./DayHoursModal";
 import CalendarMonthView, { type CalendarViewMode } from "./CalendarMonthView";
@@ -28,7 +27,6 @@ import CalendarSummary from "./CalendarSummary";
 import CalendarTimeGrid from "./CalendarTimeGrid";
 import DayBookingsDrawer from "./DayBookingsDrawer";
 import ManualBookingModal from "./ManualBookingModal";
-import { BOOKING_STATUS_STYLES } from "./BookingStatusBadge";
 import {
   formatCompactDate,
   formatDateTitle,
@@ -38,11 +36,8 @@ import {
   toDateKey
 } from "./calendarUtils";
 
-const defaultFilters: CalendarFiltersState = {
-  search: "",
-  statuses: ["pending", "confirmed", "reschedule_requested", "completed", "no_show"],
-  category: "all"
-};
+/** Cancelled bookings stay out of the calendar; every other status is shown. */
+const shownStatuses: BookingStatus[] = ["pending", "confirmed", "reschedule_requested", "completed", "no_show"];
 
 const getRangeForView = (visibleDate: Date, viewMode: CalendarViewMode) => {
   if (viewMode === "month") {
@@ -74,7 +69,6 @@ const formatSyncTime = (iso?: string) =>
 const viewStorageKey = "dr_edgar_admin_calendar_view";
 const viewModes: CalendarViewMode[] = ["day", "week", "month"];
 
-const normalize = (value: string) => value.toLowerCase().replace(/\s+/g, " ").trim();
 
 const goToDateLabel: Record<"hy" | "ru" | "en", string> = {
   hy: "Գնալ ամսաթվին",
@@ -89,7 +83,6 @@ export default function AdminCalendar() {
   const [visibleDate, setVisibleDate] = useState(() => new Date());
   const [selectedDateKey, setSelectedDateKey] = useState(() => toDateKey(new Date()));
   const [viewMode, setViewModeState] = useState<CalendarViewMode>("week");
-  const [filters, setFilters] = useState<CalendarFiltersState>(defaultFilters);
   const [loading, setLoading] = useState(true);
   const [loadingAction, setLoadingAction] = useState("");
   const [dayDrawerOpen, setDayDrawerOpen] = useState(false);
@@ -227,31 +220,13 @@ export default function AdminCalendar() {
     return () => window.clearTimeout(timeoutId);
   }, []);
 
-  const filteredBookings = useMemo(() => {
-    const query = normalize(filters.search);
-
-    return bookings
-      .filter((booking) => filters.statuses.includes(booking.status))
-      .filter((booking) => {
-        if (filters.category === "all") {
-          return true;
-        }
-
-        return booking.servicesSnapshot.some(
-          (service) => service.category === filters.category
-        );
-      })
-      .filter((booking) => {
-        if (!query) {
-          return true;
-        }
-
-        return normalize(
-          `${booking.firstName} ${booking.lastName} ${booking.phone}`
-        ).includes(query);
-      })
-      .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
-  }, [bookings, filters]);
+  const filteredBookings = useMemo(
+    () =>
+      bookings
+        .filter((booking) => shownStatuses.includes(booking.status))
+        .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`)),
+    [bookings]
+  );
 
   const bookingsByDate = useMemo(() => {
     return filteredBookings.reduce<Record<string, Booking[]>>((acc, booking) => {
@@ -601,24 +576,7 @@ export default function AdminCalendar() {
           ) : null}
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-2">
-          {(Object.keys(BOOKING_STATUS_STYLES) as Array<keyof typeof BOOKING_STATUS_STYLES>).map((status) => {
-            const style = BOOKING_STATUS_STYLES[status];
-
-            return (
-              <span
-                key={status}
-                className={`inline-flex min-h-8 items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${style.badgeClass}`}
-              >
-                <span className={`h-2.5 w-2.5 rounded-full ${style.dotClass}`} />
-                {t.status[status]}
-              </span>
-            );
-          })}
-        </div>
       </section>
-
-      <CalendarFilters filters={filters} onChange={setFilters} />
 
       {notice ? (
         <p className={`rounded-2xl border px-4 py-3 text-sm font-semibold ${
