@@ -152,6 +152,9 @@ test.describe("review4: doctor at 390 px (Armenian)", () => {
     await page.getByTestId("add-choice-booking").click();
     const services = page.getByTestId("manual-booking-services");
     await expect(services).toBeVisible();
+    // Procedures appear after a category is picked.
+    await expect(page.getByTestId("manual-booking-pick-hint")).toBeVisible();
+    await page.getByTestId("manual-booking-category").selectOption("all");
     const boxes = await services.evaluate((el) =>
       Array.from(el.querySelectorAll<HTMLElement>("*"))
         .filter((n) => /(auto|scroll)/.test(getComputedStyle(n).overflowY) && n.scrollHeight > n.clientHeight + 1)

@@ -293,8 +293,10 @@ test.describe("review3: doctor in Armenian", () => {
     await services.getByText("Կոսմետոլոգիական խորհրդատվություն").click();
     await expect(page.getByTestId("manual-booking-selected-services")).toContainText("Կոսմետոլոգիական խորհրդատվություն");
     await expect(page.getByTestId("manual-booking-total")).toContainText("15");
+    // A search with no match keeps only the procedure already chosen.
     await page.getByTestId("manual-booking-service-search").fill("qqqqqq");
-    await expect(page.getByText("Ծառայություն չի գտնվել")).toBeVisible();
+    await expect(services.locator("label")).toHaveCount(1);
+    await expect(services.locator("label")).toContainText("Կոսմետոլոգիական խորհրդատվություն");
     await expect(page.getByTestId("manual-booking-status")).toHaveValue("confirmed");
     await page.locator("input[type=time]").first().fill("10:00");
     await snap(page, "review3-manual-booking-hy");

@@ -14,7 +14,7 @@ import { ChannelPicker } from "@/components/ChannelIcon";
 import { formatNumber } from "@/lib/i18n/formatDate";
 import { useServiceCategories } from "@/lib/admin/useServiceCategories";
 import { categoriesInUse, categoryName } from "@/lib/services/serviceCategories";
-import { filterServices } from "@/lib/services/serviceSearch";
+import { pickerServices } from "@/lib/services/serviceSearch";
 
 type ManualBookingModalProps = {
   open: boolean;
@@ -63,7 +63,8 @@ export default function ManualBookingModal({
   // The doctor's own booking is confirmed by default; "pending" only by choice.
   const [status, setStatus] = useState<"pending" | "confirmed">("confirmed");
   const [serviceQuery, setServiceQuery] = useState("");
-  const [serviceCategory, setServiceCategory] = useState("all");
+  // "" = no category picked yet: only the chosen procedures are listed.
+  const [serviceCategory, setServiceCategory] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -89,7 +90,7 @@ export default function ManualBookingModal({
       setComment("");
       setStatus("confirmed");
       setServiceQuery("");
-      setServiceCategory("all");
+      setServiceCategory("");
     }
   }
 
@@ -150,7 +151,8 @@ export default function ManualBookingModal({
   }
 
   const serviceCategories = categoriesInUse(allCategories, services.filter((service) => service.active).map((service) => service.category));
-  const visibleServices = filterServices(services, serviceQuery, serviceCategory);
+  const visibleServices = pickerServices(services, serviceQuery, serviceCategory, selectedServiceIds);
+  const pickHintShown = !serviceQuery.trim() && !serviceCategory && visibleServices.length === 0;
   const selectedClient = clients.find((client) => client.id === clientId) ?? null;
   const selectedStats = selectedClient ? clientStats[selectedClient.id] : undefined;
   const selectedTotal = services
@@ -427,6 +429,9 @@ export default function ManualBookingModal({
                 onChange={(event) => setServiceCategory(event.target.value)}
                 data-testid="manual-booking-category"
               >
+                <option value="" disabled>
+                  {t.calendar.serviceChooseCategory}
+                </option>
                 {["all", ...serviceCategories].map((category) => (
                   <option key={category} value={category}>
                     {category === "all" ? t.calendar.serviceAllCategories : categoryName(allCategories, category, language)}
@@ -456,7 +461,9 @@ export default function ManualBookingModal({
               ) : null}
               <div className="grid gap-2 sm:max-h-72 sm:grid-cols-2 sm:overflow-y-auto">
               {visibleServices.length === 0 ? (
-                <p className="px-2 py-3 text-sm text-graphite/60">{t.calendar.noServicesFound}</p>
+                <p className="px-2 py-3 text-sm text-graphite/60" data-testid="manual-booking-pick-hint">
+                  {pickHintShown ? t.calendar.servicePickHint : t.calendar.noServicesFound}
+                </p>
               ) : null}
               {visibleServices.map((service) => (
                 <label key={service.id} className="flex items-start gap-2 rounded-xl px-2 py-2 text-sm hover:bg-pearl">

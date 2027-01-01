@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { defaultServices } from "@/data/services";
-import { categoriesWithServices, filterServices } from "@/lib/services/serviceSearch";
+import { categoriesWithServices, filterServices, pickerServices } from "@/lib/services/serviceSearch";
 
 const ids = (list: Array<{ id: string }>) => list.map((item) => item.id);
 
@@ -23,5 +23,17 @@ describe("procedure search in the doctor's booking form", () => {
     expect(lips.every((service) => service.category === "lips")).toBe(true);
     expect(filterServices(defaultServices, "zzzz", "lips")).toEqual([]);
     expect(categoriesWithServices(defaultServices, ["lips", "unknown", "botox"])).toEqual(["lips", "botox"]);
+  });
+
+  it("picker: nothing until a category is picked, chosen ones always first, search looks everywhere", () => {
+    const lipsIds = ids(defaultServices.filter((service) => service.category === "lips"));
+    const chosen = defaultServices.find((service) => service.category !== "lips")!;
+    expect(pickerServices(defaultServices, "", "", [])).toEqual([]);
+    expect(ids(pickerServices(defaultServices, "", "", [chosen.id]))).toEqual([chosen.id]);
+    expect(ids(pickerServices(defaultServices, "", "lips", [chosen.id]))).toEqual([chosen.id, ...lipsIds]);
+    expect(pickerServices(defaultServices, "", "all", [])).toHaveLength(defaultServices.length);
+    expect(ids(pickerServices(defaultServices, "botulinoterapia", "lips", []))).toContain(
+      defaultServices.find((service) => service.category === "botox")!.id
+    );
   });
 });

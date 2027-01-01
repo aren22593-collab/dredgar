@@ -28,3 +28,18 @@ export function filterServices(services: Service[], query: string, category: str
 /** Categories that have at least one of the given services, in the given order. */
 export const categoriesWithServices = (services: Service[], order: readonly string[]) =>
   order.filter((category) => services.some((service) => service.category === category));
+
+/**
+ * What a procedure picker lists: nothing until a category is picked ("" = none
+ * yet) — then that category ("all" = every one); a search looks in every
+ * category. Procedures already chosen always stay in the list, first.
+ */
+export function pickerServices(services: Service[], query: string, category: string, chosenIds: readonly string[]) {
+  const chosen = services.filter((service) => chosenIds.includes(service.id));
+  const found = query.trim()
+    ? filterServices(services, query, "all")
+    : category
+      ? filterServices(services, "", category)
+      : [];
+  return [...chosen, ...found.filter((service) => !chosenIds.includes(service.id))];
+}

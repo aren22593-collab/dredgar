@@ -137,6 +137,12 @@ test.describe("works filters and changing a booking's procedures", () => {
     const id = "booking_e2e_pending";
     await page.locator(`[data-testid="booking-open-${id}"]:visible`).first().click();
     await expect(page.getByTestId("booking-services-search")).toBeVisible();
+    // Only the booking's own procedures until a category is picked; then that category's.
+    const rows = page.locator("label:has(input[type=checkbox])").filter({ has: page.locator("strong") });
+    const before = await rows.count();
+    await page.getByTestId("booking-services-category").selectOption("botox");
+    await expect(page.locator("label").filter({ hasText: "Ботулинотерапия лица" }).first()).toBeVisible();
+    expect(await rows.count()).toBeGreaterThan(before);
     await page.getByTestId("booking-services-search").fill("ботулино");
     const botox = page.locator("label").filter({ hasText: "Ботулинотерапия лица" }).first();
     await botox.locator("input[type=checkbox]").check();

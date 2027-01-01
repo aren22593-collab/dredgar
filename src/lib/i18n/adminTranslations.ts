@@ -109,6 +109,8 @@ export type AdminTranslation = {
   calendar: Record<
     | "serviceSearch"
     | "serviceAllCategories"
+    | "serviceChooseCategory"
+    | "servicePickHint"
     | "servicesSelected"
     | "noServicesFound"
     | "statusConfirmedHint"
@@ -953,6 +955,8 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
     calendar: {
       serviceSearch: "Որոնել ծառայություն",
       serviceAllCategories: "Բոլորը",
+      serviceChooseCategory: "Ընտրեք կատեգորիան",
+      servicePickHint: "Ընտրեք կատեգորիա կամ որոնեք անունով։",
       servicesSelected: "Ընտրված է՝ {count}",
       noServicesFound: "Ծառայություն չի գտնվել",
       statusConfirmedHint: "Բժշկի ավելացրած գրանցումը միանգամից հաստատվում է։ Անհրաժեշտության դեպքում ընտրեք «Սպասում է հաստատման»։",
@@ -1858,6 +1862,8 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
     calendar: {
       serviceSearch: "Поиск услуги",
       serviceAllCategories: "Все",
+      serviceChooseCategory: "Выберите категорию",
+      servicePickHint: "Выберите категорию или найдите процедуру по названию.",
       servicesSelected: "Выбрано: {count}",
       noServicesFound: "Услуги не найдены",
       statusConfirmedHint: "Запись, созданная врачом, сразу подтверждается. При необходимости выберите «Ожидает подтверждения».",
@@ -2763,6 +2769,8 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
     calendar: {
       serviceSearch: "Search services",
       serviceAllCategories: "All",
+      serviceChooseCategory: "Choose a category",
+      servicePickHint: "Choose a category or search by name.",
       servicesSelected: "Selected: {count}",
       noServicesFound: "No services found",
       statusConfirmedHint: "Bookings added by the doctor are confirmed right away. Choose “Pending confirmation” if needed.",

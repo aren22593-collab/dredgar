@@ -27,6 +27,9 @@ import { formatDateTitle, formatMoney, parseDateKey } from "./calendarUtils";
 import { formatDate, formatDateTime as formatInstant } from "@/lib/i18n/formatDate";
 import { minutesFromTime, timeFromMinutes } from "@/lib/availability/time";
 import type { Language } from "@/data/translations";
+import { pickerServices } from "@/lib/services/serviceSearch";
+import { categoriesInUse, categoryName } from "@/lib/services/serviceCategories";
+import { useServiceCategories } from "@/lib/admin/useServiceCategories";
 
 /** Words of the procedures editor (search, new totals, the time limit). */
 const serviceEditLabels: Record<
@@ -124,6 +127,9 @@ export default function BookingDetailsDrawer({
   const [draftServiceIds, setDraftServiceIds] = useState<string[]>([]);
   const [draftComment, setDraftComment] = useState("");
   const [serviceQuery, setServiceQuery] = useState("");
+  // "" = no category picked yet: only the booking's procedures are listed.
+  const [serviceCategory, setServiceCategory] = useState("");
+  const allCategories = useServiceCategories();
   // The client's discount / VIP / blacklist by the clinic's rules.
   const [loadedStats, setLoadedStats] = useState<{ clientId: string; stats: ClientStats } | null>(null);
   const discountLabel = useDiscountLabel();
@@ -157,6 +163,7 @@ export default function BookingDetailsDrawer({
     const timeoutId = window.setTimeout(() => {
       setDraftServiceIds(booking.selectedServiceIds);
       setServiceQuery("");
+      setServiceCategory("");
       setDraftComment(booking.comment ?? "");
     }, 0);
 
@@ -174,16 +181,16 @@ export default function BookingDetailsDrawer({
       .sort((a, b) => a.name[language].localeCompare(b.name[language]));
   }, [booking, draftServiceIds, language, services]);
 
-  const shownServices = useMemo(() => {
-    const query = serviceQuery.trim().toLocaleLowerCase();
-    if (!query) return editableServices;
-    // The chosen procedures always stay in the list.
-    return editableServices.filter(
-      (service) =>
-        draftServiceIds.includes(service.id) ||
-        [service.name.hy, service.name.ru, service.name.en].join(" ").toLocaleLowerCase().includes(query)
-    );
-  }, [draftServiceIds, editableServices, serviceQuery]);
+  // The chosen procedures always stay in the list; others appear after a
+  // category is picked or by search (in every category).
+  const shownServices = useMemo(
+    () => pickerServices(editableServices, serviceQuery, serviceCategory, draftServiceIds),
+    [draftServiceIds, editableServices, serviceCategory, serviceQuery]
+  );
+  const serviceCategories = useMemo(
+    () => categoriesInUse(allCategories, editableServices.map((service) => service.category)),
+    [allCategories, editableServices]
+  );
 
   const draftTotals = useMemo(() => {
     const chosen = editableServices.filter((service) => draftServiceIds.includes(service.id));
@@ -503,8 +510,27 @@ export default function BookingDetailsDrawer({
               </button>
             </div>
 
+            {servicesCanChange ? (
+              <select
+                className="field-control mt-4 min-h-11"
+                aria-label={t.calendar.serviceChooseCategory}
+                value={serviceCategory}
+                onChange={(event) => setServiceCategory(event.target.value)}
+                data-testid="booking-services-category"
+              >
+                <option value="" disabled>
+                  {t.calendar.serviceChooseCategory}
+                </option>
+                {["all", ...serviceCategories].map((category) => (
+                  <option key={category} value={category}>
+                    {category === "all" ? t.calendar.serviceAllCategories : categoryName(allCategories, category, language)}
+                  </option>
+                ))}
+              </select>
+            ) : null}
+
             {editableServices.length > 6 ? (
-              <label className="relative mt-4 block">
+              <label className="relative mt-3 block">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-sage" aria-hidden="true" />
                 <input
                   type="search"
