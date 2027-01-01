@@ -103,22 +103,25 @@ describe("reminder text upgrade (Jan 2027)", () => {
   });
 
   it("the confirmation has Dr. Edgar's text in three languages", async () => {
-    const { withMissingDefaultTemplates, createDefaultSmsTemplates, renderMessage } = await import("./templates");
+    const { withMissingDefaultTemplates, createDefaultSmsTemplates, renderMessage, formatMessagePrice } = await import("./templates");
     const stored = createDefaultSmsTemplates().map((template) =>
       template.type === "booking_confirmation" ? { ...template, body: "Old text", revision: undefined } : template
     );
     const templates = withMissingDefaultTemplates(stored);
-    const render = (language: "hy" | "ru" | "en") =>
+    const render = (language: "hy" | "ru" | "en", amount = 60000) =>
       renderMessage(templates, {
         type: "booking_confirmation",
         language,
         channel: "sms",
-        variables: { clientName: "Anna", date: "05.01.2027", time: "14:00", services: "Botox" }
+        variables: { clientName: "Anna", date: "05.01.2027", time: "14:00", services: "Botox", price: formatMessagePrice(amount, language) }
       });
-    expect(render("hy")).toMatch(/^Հարգելի Anna! Ձեր այցը Dr\. Edgar-ի մոտ ամրագրված է՝ 05\.01\.2027-ի, ժամը 14:00-ին։ Ծառայություններ՝ Botox։/);
-    expect(render("hy")).toMatch(/Հասցեն՝ Սայաթ-Նովա 33\nՀարգանքներով՝ Dr\. Edgar$/);
-    expect(render("ru")).toMatch(/05\.01\.2027 в 14:00\. Услуги: Botox\.[\s\S]*Саят-Нова 33/);
-    expect(render("en")).toMatch(/05\.01\.2027 at 14:00\. Services: Botox\.[\s\S]*Sayat-Nova 33/);
+    expect(render("hy")).toMatch(/^Հարգելի Anna! Ձեր այցը Dr\. Edgar-ի մոտ ամրագրված է՝ 05\.01\.2027-ի, ժամը 14:00-ին։ Ծառայություններ՝ Botox։ Արժեքը՝ 60 000 դրամ։\n/);
+    expect(render("hy")).toMatch(/\nՀասցեն՝ https:\/\/dredgar\.am\/map\nՀարգանքներով՝ Dr\. Edgar$/);
+    expect(render("ru")).toMatch(/05\.01\.2027 в 14:00\. Услуги: Botox\. Стоимость: 60 000 драм\.\nАдрес: https:\/\/dredgar\.am\/map\n/);
+    expect(render("en")).toMatch(/05\.01\.2027 at 14:00\. Services: Botox\. Price: 60,000 AMD\.\nAddress: https:\/\/dredgar\.am\/map\n/);
+    // No price: the sentence is left out, never "0 AMD".
+    expect(render("hy", 0)).toContain("Botox։\nՀասցեն՝");
+    expect(formatMessagePrice(1250000, "ru")).toBe("Стоимость: 1 250 000 драм.");
   });
 });
 

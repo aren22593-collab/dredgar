@@ -56,5 +56,14 @@ test("a booking from the site appears in the open admin without reloading, and i
   await expect(request).toHaveCount(0);
   await page.getByPlaceholder("Искать по имени или телефону").fill("ожидающая");
   await expect(page.getByTestId(`booking-card-${id}`)).toContainText("Подтверждено");
+
+  // The confirmation message has the price after the client's discount and the map link.
+  const sms = await (await page.request.get("/api/admin/sms")).json();
+  const messages = [...(sms.queue ?? []), ...(sms.logs ?? [])] as Array<{ bookingId?: string; type: string; message: string }>;
+  const confirmation = messages.find((item) => item.bookingId === id && item.type === "booking_confirmation");
+  expect(confirmation?.message).toMatch(/Стоимость: [\d ]+ драм\.\nАдрес: https:\/\/dredgar\.am\/map\n/);
+  const map = await page.request.get("/map", { maxRedirects: 0 });
+  expect(map.status()).toBe(302);
+  expect(map.headers().location).toContain("google.com/maps?cid=");
   expect(errors).toEqual([]);
 });

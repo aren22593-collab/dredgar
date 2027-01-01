@@ -49,6 +49,8 @@ export type SmsTemplateVariables = {
   date: string;
   time: string;
   services: string;
+  /** The booking's price after the client's discount as a sentence ("Price: 60,000 AMD."); empty when it is 0. */
+  price: string;
   doctorName: string;
   clinicName: string;
   clinicPhone: string;

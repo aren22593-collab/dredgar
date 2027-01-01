@@ -17,10 +17,13 @@ import { isQuietTime, nextSendableInstant } from "@/lib/scheduler/quietHours";
 import { isReminderDue, reminderSlotKey } from "@/lib/scheduler/reminders";
 import {
   formatMessageDate,
+  formatMessagePrice,
   pickTemplate,
   renderMessage
 } from "@/lib/sms/templates";
 import { getLocalizedServiceName } from "@/lib/services/serviceName";
+import { getClientStats, groupBookingsByClient, resolveClientRules } from "@/lib/clients/clientSegments";
+import { clinicToday } from "@/lib/time/clinicTime";
 import { clinicTemplateVariables } from "@/lib/settings/clinicProfile";
 import type { AppData, Booking, Client, MessageChannel, Settings } from "@/types/domain";
 import type { SmsQueueItem, SmsTemplateVariables, SmsType } from "@/types/sms";
@@ -142,8 +145,19 @@ export const buildBookingVariables = (
     date: formatMessageDate(booking.date),
     time: booking.startTime,
     services,
+    price: formatMessagePrice(booking.totalPrice, language),
     ...extra
   };
+};
+
+/** The price of a booking after the client's discount, as the booking window shows it. */
+const priceForClient = (booking: Booking, client: Client | undefined, data: AppData) => {
+  if (!client) {
+    return booking.totalPrice;
+  }
+  const bookings = groupBookingsByClient(data.clients, data.bookings).get(client.id) ?? [];
+  const { discount } = getClientStats(client, bookings, clinicToday(), resolveClientRules(data.settings));
+  return Math.round(booking.totalPrice * (1 - (discount?.percent ?? 0) / 100));
 };
 
 /** Renders a message type from the stored templates (see renderMessage). */
@@ -471,7 +485,11 @@ export async function sendClientMessage(params: {
   // Clinic name, doctor, phone and address come from Settings, in the client's language.
   const clinic = clinicTemplateVariables(data.settings, language);
   const variables = params.booking
-    ? buildBookingVariables(params.booking, client, language, { ...clinic, ...params.variables })
+    ? buildBookingVariables(params.booking, client, language, {
+        ...clinic,
+        price: formatMessagePrice(priceForClient(params.booking, client, data), language),
+        ...params.variables
+      })
     : {
         clientName: client?.firstName || client?.fullName || "",
         ...clinic,
