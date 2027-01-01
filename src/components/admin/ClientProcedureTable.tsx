@@ -1,14 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Check, Pencil, Plus, Trash2, Wallet } from "lucide-react";
 import { adminFetch } from "@/lib/admin/adminFetch";
 import { useLanguage } from "@/lib/i18n/useLanguage";
 import {
   findServiceForProcedure,
   getLocalizedServiceName
 } from "@/lib/services/serviceName";
-import type { ClientProcedureRecord, Service } from "@/types/domain";
+import type { Booking, ClientProcedureRecord, Service } from "@/types/domain";
 import ClientProcedureModal from "./ClientProcedureModal";
 import { formatDate, formatNumber } from "@/lib/i18n/formatDate";
 
@@ -18,11 +18,17 @@ export default function ClientProcedureTable({
   clientId,
   services,
   records,
+  newVisits = [],
+  onAddVisit,
   onChange
 }: {
   clientId: string;
   services: Service[];
   records: ClientProcedureRecord[];
+  /** Finished visits of the calendar that are not in the history yet. */
+  newVisits?: Booking[];
+  /** Puts such a visit into the history and returns its records. */
+  onAddVisit?: (booking: Booking) => Promise<ClientProcedureRecord[]>;
   onChange: (records: ClientProcedureRecord[]) => void;
 }) {
   const { language, t } = useLanguage();
@@ -51,6 +57,46 @@ export default function ClientProcedureTable({
       : [record, ...records];
     onChange(next);
   };
+
+  const addVisit = async (booking: Booking) => {
+    const [first] = (await onAddVisit?.(booking)) ?? [];
+    if (first) openEdit(first);
+  };
+
+  const settleDebt = async (record: ClientProcedureRecord) => {
+    if (!window.confirm(t.clients.debtSettleConfirm)) {
+      return;
+    }
+    const response = await adminFetch(`/api/admin/clients/${clientId}/procedures/${record.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...record, paid: (record.paid ?? 0) + (record.debt ?? 0), debt: 0 })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.ok && data.record) {
+      saveRecord(data.record);
+    }
+  };
+
+  const money = (value?: number) => (value === undefined ? "-" : `${formatNumber(value)} ${t.common.amd}`);
+
+  /** The debt of this visit in red, with a one-click "it is paid". */
+  const debtCell = (record: ClientProcedureRecord) =>
+    record.debt ? (
+      <span className="inline-flex flex-wrap items-center gap-2" data-testid={`procedure-debt-${record.id}`}>
+        <span className="rounded-full bg-red-50 px-2.5 py-1 font-bold text-red-700">{money(record.debt)}</span>
+        <button
+          type="button"
+          onClick={() => void settleDebt(record)}
+          className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-semibold text-emerald-800"
+        >
+          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+          {t.clients.debtSettled}
+        </button>
+      </span>
+    ) : (
+      "-"
+    );
 
   const deleteRecord = async (record: ClientProcedureRecord) => {
     if (!window.confirm(t.clients.confirmDelete)) {
@@ -90,6 +136,30 @@ export default function ClientProcedureTable({
         </button>
       </div>
 
+      {newVisits.map((booking) => (
+        <div
+          key={booking.id}
+          className="mt-3 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4 sm:flex-row sm:items-center sm:justify-between"
+          data-testid={`history-new-visit-${booking.id}`}
+        >
+          <div className="min-w-0 text-sm">
+            <p className="text-xs font-semibold text-amber-900/75">{t.clients.visitNotInHistory}</p>
+            <p className="mt-1 font-semibold">
+              {formatDate(booking.date, language)} · {booking.servicesSnapshot.map((service) => service.name[language]).join(", ")}
+            </p>
+            <p className="text-graphite/70">{money(booking.totalPrice)}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void addVisit(booking)}
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-2xl bg-ink px-4 text-sm font-semibold text-white"
+          >
+            <Wallet className="h-4 w-4" aria-hidden="true" />
+            {t.clients.visitAddPayment}
+          </button>
+        </div>
+      ))}
+
       {records.length === 0 ? (
         <p className="mt-4 rounded-2xl border border-dashed border-champagne/80 bg-pearl/45 p-6 text-center text-sm text-graphite">
           {t.clients.emptyTab}
@@ -107,8 +177,8 @@ export default function ClientProcedureTable({
                   <th className="px-3 py-3">{t.clients.unit}</th>
                   <th className="px-3 py-3">{t.clients.area}</th>
                   <th className="px-3 py-3">{t.clients.price}</th>
-                  <th className="px-3 py-3">{t.bookings.bookingId}</th>
-                  <th className="px-3 py-3">{t.clients.updatedAt}</th>
+                  <th className="px-3 py-3">{t.clients.paid}</th>
+                  <th className="px-3 py-3">{t.clients.debt}</th>
                   <th className="px-3 py-3">{t.clients.comment}</th>
                   <th className="px-3 py-3">{t.common.edit}</th>
                 </tr>
@@ -123,8 +193,8 @@ export default function ClientProcedureTable({
                     <td className="px-3 py-3">{record.unit || "-"}</td>
                     <td className="px-3 py-3">{record.area || "-"}</td>
                     <td className="px-3 py-3">{record.price ? `${formatNumber(record.price)} ${t.common.amd}` : "-"}</td>
-                    <td className="max-w-[11rem] truncate px-3 py-3">{record.bookingId || "-"}</td>
-                    <td className="px-3 py-3">{record.updatedAt}</td>
+                    <td className="whitespace-nowrap px-3 py-3">{money(record.paid)}</td>
+                    <td className="px-3 py-3">{debtCell(record)}</td>
                     <td className="max-w-xs px-3 py-3 text-graphite/70">{record.comment || record.doctorNotes || "-"}</td>
                     <td className="px-3 py-3">
                       <div className="flex gap-2">
@@ -164,8 +234,8 @@ export default function ClientProcedureTable({
                   <span>{t.clients.amount}: {record.amount || "-"} {record.unit || ""}</span>
                   <span>{t.clients.area}: {record.area || "-"}</span>
                   <span>{t.clients.price}: {record.price !== undefined ? formatNumber(record.price) : "-"} {t.common.amd}</span>
-                  <span>{t.bookings.bookingId}: {record.bookingId || "-"}</span>
-                  <span>{t.clients.updatedAt}: {record.updatedAt}</span>
+                  <span>{t.clients.paid}: {money(record.paid)}</span>
+                  <span>{t.clients.debt}: {debtCell(record)}</span>
                   <span>{t.clients.comment}: {record.comment || record.doctorNotes || "-"}</span>
                 </div>
               </article>

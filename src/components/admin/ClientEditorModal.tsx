@@ -34,7 +34,6 @@ const emptyForm = {
   address: "",
   comment: "",
   notes: "",
-  balance: "",
   discount: "",
   status: "active" as ClientStatus,
   marketing: "unknown" as Answer,
@@ -73,7 +72,6 @@ export default function ClientEditorModal({
             address: client.address ?? "",
             comment: client.comment ?? "",
             notes: client.notes ?? "",
-            balance: client.balance?.toString() ?? "",
             discount: client.discount?.toString() ?? "",
             status: client.status,
             marketing: answerOf(client.marketingConsent),
@@ -246,10 +244,6 @@ export default function ClientEditorModal({
               </select>
             </label>
           ))}
-          <label>
-            <span className="field-label">{t.clients.balance}</span>
-            <input type="number" className="field-control" value={form.balance} onChange={(event) => update("balance", event.target.value)} />
-          </label>
           <label>
             <span className="field-label">{t.clients.discountPercent}</span>
             <input

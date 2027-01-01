@@ -272,6 +272,10 @@ export type ClientProcedureRecord = {
   unit?: ClientProcedureUnit;
   area?: string;
   price?: number;
+  /** What the client paid for this visit, AMD. */
+  paid?: number;
+  /** What is still owed for this very visit, AMD (0 or empty = nothing). */
+  debt?: number;
   currency?: "AMD";
   doctorNotes?: string;
   comment?: string;

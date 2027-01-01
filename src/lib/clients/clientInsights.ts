@@ -1,5 +1,6 @@
 import { appRepository } from "@/lib/repositories/appRepository";
 import { clinicToday } from "@/lib/time/clinicTime";
+import { debtsByClient } from "./clientDebts";
 import { resolveClientRules, statsForClients, type ClientStats } from "./clientSegments";
 import type { ClientRules } from "@/types/domain";
 
@@ -10,11 +11,14 @@ import type { ClientRules } from "@/types/domain";
 export async function loadClientInsights(): Promise<{
   clientRules: ClientRules;
   stats: Record<string, ClientStats>;
+  /** What each client still owes, summed over the visits (only those who owe). */
+  debts: Record<string, number>;
 }> {
   const data = await appRepository.getData();
   const clientRules = resolveClientRules(data.settings);
   return {
     clientRules,
-    stats: statsForClients(data.clients, data.bookings, clinicToday(), clientRules)
+    stats: statsForClients(data.clients, data.bookings, clinicToday(), clientRules),
+    debts: debtsByClient(data.clientProcedureRecords)
   };
 }

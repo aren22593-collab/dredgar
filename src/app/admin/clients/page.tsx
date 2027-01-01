@@ -99,6 +99,8 @@ export default function AdminClientsPage() {
   const router = useRouter();
   const { language, t } = useLanguage();
   const [clients, setClients] = useState<Client[]>([]);
+  /** Unpaid amounts of the visits, summed per client. */
+  const [debts, setDebts] = useState<Record<string, number>>({});
   const [clientRules, setClientRules] = useState<ClientRules>(DEFAULT_CLIENT_RULES);
   const discountLabel = useDiscountLabel();
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -156,6 +158,7 @@ export default function AdminClientsPage() {
       .then((data) => {
         setClients(data.clients ?? []);
         setClientRules(data.clientRules ?? DEFAULT_CLIENT_RULES);
+        setDebts(data.debts ?? {});
       })
       .catch(() => setClients([]));
   };
@@ -344,7 +347,7 @@ export default function AdminClientsPage() {
         label: t.clients.debtors,
         subtitle: t.clients.debtorsSubtitle,
         dotClass: "bg-orange-500",
-        predicate: (client) => (client.balance ?? 0) > 0
+        predicate: (client) => (debts[client.id] ?? 0) > 0
       },
       {
         key: "vip",
@@ -370,7 +373,7 @@ export default function AdminClientsPage() {
     ];
 
     return definitions;
-  }, [t.clients]);
+  }, [t.clients, debts]);
 
   const categoryCounts = useMemo(() => {
     const counts = new Map<CategoryKey, number>();
@@ -437,8 +440,8 @@ export default function AdminClientsPage() {
         const matchesDebt =
           debtFilter === "all" ||
           (debtFilter === "debt"
-            ? (client.balance ?? 0) > 0
-            : (client.balance ?? 0) <= 0);
+            ? (debts[client.id] ?? 0) > 0
+            : (debts[client.id] ?? 0) <= 0);
 
         return (
           matchesCategory &&
@@ -456,7 +459,7 @@ export default function AdminClientsPage() {
         }
 
         if (sortKey === "balance") {
-          return (b.balance ?? 0) - (a.balance ?? 0);
+          return (debts[b.id] ?? 0) - (debts[a.id] ?? 0);
         }
 
         if (sortKey === "lastVisitDate") {
@@ -483,6 +486,7 @@ export default function AdminClientsPage() {
       });
   }, [
     blacklistFilter,
+    debts,
     channelFilter,
     tabClients,
     debtFilter,
@@ -1406,7 +1410,7 @@ export default function AdminClientsPage() {
                 <th className="px-4 py-3">{t.rating.visits}</th>
                 <th className="px-4 py-3">{t.rating.spent}</th>
                 <th className="px-4 py-3">{t.clients.comment}</th>
-                <th className="px-4 py-3">{t.clients.balance}</th>
+                <th className="px-4 py-3">{t.clients.debt}</th>
                 <th className="px-4 py-3">{t.clients.discountPercent}</th>
                 <th className="px-4 py-3">{t.clients.birthDate}</th>
                 <th className="px-4 py-3">{t.clients.email}</th>
@@ -1453,7 +1457,7 @@ export default function AdminClientsPage() {
                   <td className="px-4 py-4">
                     <p className="max-w-xs text-graphite/70">{displayValue(client.comment)}</p>
                   </td>
-                  <td className="px-4 py-4">{formatAmount(client.balance)}</td>
+                  <td className={`px-4 py-4 ${debts[client.id] ? "font-bold text-red-700" : ""}`} data-testid={`client-debt-${client.id}`}>{formatAmount(debts[client.id])}</td>
                   <td className="px-4 py-4" data-testid={`client-row-discount-${client.id}`}>
                     {discountLabel(getStatsForClient(client).discount)}
                   </td>
@@ -1517,7 +1521,7 @@ export default function AdminClientsPage() {
                 {formatNumber(getStatsForClient(client).totalSpent)} {t.common.amd}
               </span>
               <span>{t.clients.comment}: {displayValue(client.comment)}</span>
-              <span>{t.clients.balance}: {formatAmount(client.balance)}</span>
+              <span className={debts[client.id] ? "font-bold text-red-700" : ""}>{t.clients.debt}: {formatAmount(debts[client.id])}</span>
               <span>{t.clients.discount}: {discountLabel(getStatsForClient(client).discount)}</span>
               <span>{t.clients.birthDate}: {formatDate(client.birthDate, language)}</span>
               <span>{t.clients.email}: {displayValue(client.email)}</span>

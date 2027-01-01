@@ -350,6 +350,15 @@ export type AdminTranslation = {
     | "email"
     | "comment"
     | "balance"
+    | "debt"
+    | "paid"
+    | "totalDebt"
+    | "debtSettled"
+    | "debtSettleConfirm"
+    | "debtHint"
+    | "oldBalance"
+    | "visitNotInHistory"
+    | "visitAddPayment"
     | "discount"
     | "birthDate"
     | "address"
@@ -1114,7 +1123,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       onlineBookingClients: "Օնլայն գրանցումով",
       onlineBookingClientsSubtitle: "Ստեղծվել կամ եկել է օնլայն գրանցումից",
       debtors: "Պարտք ունեցողներ",
-      debtorsSubtitle: "Բալանսը դրական է",
+      debtorsSubtitle: "Այցից գումար է մնացել",
       vip: "VIP",
       vipSubtitle: "VIP նշումով հաճախորդներ",
       dataConsent: "Համաձայնություն տվյալների մշակմանը",
@@ -1194,6 +1203,15 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       email: "Էլ․ փոստ",
       comment: "Մեկնաբանություն",
       balance: "Բալանս",
+      debt: "Պարտք",
+      paid: "Վճարել է",
+      totalDebt: "Ընդհանուր պարտք",
+      debtSettled: "Պարտքը վճարված է",
+      debtSettleConfirm: "Նշե՞լ, որ այս այցի պարտքն ամբողջությամբ վճարված է։",
+      debtHint: "Գրեք գինը և վճարածը, պարտքն ինքը կհաշվվի։ Կարող եք նաև ձեռքով գրել։",
+      oldBalance: "Բալանս (Excel-ից)",
+      visitNotInHistory: "Կատարված այց, վճարումը դեռ նշված չէ",
+      visitAddPayment: "Նշել վճարումը",
       discount: "Զեղչ",
       birthDate: "Ծննդյան օր",
       address: "Հասցե",
@@ -1205,7 +1223,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       sortCreatedAt: "Ըստ ստեղծման",
       sortName: "Ըստ անվան",
       sortLastVisitDate: "Ըստ վերջին այցի",
-      sortBalance: "Ըստ բալանսի",
+      sortBalance: "Ըստ պարտքի",
       notes: "Նշումներ",
       lastVisitDate: "Վերջին այց",
       visitsCount: "Այցերի քանակ",
@@ -2021,7 +2039,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       onlineBookingClients: "Онлайн-запись",
       onlineBookingClientsSubtitle: "Созданы или пришли из онлайн-записи",
       debtors: "С долгом",
-      debtorsSubtitle: "Положительный баланс",
+      debtorsSubtitle: "Осталось доплатить за визит",
       vip: "VIP",
       vipSubtitle: "Клиенты с VIP-меткой",
       dataConsent: "Согласие на обработку данных",
@@ -2101,6 +2119,15 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       email: "E-mail",
       comment: "Комментарий",
       balance: "Баланс",
+      debt: "Долг",
+      paid: "Оплачено",
+      totalDebt: "Общий долг",
+      debtSettled: "Долг оплачен",
+      debtSettleConfirm: "Отметить, что долг за этот визит полностью оплачен?",
+      debtHint: "Впишите цену и сколько оплачено, долг посчитается сам. Можно вписать и вручную.",
+      oldBalance: "Баланс (из Excel)",
+      visitNotInHistory: "Визит состоялся, оплата ещё не отмечена",
+      visitAddPayment: "Отметить оплату",
       discount: "Скидка",
       birthDate: "Дата рождения",
       address: "Адрес",
@@ -2112,7 +2139,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       sortCreatedAt: "По созданию",
       sortName: "По имени",
       sortLastVisitDate: "По последнему визиту",
-      sortBalance: "По балансу",
+      sortBalance: "По долгу",
       notes: "Заметки",
       lastVisitDate: "Последний визит",
       visitsCount: "Количество визитов",
@@ -2928,7 +2955,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       onlineBookingClients: "Online booking clients",
       onlineBookingClientsSubtitle: "Created from online booking",
       debtors: "Debtors",
-      debtorsSubtitle: "Positive balance",
+      debtorsSubtitle: "Still owe for a visit",
       vip: "VIP",
       vipSubtitle: "Clients marked VIP",
       dataConsent: "Consent to data processing",
@@ -3008,6 +3035,15 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       email: "Email",
       comment: "Comment",
       balance: "Balance",
+      debt: "Debt",
+      paid: "Paid",
+      totalDebt: "Total debt",
+      debtSettled: "Debt is paid",
+      debtSettleConfirm: "Mark the debt of this visit as fully paid?",
+      debtHint: "Enter the price and what was paid; the debt is calculated. You can also type it.",
+      oldBalance: "Balance (from Excel)",
+      visitNotInHistory: "Visit took place, payment not noted yet",
+      visitAddPayment: "Note the payment",
       discount: "Discount",
       birthDate: "Birth date",
       address: "Address",
@@ -3019,7 +3055,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       sortCreatedAt: "Created at",
       sortName: "Name",
       sortLastVisitDate: "Last visit",
-      sortBalance: "Balance",
+      sortBalance: "Debt",
       notes: "Notes",
       lastVisitDate: "Last visit",
       visitsCount: "Visits",

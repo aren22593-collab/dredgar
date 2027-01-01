@@ -18,6 +18,7 @@ import {
   Trash2
 } from "lucide-react";
 import { adminFetch } from "@/lib/admin/adminFetch";
+import { totalDebt } from "@/lib/clients/clientDebts";
 import AdminShell from "@/components/admin/AdminShell";
 import BookingDetailsDrawer, {
   type BookingDetailsAction
@@ -229,6 +230,15 @@ export default function AdminClientProfilePage() {
     }
     return [...visits.values()].sort((a, b) => b.date.localeCompare(a.date));
   }, [records]);
+
+  // Debts are written at the visits; here only their sum.
+  const clientDebt = totalDebt(records);
+  const newVisits = useMemo(() => {
+    const inHistory = new Set(records.map((record) => record.bookingId).filter(Boolean));
+    return linkedBookings
+      .filter((booking) => booking.status === "completed" && !inHistory.has(booking.id))
+      .sort((a, b) => `${b.date} ${b.startTime}`.localeCompare(`${a.date} ${a.startTime}`));
+  }, [linkedBookings, records]);
 
   // The nearest coming visit, for the WhatsApp reminder text.
   const nextBooking = useMemo(() => {
@@ -445,9 +455,9 @@ export default function AdminClientProfilePage() {
     }
   };
 
-  const createHistoryFromBooking = async (booking: Booking) => {
+  const createHistoryFromBooking = async (booking: Booking): Promise<ClientProcedureRecord[]> => {
     if (!client) {
-      return;
+      return [];
     }
 
     setNotice(null);
@@ -470,11 +480,13 @@ export default function AdminClientProfilePage() {
       setActiveTab("history");
       setSelectedBooking(null);
       setNotice({ type: "success", text: t.clients.procedureSaved });
+      return (data.data ?? []) as ClientProcedureRecord[];
     } catch (error) {
       setNotice({
         type: "error",
         text: error instanceof Error ? error.message : t.clients.somethingWentWrong
       });
+      return [];
     }
   };
 
@@ -564,17 +576,27 @@ export default function AdminClientProfilePage() {
             </div>
           </section>
 
-          <section className="grid gap-4 md:grid-cols-3">
+          <section className={`grid gap-4 ${clientDebt ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
             {[
               [t.clients.bookings, linkedBookings.length + earlierVisits.length],
-              [t.clients.visitsCount, stats?.visits ?? client.visitsCount ?? records.length],
-              [t.clients.balance, formatMoney(client.balance, t.common.amd)]
+              [t.clients.visitsCount, stats?.visits ?? client.visitsCount ?? records.length]
             ].map(([label, value]) => (
               <div key={label} className="rounded-3xl border border-champagne/60 bg-white/86 p-5 shadow-soft">
                 <span className="text-xs font-bold uppercase tracking-[0.14em] text-graphite/60">{label}</span>
                 <strong className="mt-3 block text-3xl font-semibold text-ink">{value}</strong>
               </div>
             ))}
+            {clientDebt ? (
+              <button
+                type="button"
+                onClick={() => setActiveTab("history")}
+                className="rounded-3xl border border-red-200 bg-red-50 p-5 text-left shadow-soft"
+                data-testid="client-total-debt"
+              >
+                <span className="text-xs font-bold uppercase tracking-[0.14em] text-red-800/70">{t.clients.totalDebt}</span>
+                <strong className="mt-3 block text-3xl font-semibold text-red-700">{formatMoney(clientDebt, t.common.amd)}</strong>
+              </button>
+            ) : null}
           </section>
 
           <section className="rounded-3xl border border-champagne/60 bg-white/86 p-4 shadow-soft">
@@ -599,7 +621,8 @@ export default function AdminClientProfilePage() {
                       [t.clients.email, client.email],
                       [t.clients.birthDate, client.birthDate ? formatDate(client.birthDate, language) : undefined],
                       [t.clients.address, client.address],
-                      [t.clients.balance, formatMoney(client.balance, t.common.amd)],
+                      // Only an amount that came with an Excel list; debts are at the visits.
+                      ...(client.balance ? [[t.clients.oldBalance, formatMoney(client.balance, t.common.amd)]] : []),
                       [t.clients.discount, stats ? discountLabel(stats.discount) : undefined],
                       [t.clients.source, client.source],
                       [
@@ -652,7 +675,7 @@ export default function AdminClientProfilePage() {
               ) : null}
 
               {activeTab === "history" ? (
-                <ClientProcedureTable clientId={client.id} services={services} records={records} onChange={setRecords} />
+                <ClientProcedureTable clientId={client.id} services={services} records={records} newVisits={newVisits} onAddVisit={createHistoryFromBooking} onChange={setRecords} />
               ) : null}
 
               {activeTab === "preparations" ? (

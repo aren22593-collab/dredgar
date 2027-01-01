@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { adminFetch } from "@/lib/admin/adminFetch";
 import { translateApiError } from "@/lib/i18n/apiError";
 import { useLanguage } from "@/lib/i18n/useLanguage";
+import { remainingDebt } from "@/lib/clients/clientDebts";
 import {
   findServiceForProcedure,
   getLocalizedServiceName
@@ -40,6 +41,8 @@ const createEmptyForm = () => ({
   unit: "ml" as ClientProcedureUnit | "",
   area: "",
   price: "",
+  paid: "",
+  debt: "",
   comment: "",
   doctorNotes: "",
   bookingId: ""
@@ -87,6 +90,8 @@ export default function ClientProcedureModal({
             unit: record.unit ?? "",
             area: record.area ?? "",
             price: record.price?.toString() ?? "",
+            paid: record.paid?.toString() ?? "",
+            debt: record.debt?.toString() ?? "",
             comment: record.comment ?? "",
             doctorNotes: record.doctorNotes ?? "",
             bookingId: record.bookingId ?? ""
@@ -123,6 +128,16 @@ export default function ClientProcedureModal({
 
   const update = <Key extends keyof typeof form>(key: Key, value: (typeof form)[Key]) =>
     setForm((current) => ({ ...current, [key]: value }));
+
+  /** The debt follows the price and what was paid; typed by hand it stays as typed. */
+  const updateMoney = (key: "price" | "paid", value: string) =>
+    setForm((current) => {
+      const next = { ...current, [key]: value };
+      if (next.price !== "" && next.paid !== "") {
+        next.debt = String(remainingDebt(Number(next.price), Number(next.paid)));
+      }
+      return next;
+    });
 
   const updateService = (serviceId: string) => {
     const service = services.find((item) => item.id === serviceId);
@@ -237,8 +252,27 @@ export default function ClientProcedureModal({
           </label>
           <label>
             <span className="field-label">{t.clients.price}</span>
-            <input type="number" className="field-control" value={form.price} onChange={(event) => update("price", event.target.value)} />
+            <input type="number" className="field-control" value={form.price} onChange={(event) => updateMoney("price", event.target.value)} data-testid="procedure-price" />
           </label>
+          <div className="grid gap-3 rounded-2xl border border-champagne/70 bg-white/70 p-3 sm:col-span-2 sm:grid-cols-2">
+            <label>
+              <span className="field-label">{t.clients.paid} ({t.common.amd})</span>
+              <input type="number" inputMode="numeric" min="0" className="field-control" value={form.paid} onChange={(event) => updateMoney("paid", event.target.value)} data-testid="procedure-paid" />
+            </label>
+            <label>
+              <span className="field-label">{t.clients.debt} ({t.common.amd})</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min="0"
+                className={`field-control ${Number(form.debt) > 0 ? "!border-red-300 !text-red-700 font-bold" : ""}`}
+                value={form.debt}
+                onChange={(event) => update("debt", event.target.value)}
+                data-testid="procedure-debt"
+              />
+            </label>
+            <p className="text-xs text-graphite/60 sm:col-span-2">{t.clients.debtHint}</p>
+          </div>
           <label>
             <span className="field-label">{t.bookings.bookingId}</span>
             <input className="field-control" value={form.bookingId} onChange={(event) => update("bookingId", event.target.value)} />

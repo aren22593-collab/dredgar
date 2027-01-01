@@ -1,3 +1,4 @@
+import { totalDebt } from "@/lib/clients/clientDebts";
 import { createRequire } from "node:module";
 import type { ArchiverOptions, ZipArchive as ZipArchiveInstance } from "archiver";
 import ExcelJS from "exceljs";
@@ -460,7 +461,7 @@ const buildMainSheet = (workbook: ExcelJS.Workbook, profiles: ClientProfile[]) =
     "Անուն Ազգանուն",
     "Հեռախոս",
     "Մեկնաբանություն",
-    "Բալանս",
+    "Պարտք",
     "Զեղչ",
     "Ծննդյան օր",
     "Էլ. փոստ",
@@ -479,7 +480,7 @@ const buildMainSheet = (workbook: ExcelJS.Workbook, profiles: ClientProfile[]) =
       client.fullName,
       client.phone,
       client.comment ?? "",
-      client.balance ?? "",
+      totalDebt(profile.history) || "",
       client.discount ?? "",
       asDateCell(client.birthDate),
       client.email ?? "",
@@ -564,7 +565,7 @@ const buildProfileSheet = (workbook: ExcelJS.Workbook, profile: ClientProfile) =
   addKeyValueRow(worksheet, "Հասցե", client.address ?? "");
   addKeyValueRow(worksheet, "Կարգավիճակ", clientStatusText(client));
   addKeyValueRow(worksheet, "VIP", client.isVip ? "Այո" : "Ոչ");
-  addKeyValueRow(worksheet, "Բալանս", client.balance ?? 0);
+  addKeyValueRow(worksheet, "Պարտք", totalDebt(profile.history));
   addKeyValueRow(worksheet, "Զեղչ", client.discount ?? 0);
   addKeyValueRow(worksheet, "Մեկնաբանություն", client.comment ?? "");
   worksheet.addRow([]);
@@ -601,6 +602,8 @@ const buildProfileSheet = (workbook: ExcelJS.Workbook, profile: ClientProfile) =
       "Պրեպարատ",
       "Քանակ",
       "Գին",
+      "Վճարել է",
+      "Պարտք",
       "Մեկնաբանություն"
     ]);
     for (const record of profile.history) {
@@ -611,6 +614,8 @@ const buildProfileSheet = (workbook: ExcelJS.Workbook, profile: ClientProfile) =
         record.preparationName ?? "",
         [record.amount, record.unit].filter(Boolean).join(" "),
         record.price ?? "",
+        record.paid ?? "",
+        record.debt ?? "",
         record.comment || record.doctorNotes || ""
       ]);
     }
@@ -800,6 +805,8 @@ const buildHistoryCsv = (dataset: ExportDataset) =>
       { key: "Amount", header: "Amount" },
       { key: "Unit", header: "Unit" },
       { key: "Price", header: "Price" },
+      { key: "Paid", header: "Paid" },
+      { key: "Debt", header: "Debt" },
       { key: "Comment", header: "Comment" }
     ],
     dataset.history.map((record) => ({
@@ -812,6 +819,8 @@ const buildHistoryCsv = (dataset: ExportDataset) =>
       Amount: record.amount ?? "",
       Unit: record.unit ?? "",
       Price: record.price ?? "",
+      Paid: record.paid ?? "",
+      Debt: record.debt ?? "",
       Comment: record.comment || record.doctorNotes || ""
     }))
   );

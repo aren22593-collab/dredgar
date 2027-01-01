@@ -13,8 +13,8 @@ export async function GET(request: NextRequest) {
     await recordAudit(request, { action: "list", target: "clients" });
     // Visit counters shown in the client list depend on finished visits.
     await autoCompletePastBookingsThrottled();
-    const { clientRules, stats } = await loadClientInsights();
-    return ok({ clients: await clientsRepository.listClients(), clientRules, stats });
+    const { clientRules, stats, debts } = await loadClientInsights();
+    return ok({ clients: await clientsRepository.listClients(), clientRules, stats, debts });
   } catch (error) {
     return errorResponse(error);
   }

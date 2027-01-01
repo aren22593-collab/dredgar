@@ -19,6 +19,9 @@ const optionalNumber = z
     return Number.isFinite(parsed) ? parsed : undefined;
   });
 
+/** Money: never below zero. */
+const optionalMoney = optionalNumber.transform((value) => (value === undefined ? undefined : Math.max(0, value)));
+
 /** Discount in percent: 0-100 (rounded down to whole percents). */
 const optionalPercent = optionalNumber.transform((value) =>
   value === undefined ? undefined : Math.min(100, Math.max(0, Math.floor(value)))
@@ -72,6 +75,8 @@ export const procedureRecordSchema = z.object({
   unit: z.enum(["ml", "g", "unit", "other"]).optional(),
   area: optionalText,
   price: optionalNumber,
+  paid: optionalMoney,
+  debt: optionalMoney,
   doctorNotes: optionalText,
   comment: optionalText,
   bookingId: optionalText
