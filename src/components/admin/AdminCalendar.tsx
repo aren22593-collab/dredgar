@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
   RefreshCw,
-  Sparkles
+  Sparkles,
+  UserRound
 } from "lucide-react";
 import { adminFetch } from "@/lib/admin/adminFetch";
 import { isShownInCalendar } from "@/lib/bookings/bookingStatus";
@@ -197,6 +198,10 @@ export default function AdminCalendar() {
   }, []);
 
   const setViewMode = (mode: CalendarViewMode) => {
+    // The Day view opens on the day chosen last (a tap on the day at the top).
+    if (mode === "day" && viewMode !== "day") {
+      setVisibleDate(new Date(`${selectedDateKey}T00:00:00`));
+    }
     setViewModeState(mode);
     try {
       window.localStorage.setItem(viewStorageKey, mode);
@@ -281,7 +286,7 @@ export default function AdminCalendar() {
     date >= summaryRange.from && date <= summaryRange.to;
 
   const selectedDayBookings = bookingsByDate[selectedDateKey] ?? [];
-  const movePeriod = (direction: number) => {
+  function movePeriod(direction: number) {
     setVisibleDate((date) => {
       if (viewMode === "month") {
         return new Date(date.getFullYear(), date.getMonth() + direction, 1);
@@ -291,13 +296,88 @@ export default function AdminCalendar() {
       next.setDate(date.getDate() + direction * (viewMode === "week" ? 7 : 1));
       return next;
     });
+  }
+
+  /** A tap on the day at the top: that day's settings (day off / special hours). */
+  const openDaySettings = (dateKey: string) => {
+    setSelectedDateKey(dateKey);
+    setDayHoursOpen(true);
   };
 
-  const openDay = (dateKey: string) => {
-    setSelectedDateKey(dateKey);
-    setVisibleDate(new Date(`${dateKey}T00:00:00`));
-    setViewMode("day");
+  // Swipe (finger or mouse drag) or a sideways trackpad scroll moves the
+  // calendar one period back or forward.
+  const swipeRef = useRef<HTMLDivElement>(null);
+  const swipeStart = useRef<{ x: number; y: number; id: number } | null>(null);
+  const swiped = useRef(false);
+  const wheelSum = useRef(0);
+  const wheelLock = useRef(0);
+  const movePeriodRef = useRef<(direction: number) => void>(() => undefined);
+  useEffect(() => {
+    movePeriodRef.current = movePeriod;
+  });
+
+  const onSwipeDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    swipeStart.current = { x: event.clientX, y: event.clientY, id: event.pointerId };
+    swiped.current = false;
   };
+  const onSwipeMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const start = swipeStart.current;
+    const element = swipeRef.current;
+    if (!start || start.id !== event.pointerId || !element) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      element.style.transform = `translateX(${Math.max(-80, Math.min(80, dx / 3))}px)`;
+      // Keep getting the moves when the finger or mouse leaves the calendar.
+      if (!element.hasPointerCapture(event.pointerId)) {
+        try {
+          element.setPointerCapture(event.pointerId);
+        } catch {
+          // Not capturable (already released): the drag still works inside.
+        }
+      }
+    }
+  };
+  const onSwipeEnd = (event: React.PointerEvent<HTMLDivElement>) => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (swipeRef.current) swipeRef.current.style.transform = "";
+    if (!start || start.id !== event.pointerId || event.type === "pointercancel") return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) >= 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      swiped.current = true;
+      movePeriodRef.current(dx < 0 ? 1 : -1);
+    }
+  };
+  // The click that ends a drag must not open a free time or a booking.
+  const onSwipeClickCapture = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (swiped.current) {
+      swiped.current = false;
+      event.stopPropagation();
+      event.preventDefault();
+    }
+  };
+
+  useEffect(() => {
+    const element = swipeRef.current;
+    if (!element) return;
+    const onWheel = (event: WheelEvent) => {
+      if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+      // Sideways: ours (this also stops the browser's "back" gesture).
+      event.preventDefault();
+      if (Date.now() < wheelLock.current) return;
+      wheelSum.current += event.deltaX;
+      if (Math.abs(wheelSum.current) >= 120) {
+        movePeriodRef.current(wheelSum.current > 0 ? 1 : -1);
+        wheelSum.current = 0;
+        wheelLock.current = Date.now() + 700;
+      }
+    };
+    element.addEventListener("wheel", onWheel, { passive: false });
+    return () => element.removeEventListener("wheel", onWheel);
+  }, [loading]);
 
   const handleSelectDay = (dateKey: string) => {
     setSelectedDateKey(dateKey);
@@ -494,7 +574,23 @@ export default function AdminCalendar() {
         </p>
       ) : null}
 
-      <section className="-mx-3 rounded-[2rem] border border-champagne/70 bg-white/72 p-3 shadow-premium sm:mx-0 sm:p-4">
+      <section className="-mx-3 overflow-hidden rounded-[2rem] border border-champagne/70 bg-white/72 p-3 shadow-premium sm:mx-0 sm:p-4">
+        <p className="mb-2 flex items-center gap-2 px-1 text-xs font-semibold text-graphite/70" data-testid="calendar-personal-legend">
+          <span className="inline-flex h-4 w-4 items-center justify-center rounded bg-purple-600 text-white" aria-hidden="true">
+            <UserRound className="h-3 w-3" />
+          </span>
+          {t.calendar.addPersonalEvent}
+        </p>
+        <div
+          ref={swipeRef}
+          className="touch-pan-y select-none transition-transform duration-150"
+          onPointerDown={onSwipeDown}
+          onPointerMove={onSwipeMove}
+          onPointerUp={onSwipeEnd}
+          onPointerCancel={onSwipeEnd}
+          onClickCapture={onSwipeClickCapture}
+          data-testid="calendar-swipe-area"
+        >
         {loading ? (
           <div className="grid min-h-80 place-items-center rounded-[2rem] bg-porcelain text-sm font-semibold text-graphite/60">
             {t.common.loading}
@@ -518,10 +614,11 @@ export default function AdminCalendar() {
             selectedDateKey={selectedDateKey}
             onSelectBooking={(booking) => setSelectedBooking(booking)}
             onSelectFreeSlot={(dateKey, startTime) => openAddChoice(dateKey, startTime)}
-            onSelectDay={openDay}
+            onSelectDay={openDaySettings}
             onSelectNote={(dateKey, note) => setNoteDraft({ ...note, date: dateKey })}
           />
         )}
+        </div>
       </section>
 
       <CalendarSummary

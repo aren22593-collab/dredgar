@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { loginAsAdmin, presetLanguage, snap, trackPageErrors, openDayPanel } from "./helpers";
+import { loginAsAdmin, presetLanguage, snap, trackPageErrors, openDayPanel, resetDayHours } from "./helpers";
 import { nextWeekday } from "./seed.mjs";
 
 /** Day view of `date`: week view, forward week by week, then the day's header. */
@@ -16,7 +16,10 @@ async function openDay(page: Page, date: string) {
     await page.getByRole("button", { name: "Հաջորդը" }).click();
     await header.waitFor({ state: "visible", timeout: 2000 }).catch(() => undefined);
   }
+  // A tap on the day opens its settings; the Day view then shows that day.
   await header.click();
+  await page.getByTestId("day-hours-cancel").click();
+  await page.getByTestId("calendar-view-day").click();
   await expect(page.getByTestId("calendar-day-grid")).toBeVisible();
   await expect(page.getByTestId(`calendar-column-${date}`)).toBeVisible();
 }
@@ -60,6 +63,7 @@ test.describe("calendar: day hours and private notes (as the doctor, Armenian)",
     await page.getByTestId("calendar-day-hours").click();
     const modal = page.getByTestId("day-hours-modal");
     await expect(modal).toContainText("Ըստ շաբաթական գրաֆիկի");
+    await modal.getByTestId("day-hours-toggle-special").click();
     await modal.getByTestId("day-hours-end").fill("15:00");
     await modal.getByTestId("day-hours-reason").fill("E2E private day reason");
     await modal.getByTestId("day-hours-save").click();
@@ -91,7 +95,7 @@ test.describe("calendar: day hours and private notes (as the doctor, Armenian)",
     // Back to the weekly schedule.
     await openDayPanel(page);
     await page.getByTestId("calendar-day-hours").click();
-    await page.getByTestId("day-hours-reset").click();
+    await resetDayHours(page);
     await page.getByTestId("calendar-view-day").click();
     await expect(page.getByTestId(`calendar-override-${date}`)).toHaveCount(0);
     expect(errors).toEqual([]);

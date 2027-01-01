@@ -98,3 +98,19 @@ export async function openDayPanel(page: Page) {
   await page.locator('[data-testid^="month-day-"][data-selected="true"]').click();
   await expect(page.getByTestId("day-panel-add")).toBeVisible();
 }
+
+/**
+ * In the open day window: both switches off (the weekly schedule) and save.
+ * The window closes when nothing else needs confirming.
+ */
+export async function resetDayHours(page: Page) {
+  const modal = page.getByTestId("day-hours-modal");
+  // The switches show the day's real state once the weekly hours have loaded.
+  await expect(modal.getByTestId("day-hours-toggle-off")).toBeEnabled();
+  for (const id of ["day-hours-toggle-off", "day-hours-toggle-special"]) {
+    const toggle = modal.getByTestId(id);
+    if ((await toggle.getAttribute("aria-checked")) === "true") await toggle.click();
+  }
+  await modal.getByTestId("day-hours-save").click();
+  await expect(modal).toHaveCount(0);
+}

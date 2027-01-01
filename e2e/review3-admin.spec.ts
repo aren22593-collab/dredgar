@@ -1,7 +1,7 @@
 import path from "node:path";
 import { createHmac } from "node:crypto";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { loginAsAdmin, presetLanguage, snap, trackPageErrors, openDayPanel } from "./helpers";
+import { loginAsAdmin, presetLanguage, snap, trackPageErrors, openDayPanel, resetDayHours } from "./helpers";
 import { E2E_SMSGATE_KEY, SEED, nextWeekday } from "./seed.mjs";
 
 /**
@@ -57,7 +57,10 @@ async function openDay(page: Page, date: string) {
     await page.getByRole("button", { name: "Հաջորդը" }).click();
     await header.waitFor({ state: "visible", timeout: 2000 }).catch(() => undefined);
   }
+  // A tap on the day opens its settings; the Day view then shows that day.
   await header.click();
+  await page.getByTestId("day-hours-cancel").click();
+  await page.getByTestId("calendar-view-day").click();
   await expect(page.getByTestId(`calendar-column-${date}`)).toBeVisible();
 }
 
@@ -337,7 +340,7 @@ test.describe("review3: doctor in Armenian", () => {
     await openDayPanel(page);
     await page.getByTestId("calendar-day-hours").click();
     const modal = page.getByTestId("day-hours-modal");
-    await modal.getByTestId("day-hours-mode-off").check();
+    await modal.getByTestId("day-hours-toggle-off").click();
     await modal.getByTestId("day-hours-reason").fill("Review3 secret");
     await modal.getByTestId("day-hours-save").click();
     await expect(modal.getByTestId(`day-hours-affected-${booking.id}`)).toContainText("12:00–12:30");
@@ -376,7 +379,7 @@ test.describe("review3: doctor in Armenian", () => {
 
     await openDayPanel(page);
     await page.getByTestId("calendar-day-hours").click();
-    await page.getByTestId("day-hours-reset").click();
+    await resetDayHours(page);
     await page.getByTestId("calendar-view-day").click();
     await expect(page.getByTestId(`calendar-override-${date}`)).toHaveCount(0);
     expect(errors).toEqual([]);
@@ -393,6 +396,7 @@ test.describe("review3: doctor in Armenian", () => {
     await openDayPanel(page);
     await page.getByTestId("calendar-day-hours").click();
     const modal = page.getByTestId("day-hours-modal");
+    await modal.getByTestId("day-hours-toggle-special").click();
     await noOverflow(page, "day hours modal 390");
     // Remove any weekly breaks, then add one 13:00-14:00.
     while ((await modal.getByRole("button", { name: "Հեռացնել ընդմիջումը" }).count()) > 0) {
@@ -414,7 +418,7 @@ test.describe("review3: doctor in Armenian", () => {
     expect(bookings.find((b) => b.id === other.id)?.status).toBe("confirmed");
     await openDayPanel(page);
     await page.getByTestId("calendar-day-hours").click();
-    await page.getByTestId("day-hours-reset").click();
+    await resetDayHours(page);
     await page.getByTestId("calendar-view-day").click();
     await expect(page.getByTestId(`calendar-override-${date}`)).toHaveCount(0);
     expect(errors).toEqual([]);

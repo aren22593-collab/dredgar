@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, StickyNote } from "lucide-react";
+import { Plus, UserRound } from "lucide-react";
 import type { Booking } from "@/types/domain";
 import type { CalendarDaySchedule } from "@/lib/availability/calendarSchedule";
 import { useLanguage } from "@/lib/i18n/useLanguage";
-import { bookingCategory, personalEventColor } from "@/lib/calendar/eventColors";
+import { bookingCategory } from "@/lib/calendar/eventColors";
 import { BOOKING_STATUS_STYLES } from "./BookingStatusBadge";
 import { getCategoryMeta } from "./ServiceCategoryBadge";
 import { formatCompactDate, formatWeekdayShort, toDateKey } from "./calendarUtils";
@@ -81,15 +81,24 @@ const layoutBookings = (bookings: Booking[]): PositionedBooking[] => {
 type GoogleDayEvent = CalendarDaySchedule["googleEvents"][number];
 type DayNote = CalendarDaySchedule["notes"][number];
 
+/**
+ * The doctor's own time (personal events made in the app and his Google
+ * events): one strong colour that no treatment category uses, so it never
+ * looks like a client's booking (Jan 2027).
+ */
+const PERSONAL_CLASS = "border-purple-800 bg-purple-600 text-white";
+
 /** An all-day Google event at the top of a day column. */
 function GoogleEventChip({ event, label, compact }: { event: GoogleDayEvent; label: string; compact: boolean }) {
   return (
     <span
-      className={`block truncate rounded-lg border py-0.5 font-semibold ${compact ? "px-0.5 text-[9px] lg:px-2 lg:text-[11px]" : "px-2 text-[11px]"} ${personalEventColor(event.summary).className}`}
+      className={`flex items-center gap-1 truncate rounded-lg border py-0.5 font-semibold ${compact ? "px-0.5 text-[9px] lg:px-2 lg:text-[11px]" : "px-2 text-[11px]"} ${PERSONAL_CLASS}`}
       title={`${label}: ${event.summary}`}
       data-testid="calendar-google-event"
+      data-personal="true"
     >
-      {event.summary || label}
+      <UserRound className={`h-3 w-3 shrink-0 ${compact ? "hidden lg:block" : ""}`} aria-hidden="true" />
+      <span className="truncate">{event.summary || label}</span>
     </span>
   );
 }
@@ -302,11 +311,12 @@ export default function CalendarTimeGrid({
                       key={note.id}
                       type="button"
                       onClick={() => onSelectNote(dateKey, note)}
-                      className={`flex min-h-6 items-center gap-1 truncate rounded-lg border border-amber-200 bg-amber-50 py-0.5 text-left font-semibold text-amber-900 ${small} ${isWeek ? "px-0.5 lg:px-2" : "px-2"}`}
-                      title={`${t.dayPlan.noteText} · ${note.text}`}
+                      className={`flex min-h-6 items-center gap-1 truncate rounded-lg border py-0.5 text-left font-semibold ${PERSONAL_CLASS} ${small} ${isWeek ? "px-0.5 lg:px-2" : "px-2"}`}
+                      title={`${t.calendar.addPersonalEvent} · ${note.text}`}
                       data-testid="calendar-note"
+                      data-personal="true"
                     >
-                      <StickyNote className={`h-3 w-3 shrink-0 ${isWeek ? "hidden lg:block" : ""}`} aria-hidden="true" />
+                      <UserRound className={`h-3 w-3 shrink-0 ${isWeek ? "hidden lg:block" : ""}`} aria-hidden="true" />
                       <span className="truncate">{note.text}</span>
                     </button>
                   ))}
@@ -319,7 +329,7 @@ export default function CalendarTimeGrid({
               {timedEvents.map((event) => (
                 <div
                   key={`${event.id}-${event.startTime}`}
-                  className={`absolute inset-x-0 z-[4] overflow-hidden font-semibold ${small} ${isWeek ? "border-l-2 px-0.5 py-0.5 lg:border-l-4 lg:px-2 lg:py-1" : "border-l-4 px-2 py-1"} ${personalEventColor(event.summary).className} ${
+                  className={`absolute inset-x-0 z-[4] overflow-hidden font-semibold ${small} ${isWeek ? "border-l-2 px-0.5 py-0.5 lg:border-l-4 lg:px-2 lg:py-1" : "border-l-4 px-2 py-1"} ${PERSONAL_CLASS} ${
                     event.busy ? "" : "border-dashed opacity-70"
                   }`}
                   style={{
@@ -328,9 +338,11 @@ export default function CalendarTimeGrid({
                   }}
                   title={`${t.calendar.googleEvent}: ${event.summary}`}
                   data-testid="calendar-google-event"
+                  data-personal="true"
                 >
                   {isWeek ? <span className="block break-words lg:hidden">{event.summary || t.calendar.googleEvent}</span> : null}
-                  <span className={`truncate ${isWeek ? "hidden lg:block" : "block"}`}>
+                  <span className={`truncate ${isWeek ? "hidden lg:flex lg:items-center lg:gap-1" : "flex items-center gap-1"}`}>
+                    <UserRound className="h-3 w-3 shrink-0" aria-hidden="true" />
                     {event.startTime}–{event.endTime} · {event.summary || t.calendar.googleEvent}
                     {event.busy ? "" : ` (${t.calendar.googleFree})`}
                   </span>
@@ -425,15 +437,16 @@ export default function CalendarTimeGrid({
                   key={note.id}
                   type="button"
                   onClick={() => onSelectNote(dateKey, note)}
-                  className={`absolute z-[8] flex max-w-[55%] items-center gap-1 overflow-hidden rounded-lg border border-amber-300 bg-amber-50/95 text-left text-[11px] font-semibold text-amber-900 shadow-sm ${isWeek ? "right-0 px-0.5 lg:right-1 lg:px-1.5" : "right-1 px-1.5"}`}
+                  className={`absolute z-[8] flex max-w-[55%] items-center gap-1 overflow-hidden rounded-lg border text-left text-[11px] font-semibold shadow-sm ${PERSONAL_CLASS} ${isWeek ? "right-0 px-0.5 lg:right-1 lg:px-1.5" : "right-1 px-1.5"}`}
                   style={{
                     top: top(toMinutes(note.startTime!), 2),
                     height: rowsHeight(Math.min(1, Math.max(0.5, (toMinutes(note.endTime!) - toMinutes(note.startTime!)) / STEP)), 4)
                   }}
-                  title={`${t.dayPlan.noteText} ${note.startTime}–${note.endTime} · ${note.text}`}
+                  title={`${t.calendar.addPersonalEvent} ${note.startTime}–${note.endTime} · ${note.text}`}
                   data-testid="calendar-note"
+                  data-personal="true"
                 >
-                  <StickyNote className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <UserRound className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span className={`truncate ${isWeek ? "hidden lg:inline" : ""}`}>{note.text}</span>
                 </button>
               ))}

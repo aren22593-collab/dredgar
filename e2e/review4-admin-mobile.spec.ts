@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { goToDetails, loginAsAdmin, presetLanguage, snap, startBooking, trackPageErrors, openDayPanel } from "./helpers";
+import { goToDetails, loginAsAdmin, presetLanguage, snap, startBooking, trackPageErrors, openDayPanel, resetDayHours } from "./helpers";
 import { nextWeekday } from "./seed.mjs";
 
 /**
@@ -53,7 +53,10 @@ async function openDay(page: Page, date: string) {
     await page.getByRole("button", { name: "Հաջորդը" }).click();
     await header.waitFor({ state: "visible", timeout: 2000 }).catch(() => undefined);
   }
+  // A tap on the day opens its settings; the Day view then shows that day.
   await header.click();
+  await page.getByTestId("day-hours-cancel").click();
+  await page.getByTestId("calendar-view-day").click();
   await expect(page.getByTestId(`calendar-column-${date}`)).toBeVisible();
 }
 
@@ -130,7 +133,7 @@ test.describe("review4: doctor at 390 px (Armenian)", () => {
     await openDayPanel(page);
     await page.getByTestId("calendar-day-hours").click();
     const modal = page.getByTestId("day-hours-modal");
-    await modal.getByTestId("day-hours-mode-off").check();
+    await modal.getByTestId("day-hours-toggle-off").click();
     await modal.getByTestId("day-hours-save").click();
     await expect(modal.getByTestId(`day-hours-affected-${booking.id}`)).toBeVisible();
     expect(await sidewaysIssues(modal), "affected list").toEqual([]);
@@ -141,7 +144,7 @@ test.describe("review4: doctor at 390 px (Armenian)", () => {
     await modal.getByRole("button", { name: "Փակել" }).last().click();
     await openDayPanel(page);
     await page.getByTestId("calendar-day-hours").click();
-    await page.getByTestId("day-hours-reset").click();
+    await resetDayHours(page);
     await expect(page.getByTestId(`calendar-override-${date}`)).toHaveCount(0);
     expect(errors).toEqual([]);
   });

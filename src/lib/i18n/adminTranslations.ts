@@ -857,6 +857,7 @@ export type AdminTranslation = {
     | "weeklyOff"
     | "modeWorking"
     | "modeOff"
+    | "specialHours"
     | "workStart"
     | "workEnd"
     | "breaks"
@@ -1728,6 +1729,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       weeklyOff: "հանգստյան օր",
       modeWorking: "Աշխատանքային օր (այլ ժամեր)",
       modeOff: "Հանգստյան օր",
+      specialHours: "Հատուկ գրաֆիկ",
       workStart: "Սկիզբ",
       workEnd: "Ավարտ",
       breaks: "Ընդմիջումներ",
@@ -2646,6 +2648,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       weeklyOff: "выходной",
       modeWorking: "Рабочий день (другие часы)",
       modeOff: "Выходной",
+      specialHours: "Особое расписание",
       workStart: "Начало",
       workEnd: "Конец",
       breaks: "Перерывы",
@@ -3564,6 +3567,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       weeklyOff: "day off",
       modeWorking: "Working day (other hours)",
       modeOff: "Day off",
+      specialHours: "Special hours",
       workStart: "Start",
       workEnd: "End",
       breaks: "Breaks",
