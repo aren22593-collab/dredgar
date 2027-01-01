@@ -36,9 +36,9 @@ const defaultTemplateSeeds: Partial<Record<SmsType, { name: LocalizedText; body:
     body: {
       // Dr. Edgar's own wording (Jan 2, 2027). SMS does not ask "will you come?" any more;
       // in Telegram the client can still answer with buttons.
-      hy: "Բարև Ձեզ {{clientName}}! Սիրով հիշեցնում ենք Ձեզ, որ վաղը ժամը {{time}}-ին Դուք ունեք այցի ամրագրում Dr. Edgar-ի մոտ։\nՀասցեն՝ Սայաթ-Նովա 33\nՍիրով՝ Dr. Edgar։",
-      ru: "Здравствуйте, {{clientName}}! С радостью напоминаем, что завтра в {{time}} у вас запись к Dr. Edgar.\nАдрес: Саят-Нова 33\nС любовью, Dr. Edgar.",
-      en: "Hello {{clientName}}! A friendly reminder that tomorrow at {{time}} you have an appointment with Dr. Edgar.\nAddress: Sayat-Nova 33\nWith love, Dr. Edgar."
+      hy: "Բարև Ձեզ {{clientName}}! Սիրով հիշեցնում ենք Ձեզ, որ վաղը ժամը {{time}}-ին Դուք ունեք այցի ամրագրում Dr. Edgar-ի մոտ։\nՀասցեն՝ https://dredgar.am/map\nՍիրով՝ Dr. Edgar։",
+      ru: "Здравствуйте, {{clientName}}! С радостью напоминаем, что завтра в {{time}} у вас запись к Dr. Edgar.\nАдрес: https://dredgar.am/map\nС любовью, Dr. Edgar.",
+      en: "Hello {{clientName}}! A friendly reminder that tomorrow at {{time}} you have an appointment with Dr. Edgar.\nAddress: https://dredgar.am/map\nWith love, Dr. Edgar."
     }
   },
   attendance_confirmed: {
@@ -146,7 +146,7 @@ const defaultTemplateSeeds: Partial<Record<SmsType, { name: LocalizedText; body:
  */
 const TEMPLATE_REVISIONS: Partial<Record<SmsType, number>> = {
   booking_confirmation: 5,
-  booking_reminder: 2,
+  booking_reminder: 3,
   // Jan 2, 2027: no longer asks the client to write the reason.
   attendance_ask_reason: 2
 };

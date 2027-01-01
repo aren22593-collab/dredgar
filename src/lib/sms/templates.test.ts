@@ -93,13 +93,13 @@ describe("reminder text upgrade (Jan 2027)", () => {
     );
     const upgraded = withMissingDefaultTemplates(old);
     const hy = upgraded.find((t) => t.id === "tmpl_booking_reminder")!;
-    expect(hy.body).toContain("Սայաթ-Նովա 33");
-    expect(hy.revision).toBe(2);
+    expect(hy.body).toContain("https://dredgar.am/map");
+    expect(hy.revision).toBe(3);
 
     const edited = upgraded.map((t) => (t.id === hy.id ? { ...t, body: "Doctor's own" } : t));
     expect(withMissingDefaultTemplates(edited).find((t) => t.id === hy.id)!.body).toBe("Doctor's own");
-    expect(upgraded.find((t) => t.id === "tmpl_booking_reminder_ru")!.body).toContain("Саят-Нова 33");
-    expect(upgraded.find((t) => t.id === "tmpl_booking_reminder_en")!.body).toContain("Sayat-Nova 33");
+    expect(upgraded.find((t) => t.id === "tmpl_booking_reminder_ru")!.body).toContain("https://dredgar.am/map");
+    expect(upgraded.find((t) => t.id === "tmpl_booking_reminder_en")!.body).toContain("https://dredgar.am/map");
   });
 
   it("the confirmation has Dr. Edgar's text in three languages", async () => {
