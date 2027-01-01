@@ -479,8 +479,6 @@ export type AdminTranslation = {
     | "nameHint"
     | "categoriesTitle"
     | "categoriesHint"
-    | "deleteCategoryQuestion"
-    | "moveServicesTo"
     | "addCategory"
     | "newCategory"
     | "saveCategories"
@@ -1311,9 +1309,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       cancelEdit: "Չեղարկել",
       nameHint: "Բավական է գրել մեկ լեզվով, մյուսները կլրացվեն նույնով։",
       categoriesTitle: "Կատեգորիաներ",
-      categoriesHint: "Ավելացրեք, վերանվանեք կամ հերթականությունը փոխեք։ Ջնջելիս մեջի ընթացակարգերը կտեղափոխվեն ձեր ընտրած կատեգորիա։",
-      deleteCategoryQuestion: "Ջնջե՞լ այս կատեգորիան",
-      moveServicesTo: "Ընթացակարգերը տեղափոխել՝",
+      categoriesHint: "Ավելացրեք, վերանվանեք կամ հերթականությունը փոխեք։ Ընթացակարգեր ունեցող կատեգորիան չի ջնջվում։",
       addCategory: "Ավելացնել կատեգորիա",
       newCategory: "Նոր կատեգորիա",
       saveCategories: "Պահպանել կատեգորիաները",
@@ -2208,9 +2204,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       cancelEdit: "Отменить",
       nameHint: "Достаточно написать на одном языке, остальные заполнятся тем же.",
       categoriesTitle: "Категории",
-      categoriesHint: "Добавляйте, переименовывайте и меняйте порядок. При удалении процедуры перейдут в выбранную вами категорию.",
-      deleteCategoryQuestion: "Удалить эту категорию?",
-      moveServicesTo: "Перенести процедуры в",
+      categoriesHint: "Добавляйте, переименовывайте и меняйте порядок. Категорию с процедурами удалить нельзя.",
       addCategory: "Добавить категорию",
       newCategory: "Новая категория",
       saveCategories: "Сохранить категории",
@@ -3105,9 +3099,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       cancelEdit: "Cancel",
       nameHint: "One language is enough; the others are filled with the same text.",
       categoriesTitle: "Categories",
-      categoriesHint: "Add, rename or reorder. When you delete one, its treatments move to the category you choose.",
-      deleteCategoryQuestion: "Delete this category?",
-      moveServicesTo: "Move its treatments to",
+      categoriesHint: "Add, rename or reorder. A category that has treatments cannot be removed.",
       addCategory: "Add category",
       newCategory: "New category",
       saveCategories: "Save categories",

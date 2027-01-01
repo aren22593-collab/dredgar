@@ -42,7 +42,7 @@ function NoticeLine({ notice }: { notice: Notice }) {
 
 /**
  * Admin → Services: the doctor's treatment categories (add, rename, reorder,
- * remove; its treatments move to another category) and the treatments themselves (name, description,
+ * remove an empty one) and the treatments themselves (name, description,
  * category, duration, price, on/off).
  */
 export default function AdminServicesPage() {
@@ -52,9 +52,6 @@ export default function AdminServicesPage() {
   const [categories, setCategories] = useState<ServiceCategory[]>(savedCategories);
   const [categoriesDirty, setCategoriesDirty] = useState(false);
   const [draft, setDraft] = useState<Service>(() => emptyService(savedCategories[0]?.id ?? "consultation"));
-  /** The category whose delete button was pressed, and where its treatments go. */
-  const [removing, setRemoving] = useState<{ id: string; moveTo: string } | null>(null);
-  const [removeBusy, setRemoveBusy] = useState(false);
   const [query, setQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [serviceNotice, setServiceNotice] = useState<Notice>(null);
@@ -119,40 +116,15 @@ export default function AdminServicesPage() {
   const addCategory = () =>
     editCategories([...categories, { id: newCategoryId(), name: { hy: "", ru: "", en: "" } }]);
 
-  const askRemoveCategory = (id: string) => {
-    setCategoryNotice(null);
-    // A row just added and not saved yet simply goes away.
-    if (!savedCategories.some((category) => category.id === id)) {
-      editCategories(categories.filter((category) => category.id !== id));
-      return;
-    }
-    const target = categories.find((category) => category.id !== id && savedCategories.some((saved) => saved.id === category.id));
-    setRemoving({ id, moveTo: target?.id ?? "" });
-  };
+  const removeCategory = (id: string) => editCategories(categories.filter((category) => category.id !== id));
 
-  /** Deletes the category at once; its treatments go to the chosen category. */
-  const confirmRemoveCategory = async () => {
-    if (!removing) return;
-    const { id, moveTo } = removing;
-    setRemoveBusy(true);
-    const removed = await saveCategories(
-      categories.filter((category) => category.id !== id),
-      moveTo ? { from: id, to: moveTo } : undefined
-    );
-    setRemoveBusy(false);
-    setRemoving(null);
-    if (!removed) return;
-    if (categoryFilter === id) setCategoryFilter("all");
-    setDraft((current) => (current.category === id ? { ...current, category: moveTo } : current));
-  };
-
-  const saveCategories = async (list: ServiceCategory[] = categories, moveServices?: { from: string; to: string }) => {
+  const saveCategories = async () => {
     setCategoryNotice(null);
     try {
       const response = await adminFetch("/api/admin/service-categories", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ categories: list, moveServices })
+        body: JSON.stringify({ categories })
       });
       const data = await response.json();
       if (!response.ok || data.success !== true) {
@@ -161,15 +133,12 @@ export default function AdminServicesPage() {
       setCategories(data.categories);
       setCategoriesDirty(false);
       setServiceCategories(data.categories);
-      if (Array.isArray(data.services)) setServices(data.services);
       setCategoryNotice({ type: "success", text: t.common.saved });
-      return true;
     } catch (error) {
       setCategoryNotice({
         type: "error",
         text: error instanceof Error ? error.message : t.clients.somethingWentWrong
       });
-      return false;
     }
   };
 
@@ -288,10 +257,10 @@ export default function AdminServicesPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => askRemoveCategory(category.id)}
-                      disabled={categories.length === 1 || removeBusy}
+                      onClick={() => removeCategory(category.id)}
+                      disabled={count > 0}
                       aria-label={t.common.delete}
-                      title={t.common.delete}
+                      title={count > 0 ? t.errors.category_in_use : t.common.delete}
                       className="grid h-10 w-10 place-items-center rounded-xl border border-champagne/70 bg-white text-red-700 disabled:opacity-30"
                       data-testid={`category-delete-${category.id}`}
                     >
@@ -299,55 +268,6 @@ export default function AdminServicesPage() {
                     </button>
                   </div>
                 </div>
-                {removing?.id === category.id ? (
-                  <div
-                    className="mt-3 rounded-2xl border border-red-200 bg-white p-4"
-                    role="group"
-                    aria-label={t.services.deleteCategoryQuestion}
-                    data-testid={`category-remove-${category.id}`}
-                  >
-                    <p className="text-sm font-semibold">{t.services.deleteCategoryQuestion}</p>
-                    {count > 0 ? (
-                      <label className="mt-3 block">
-                        <span className="field-label">{t.services.moveServicesTo}</span>
-                        <select
-                          className="field-control min-h-11"
-                          value={removing.moveTo}
-                          onChange={(event) => setRemoving({ id: category.id, moveTo: event.target.value })}
-                          data-testid="category-move-to"
-                        >
-                          {categories
-                            .filter((other) => other.id !== category.id && savedCategories.some((saved) => saved.id === other.id))
-                            .map((other) => (
-                              <option key={other.id} value={other.id}>
-                                {categoryName(categories, other.id, language)}
-                              </option>
-                            ))}
-                        </select>
-                      </label>
-                    ) : null}
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => void confirmRemoveCategory()}
-                        disabled={removeBusy || (count > 0 && !removing.moveTo)}
-                        className="min-h-11 rounded-2xl bg-red-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
-                        data-testid="category-remove-confirm"
-                      >
-                        {t.common.delete}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setRemoving(null)}
-                        disabled={removeBusy}
-                        className="min-h-11 rounded-2xl border border-champagne/70 bg-white px-4 py-2 text-sm font-semibold"
-                        data-testid="category-remove-cancel"
-                      >
-                        {t.services.cancelEdit}
-                      </button>
-                    </div>
-                  </div>
-                ) : null}
                 <div className="mt-2 grid gap-2 sm:grid-cols-3">
                   {languageOptions.map((option) => (
                     <label key={option.code} className="block min-w-0">

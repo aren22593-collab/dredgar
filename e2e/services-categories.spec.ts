@@ -23,13 +23,8 @@ test.describe("admin: treatment categories, treatments and the client search", (
     ]);
     await expect(page.getByTestId("service-categories")).toContainText("Պահպանված է");
 
-    // Without a target the server still refuses to drop a category that has treatments.
-    const saved = (await (await page.request.get("/api/admin/service-categories")).json()).categories as Array<{ id: string }>;
-    const refused = await page.request.put("/api/admin/service-categories", {
-      data: { categories: saved.filter((category) => category.id !== "lips") },
-      headers: { Origin: new URL(page.url()).origin }
-    });
-    expect(refused.status()).toBe(409);
+    // A category that has treatments cannot be removed.
+    await expect(page.getByTestId("category-delete-lips")).toBeDisabled();
 
     // A treatment in the new category: name in Armenian only, no description.
     await page.getByTestId("service-category").selectOption(newId);
@@ -68,24 +63,6 @@ test.describe("admin: treatment categories, treatments and the client search", (
     await expect(page.getByRole("button", { name: "Губы и контур" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Մազերի խնամք" })).toBeVisible();
     await expect(page.getByTestId(`service-toggle-${added.id}`)).toBeVisible();
-
-    // Delete the category with its button: cancel first, then move the treatment and delete.
-    await presetLanguage(context, "hy");
-    await page.goto("/admin/services");
-    await page.getByTestId(`category-delete-${newId}`).click();
-    await page.getByTestId("category-remove-cancel").click();
-    await expect(page.getByTestId(`category-row-${newId}`)).toBeVisible();
-    await page.getByTestId(`category-delete-${newId}`).click();
-    await page.getByTestId("category-move-to").selectOption("skincare");
-    await snap(page, "admin-category-delete-mobile-hy");
-    await page.getByTestId("category-remove-confirm").click();
-    await expect(page.getByTestId(`category-row-${newId}`)).toHaveCount(0);
-    await page.reload();
-    await expect(page.getByTestId("category-row-skincare")).toBeVisible();
-    await expect(page.getByTestId(`category-row-${newId}`)).toHaveCount(0);
-    const after = (await (await page.request.get("/api/admin/services")).json()).services as typeof services;
-    expect(after.length).toBe(services.length);
-    expect(after.find((service) => service.id === added.id)).toMatchObject({ category: "skincare", price: 30000 });
     expect(errors).toEqual([]);
   });
 
