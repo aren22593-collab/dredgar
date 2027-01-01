@@ -1,5 +1,6 @@
 import { normalizePhoneNumber } from "@/lib/phone/armenianPhone";
 import { setClientChannel } from "@/lib/messaging/setClientChannel";
+import { appRepository } from "@/lib/repositories/appRepository";
 import { clientsRepository } from "@/lib/repositories/clientsRepository";
 import { splitClientFullName } from "./clientImport";
 import { clientEditorSchema, clientPatchSchema } from "./clientSchemas";
@@ -71,6 +72,17 @@ export async function updateManualClient(clientId: string, input: unknown) {
     phone,
     normalizedPhone
   });
+  // A corrected name shows on the client's bookings (and so in the calendar) too.
+  if (fullName !== existingClient.fullName) {
+    await appRepository.updateData((data) => ({
+      ...data,
+      bookings: data.bookings.map((booking) =>
+        booking.clientId === clientId
+          ? { ...booking, firstName: splitName.firstName ?? fullName, lastName: splitName.lastName ?? "" }
+          : booking
+      )
+    }));
+  }
   // Only real changes are journaled (applyConsents skips an unchanged answer).
   const withConsents = changes.length
     ? await clientsRepository.addConsents(clientId, changes, "clinic")

@@ -49,6 +49,17 @@ describe("import from the previous program", () => {
     expect(data.bookings[0].reminder).toBeUndefined();
   });
 
+  it("shows imported past visits in the calendar without counting them again", () => {
+    const first = applyHistoryImport(base(), input(), NOW).data;
+    const calendar = historyImportSchema.parse({ calendar: [{ id: "0.1", startTime: "15:00", endTime: "16:00" }, { id: "nope", startTime: "15:00", endTime: "16:00" }] });
+    const { data, result } = applyHistoryImport(first, calendar, NOW);
+    expect(result).toMatchObject({ calendarAdded: 1, failed: ["nope"] });
+    expect(data.bookings[0]).toMatchObject({ status: "completed", date: "2025-03-01", firstName: "Anna", totalPrice: 71000, startTime: "15:00" });
+    expect(data.clients.find((client) => client.id === "c1")!.visitsCount).toBe(2);
+    expect(data.clientProcedureRecords.find((record) => record.id === "bumpix_0.1_0")!.bookingId).toBe(data.bookings[0].id);
+    expect(applyHistoryImport(data, calendar, NOW).result).toMatchObject({ calendarAdded: 0, alreadyThere: 1 });
+  });
+
   it("adds nothing twice", () => {
     const first = applyHistoryImport(base(), input(), NOW).data;
     const second = applyHistoryImport(first, input(), NOW);

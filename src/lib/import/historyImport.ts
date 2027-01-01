@@ -3,7 +3,7 @@ import { minutesFromTime } from "@/lib/availability/time";
 import { splitClientFullName } from "@/lib/clients/clientImport";
 import { normalizePhoneNumber } from "@/lib/phone/armenianPhone";
 import { reminderSlotKey } from "@/lib/scheduler/reminders";
-import type { AppData, BlockedTime, Booking, Client, ClientProcedureRecord } from "@/types/domain";
+import type { AppData, BlockedTime, Booking, Client, ClientProcedureRecord, Service } from "@/types/domain";
 
 /**
  * One-off move from the doctor's previous booking program (Bumpix): clients,
@@ -77,6 +77,13 @@ export const historyImportSchema = z.object({
     )
     .max(500)
     .default([]),
+  /** Past visits (already imported in `visits`) to show in the calendar too, as completed bookings. */
+  calendar: z
+    .array(
+      z.object({ id: sourceId, startTime: time, endTime: time }).refine((item) => item.startTime < item.endTime)
+    )
+    .max(2000)
+    .default([]),
   /** Whether the app itself should remind the imported upcoming visits. */
   reminders: z.boolean().default(false)
 });
@@ -89,6 +96,7 @@ export type HistoryImportResult = {
   visitsAdded: number;
   upcomingAdded: number;
   blockedAdded: number;
+  calendarAdded: number;
   alreadyThere: number;
   /** Source ids that could not be taken (no such client, unknown service). */
   failed: string[];
@@ -109,6 +117,7 @@ export function applyHistoryImport(
     visitsAdded: 0,
     upcomingAdded: 0,
     blockedAdded: 0,
+    calendarAdded: 0,
     alreadyThere: 0,
     failed: [],
     overlaps: []
@@ -263,6 +272,68 @@ export function applyHistoryImport(
     result.upcomingAdded += 1;
   }
 
+  // Past visits in the calendar. The visit counter already has them, so it is not touched.
+  let allRecords = [...records, ...data.clientProcedureRecords];
+  if (input.calendar.length) {
+    const byVisit = new Map<string, ClientProcedureRecord[]>();
+    for (const record of allRecords) {
+      const visitId = /^bumpix_(.+)_\d+$/.exec(record.id)?.[1];
+      if (visitId) byVisit.set(visitId, [...(byVisit.get(visitId) ?? []), record]);
+    }
+    const clientsById = new Map(clients.map((client) => [client.id, client]));
+    const linked = new Map<string, string>();
+    for (const item of input.calendar) {
+      const id = `booking_bumpix_${item.id}`;
+      if (bookingIds.has(id)) {
+        result.alreadyThere += 1;
+        continue;
+      }
+      const lines = byVisit.get(item.id);
+      const client = lines && clientsById.get(lines[0].clientId);
+      if (!lines || !client || lines[0].date > stamp.slice(0, 10)) {
+        result.failed.push(item.id);
+        continue;
+      }
+      const duration = minutesFromTime(item.endTime) - minutesFromTime(item.startTime);
+      const services: Service[] = lines.map((line) => ({
+        id: line.serviceId ?? line.id,
+        category: servicesById.get(line.serviceId ?? "")?.category ?? "",
+        name: { hy: line.serviceName, ru: line.serviceName, en: line.serviceName },
+        description: { hy: "", ru: "", en: "" },
+        durationMinutes: duration,
+        price: line.price ?? 0,
+        active: false
+      }));
+      added.push({
+        id,
+        clientId: client.id,
+        firstName: client.firstName ?? client.fullName,
+        lastName: client.lastName ?? "",
+        phone: client.normalizedPhone,
+        selectedServiceIds: services.map((service) => service.id),
+        servicesSnapshot: services,
+        totalDurationMinutes: duration,
+        totalPrice: services.reduce((sum, service) => sum + service.price, 0),
+        date: lines[0].date,
+        startTime: item.startTime,
+        endTime: item.endTime,
+        comment: lines[0].comment,
+        preferredChannel: client.preferredChannel ?? "sms",
+        status: "completed",
+        confirmedAt: stamp,
+        completedAt: stamp,
+        createdAt: stamp,
+        updatedAt: stamp
+      });
+      bookingIds.add(id);
+      lines.forEach((line) => linked.set(line.id, id));
+      result.calendarAdded += 1;
+    }
+    allRecords = allRecords.map((record) =>
+      linked.has(record.id) ? { ...record, bookingId: linked.get(record.id) } : record
+    );
+  }
+
   const blockedIds = new Set(data.blockedTimes.map((item) => item.id));
   const blocked: BlockedTime[] = [];
   for (const item of input.blocked) {
@@ -280,7 +351,7 @@ export function applyHistoryImport(
     data: {
       ...data,
       clients,
-      clientProcedureRecords: [...records, ...data.clientProcedureRecords],
+      clientProcedureRecords: allRecords,
       bookings: [...added, ...data.bookings],
       blockedTimes: [...data.blockedTimes, ...blocked]
     },
