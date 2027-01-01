@@ -15,6 +15,13 @@ import type {
   Service
 } from "@/types/domain";
 
+/**
+ * A visit whose procedure is not in today's services list (e.g. imported from
+ * Bumpix under its old name) keeps that name: it is offered as its own choice,
+ * so the visit can still be edited and saved.
+ */
+const KEEP_RECORD_SERVICE = "__record__";
+
 type ClientProcedureModalProps = {
   clientId: string;
   open: boolean;
@@ -30,7 +37,7 @@ const createEmptyForm = () => ({
   serviceName: "",
   preparationName: "",
   amount: "",
-  unit: "ml" as ClientProcedureUnit,
+  unit: "ml" as ClientProcedureUnit | "",
   area: "",
   price: "",
   comment: "",
@@ -71,13 +78,13 @@ export default function ClientProcedureModal({
         record
           ? {
             date: record.date,
-            serviceId: selectedService?.id ?? "",
+            serviceId: selectedService?.id ?? KEEP_RECORD_SERVICE,
             serviceName: selectedService
               ? getLocalizedServiceName(selectedService, language)
               : record.serviceName,
             preparationName: record.preparationName ?? "",
             amount: record.amount ?? "",
-            unit: record.unit ?? "ml",
+            unit: record.unit ?? "",
             area: record.area ?? "",
             price: record.price?.toString() ?? "",
             comment: record.comment ?? "",
@@ -127,10 +134,13 @@ export default function ClientProcedureModal({
     }));
   };
 
+  const keepsRecordService = Boolean(record) && form.serviceId === KEEP_RECORD_SERVICE;
+  const canSave = keepsRecordService || Boolean(selectedService);
+
   const saveRecord = async () => {
     const service = services.find((item) => item.id === form.serviceId);
 
-    if (!service) {
+    if (!service && !keepsRecordService) {
       setError(serviceOptions.length ? selectServiceMessage : noServicesMessage);
       return;
     }
@@ -147,13 +157,15 @@ export default function ClientProcedureModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...form,
-          serviceId: service.id,
-          serviceName: getLocalizedServiceName(service, language)
+          unit: form.unit || undefined,
+          // Kept old name: the visit's own service id and name stay as they are.
+          serviceId: service ? service.id : undefined,
+          serviceName: service ? getLocalizedServiceName(service, language) : record?.serviceName
         })
       });
       const data = await response.json();
 
-      if (!response.ok) {
+      if (!response.ok || !data.record) {
         throw new Error(translateApiError(data, t));
       }
 
@@ -170,9 +182,9 @@ export default function ClientProcedureModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end bg-ink/35 backdrop-blur-sm sm:items-center sm:justify-center sm:p-6">
-      <section className="max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-champagne/60 bg-[#F8F3EF] p-5 shadow-premium sm:max-w-3xl sm:rounded-3xl sm:p-6">
+      <section data-testid="procedure-modal" className="max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-champagne/60 bg-[#F8F3EF] p-5 shadow-premium sm:max-w-3xl sm:rounded-3xl sm:p-6">
         <div className="flex items-start justify-between gap-4">
-          <h2 className="text-2xl font-semibold">{t.clients.addProcedure}</h2>
+          <h2 className="text-2xl font-semibold">{record ? t.clients.editProcedure : t.clients.addProcedure}</h2>
           <button type="button" onClick={onClose} className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-champagne/70 bg-white" aria-label={t.common.close}>
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -185,15 +197,20 @@ export default function ClientProcedureModal({
           </label>
           <label>
             <span className="field-label">{t.bookings.services}</span>
-            <select className="field-control" value={form.serviceId} disabled={!serviceOptions.length} onChange={(event) => updateService(event.target.value)}>
+            <select className="field-control" value={form.serviceId} disabled={!serviceOptions.length && !record} onChange={(event) => updateService(event.target.value)}>
               <option value="">{serviceOptions.length ? selectServiceMessage : noServicesMessage}</option>
+              {record && !findServiceForProcedure(services, record.serviceId, record.serviceName, language) ? (
+                <option value={KEEP_RECORD_SERVICE}>
+                  {record.serviceName} ({t.clients.procedureFromHistory})
+                </option>
+              ) : null}
               {serviceOptions.map((service) => (
                 <option key={service.id} value={service.id}>
                   {getLocalizedServiceName(service, language)}
                 </option>
               ))}
             </select>
-            {!serviceOptions.length ? (
+            {!serviceOptions.length && !record ? (
               <p className="mt-2 text-sm font-semibold text-[#9E433D]">{noServicesMessage}</p>
             ) : null}
           </label>
@@ -211,7 +228,8 @@ export default function ClientProcedureModal({
           </label>
           <label>
             <span className="field-label">{t.clients.unit}</span>
-            <select className="field-control" value={form.unit} onChange={(event) => update("unit", event.target.value as ClientProcedureUnit)}>
+            <select className="field-control" value={form.unit} onChange={(event) => update("unit", event.target.value as ClientProcedureUnit | "")}>
+              <option value="">—</option>
               {(["ml", "g", "unit", "other"] as ClientProcedureUnit[]).map((unit) => (
                 <option key={unit} value={unit}>{unit}</option>
               ))}
@@ -227,7 +245,7 @@ export default function ClientProcedureModal({
           </label>
           <label className="sm:col-span-2">
             <span className="field-label">{t.clients.comment}</span>
-            <textarea className="field-control min-h-20" value={form.comment} onChange={(event) => update("comment", event.target.value)} />
+            <textarea className="field-control min-h-20" data-testid="procedure-comment" value={form.comment} onChange={(event) => update("comment", event.target.value)} />
           </label>
           <label className="sm:col-span-2">
             <span className="field-label">{t.clients.doctorNotes}</span>
@@ -241,7 +259,7 @@ export default function ClientProcedureModal({
           <button type="button" onClick={onClose} className="min-h-11 rounded-2xl border border-champagne/70 bg-white px-5 text-sm font-semibold">
             {t.common.cancel}
           </button>
-          <button type="button" disabled={saving || !selectedService} onClick={saveRecord} className="min-h-11 rounded-2xl bg-ink px-5 text-sm font-semibold text-white disabled:opacity-50">
+          <button type="button" disabled={saving || !canSave} onClick={saveRecord} data-testid="procedure-save" className="min-h-11 rounded-2xl bg-ink px-5 text-sm font-semibold text-white disabled:opacity-50">
             {saving ? t.common.loading : t.common.save}
           </button>
         </div>

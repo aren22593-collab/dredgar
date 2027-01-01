@@ -128,10 +128,10 @@ export default function ClientProcedureTable({
                     <td className="max-w-xs px-3 py-3 text-graphite/70">{record.comment || record.doctorNotes || "-"}</td>
                     <td className="px-3 py-3">
                       <div className="flex gap-2">
-                        <button type="button" onClick={() => openEdit(record)} className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-champagne/70 bg-white" aria-label={t.common.edit}>
+                        <button type="button" onClick={() => openEdit(record)} data-testid={`procedure-edit-${record.id}`} className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-champagne/70 bg-white" aria-label={t.common.edit}>
                           <Pencil className="h-4 w-4" aria-hidden="true" />
                         </button>
-                        <button type="button" onClick={() => void deleteRecord(record)} className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-700" aria-label={t.common.delete}>
+                        <button type="button" onClick={() => void deleteRecord(record)} className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-700" aria-label={t.common.delete}>
                           <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </div>
@@ -151,10 +151,10 @@ export default function ClientProcedureTable({
                     <p className="mt-1 font-semibold">{getRecordServiceName(record)}</p>
                   </div>
                   <div className="flex gap-2">
-                    <button type="button" onClick={() => openEdit(record)} className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white" aria-label={t.common.edit}>
+                    <button type="button" onClick={() => openEdit(record)} data-testid={`procedure-edit-${record.id}`} className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white" aria-label={t.common.edit}>
                       <Pencil className="h-4 w-4" aria-hidden="true" />
                     </button>
-                    <button type="button" onClick={() => void deleteRecord(record)} className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-red-50 text-red-700" aria-label={t.common.delete}>
+                    <button type="button" onClick={() => void deleteRecord(record)} className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-700" aria-label={t.common.delete}>
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>

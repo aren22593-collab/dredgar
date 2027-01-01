@@ -401,6 +401,8 @@ export type AdminTranslation = {
     | "bookings"
     | "addVisit"
     | "addProcedure"
+    | "editProcedure"
+    | "procedureFromHistory"
     | "addBooking"
     | "addNote"
     | "addPreparation"
@@ -1246,6 +1248,8 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       bookings: "Գրանցումներ",
       addVisit: "Ավելացնել այց",
       addProcedure: "Ավելացնել ծառայություն",
+      editProcedure: "Խմբագրել ծառայությունը",
+      procedureFromHistory: "պատմությունից",
       addBooking: "Ավելացնել գրանցում",
       addNote: "Ավելացնել նշում",
       addPreparation: "Ավելացնել պրեպարատ",
@@ -2154,6 +2158,8 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       bookings: "Записи",
       addVisit: "Добавить визит",
       addProcedure: "Добавить процедуру",
+      editProcedure: "Изменить процедуру",
+      procedureFromHistory: "из истории",
       addBooking: "Добавить запись",
       addNote: "Добавить заметку",
       addPreparation: "Добавить препарат",
@@ -3062,6 +3068,8 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       bookings: "Bookings",
       addVisit: "Add visit",
       addProcedure: "Add procedure",
+      editProcedure: "Edit procedure",
+      procedureFromHistory: "from history",
       addBooking: "Add booking",
       addNote: "Add note",
       addPreparation: "Add preparation",
