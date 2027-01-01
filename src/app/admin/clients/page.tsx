@@ -47,6 +47,8 @@ import type {
   DuplicateBehavior
 } from "@/lib/clients/clientImport";
 import type { Booking, Client, ClientRules, ClientStatus, MessageChannel } from "@/types/domain";
+
+type StatusFilter = ClientStatus | "all" | "debt";
 import { formatDate, formatNumber } from "@/lib/i18n/formatDate";
 import { useDiscountLabel } from "@/components/admin/ClientDiscount";
 import {
@@ -112,15 +114,12 @@ export default function AdminClientsPage() {
   const [pageSize, setPageSize] = useState<25 | 50 | 100>(25);
   const [editorOpen, setEditorOpen] = useState(false);
   const [category, setCategory] = useState<CategoryKey>("all");
-  const [statusFilter, setStatusFilter] = useState<ClientStatus | "all">("all");
+  // "debt" = clients who owe money; VIP and blacklist are statuses here too (one list instead of three).
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [channelFilter, setChannelFilter] = useState<MessageChannel | "all">("all");
-  const [vipFilter, setVipFilter] = useState<"all" | "vip" | "nonVip">("all");
-  const [blacklistFilter, setBlacklistFilter] =
-    useState<"all" | "blacklisted" | "clean">("all");
-  const [debtFilter, setDebtFilter] = useState<"all" | "debt" | "noDebt">("all");
   // Phones: the filters fold under one button; a computer always shows them.
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const activeFilterCount = [statusFilter, channelFilter, vipFilter, blacklistFilter, debtFilter].filter((value) => value !== "all").length;
+  const activeFilterCount = [statusFilter, channelFilter].filter((value) => value !== "all").length;
   const [sortKey, setSortKey] = useState<SortKey>("createdAt");
   const [importOpen, setImportOpen] = useState(false);
   const [selectedFileName, setSelectedFileName] = useState("");
@@ -425,32 +424,22 @@ export default function AdminClientsPage() {
             // Names typed in another script: "Гаспарян" finds "Գասպարյան".
             scoreClientMatch(client, debouncedQuery) > 0
           : true;
-        const matchesStatus =
-          statusFilter === "all" || client.status === statusFilter;
+        const matchesStatus = (() => {
+          if (statusFilter === "all") return true;
+          if (statusFilter === "debt") return (debts[client.id] ?? 0) > 0;
+          const stats = getStatsForClient(client);
+          if (statusFilter === "vip") return client.status === "vip" || stats.isVip;
+          if (statusFilter === "blacklist") return client.status === "blacklist" || stats.isBlacklisted;
+          return client.status === statusFilter;
+        })();
         const matchesChannel =
           channelFilter === "all" || (client.preferredChannel ?? "sms") === channelFilter;
-        const matchesVip =
-          vipFilter === "all" ||
-          (vipFilter === "vip" ? client.isVip : !client.isVip);
-        const matchesBlacklist =
-          blacklistFilter === "all" ||
-          (blacklistFilter === "blacklisted"
-            ? client.isBlacklisted
-            : !client.isBlacklisted);
-        const matchesDebt =
-          debtFilter === "all" ||
-          (debtFilter === "debt"
-            ? (debts[client.id] ?? 0) > 0
-            : (debts[client.id] ?? 0) <= 0);
 
         return (
           matchesCategory &&
           matchesQuery &&
           matchesStatus &&
-          matchesChannel &&
-          matchesVip &&
-          matchesBlacklist &&
-          matchesDebt
+          matchesChannel
         );
       })
       .sort((a, b) => {
@@ -485,16 +474,13 @@ export default function AdminClientsPage() {
         return b.createdAt.localeCompare(a.createdAt);
       });
   }, [
-    blacklistFilter,
     debts,
     channelFilter,
     tabClients,
-    debtFilter,
     activeCategory,
     debouncedQuery,
     sortKey,
     statusFilter,
-    vipFilter,
     getBookingsForClient,
     getStatsForClient,
     rankByClientId
@@ -815,7 +801,7 @@ export default function AdminClientsPage() {
   const formatIssues = (codes: ClientImportIssueCode[]) =>
     codes.map((code) => issueLabels[code]).join(", ");
 
-  const statusOptions: Array<ClientStatus | "all"> = [
+  const statusOptions: StatusFilter[] = [
     "all",
     "active",
     "sleeping",
@@ -823,6 +809,7 @@ export default function AdminClientsPage() {
     "new",
     "vip",
     "blacklist",
+    "debt",
     "inactive"
   ];
 
@@ -873,9 +860,12 @@ export default function AdminClientsPage() {
     );
   };
 
-  const statusLabel = (status: ClientStatus | "all") => {
+  const statusLabel = (status: StatusFilter) => {
     if (status === "all") {
       return t.common.all;
+    }
+    if (status === "debt") {
+      return t.clients.debtors;
     }
 
     const labels: Record<ClientStatus, string> = {
@@ -1098,7 +1088,7 @@ export default function AdminClientsPage() {
             <ChevronDown className={`h-4 w-4 transition ${filtersOpen ? "rotate-180" : ""}`} aria-hidden="true" />
           </button>
 
-          <div className={`${filtersOpen ? "grid" : "hidden"} gap-3 sm:grid-cols-2 lg:grid lg:grid-cols-3 xl:grid-cols-6`} data-testid="clients-filters">
+          <div className={`${filtersOpen ? "grid" : "hidden"} gap-3 sm:grid-cols-3 lg:grid lg:grid-cols-3`} data-testid="clients-filters">
             <label className="grid gap-1">
               <span className="px-1 text-xs font-semibold text-graphite/60">{t.channels.title}</span>
               <select
@@ -1124,7 +1114,7 @@ export default function AdminClientsPage() {
                 className="field-control min-h-12"
                 value={statusFilter}
                 onChange={(event) =>
-                  setStatusFilter(event.target.value as ClientStatus | "all")
+                  setStatusFilter(event.target.value as StatusFilter)
                 }
                 aria-label={t.clients.status}
               >
@@ -1133,51 +1123,6 @@ export default function AdminClientsPage() {
                     {statusLabel(status)}
                   </option>
                 ))}
-              </select>
-            </label>
-            <label className="grid gap-1">
-              <span className="px-1 text-xs font-semibold text-graphite/60">{t.clients.vip}</span>
-              <select
-                className="field-control min-h-12"
-                value={vipFilter}
-                onChange={(event) =>
-                  setVipFilter(event.target.value as "all" | "vip" | "nonVip")
-                }
-                aria-label={t.clients.vip}
-              >
-                <option value="all">{t.common.all}</option>
-                <option value="vip">{t.clients.vip}</option>
-                <option value="nonVip">{t.clients.nonVip}</option>
-              </select>
-            </label>
-            <label className="grid gap-1">
-              <span className="px-1 text-xs font-semibold text-graphite/60">{t.clients.blacklist}</span>
-              <select
-                className="field-control min-h-12"
-                value={blacklistFilter}
-                onChange={(event) =>
-                  setBlacklistFilter(event.target.value as "all" | "blacklisted" | "clean")
-                }
-                aria-label={t.clients.blacklist}
-              >
-                <option value="all">{t.common.all}</option>
-                <option value="blacklisted">{t.clients.blacklist}</option>
-                <option value="clean">{t.clients.notBlacklisted}</option>
-              </select>
-            </label>
-            <label className="grid gap-1">
-              <span className="px-1 text-xs font-semibold text-graphite/60">{t.clients.debtors}</span>
-              <select
-                className="field-control min-h-12"
-                value={debtFilter}
-                onChange={(event) =>
-                  setDebtFilter(event.target.value as "all" | "debt" | "noDebt")
-                }
-                aria-label={t.clients.debtors}
-              >
-                <option value="all">{t.common.all}</option>
-                <option value="debt">{t.clients.debtors}</option>
-                <option value="noDebt">{t.clients.noDebt}</option>
               </select>
             </label>
             <label className="grid gap-1">
