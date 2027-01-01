@@ -69,7 +69,7 @@ export function ChannelPicker({
                   : "border-champagne/70 bg-white text-ink hover:border-ink/40"
             }`}
           >
-            <ChannelIcon channel={channel} className="h-5 w-5" />
+            <ChannelIcon channel={channel} className="h-5 w-5 shrink-0" />
             {CHANNEL_LABELS[channel]}
           </button>
         );

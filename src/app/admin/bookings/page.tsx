@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { adminFetch } from "@/lib/admin/adminFetch";
 import { useBookingsChanged } from "@/lib/admin/bookingUpdates";
+import BookingMessageButton from "@/components/admin/BookingMessageButton";
 import AdminShell from "@/components/admin/AdminShell";
 import BookingStatusBadge from "@/components/admin/BookingStatusBadge";
 import PendingRequests from "@/components/admin/PendingRequests";
@@ -272,6 +273,7 @@ export default function AdminBookingsPage() {
         <Phone className="h-4 w-4" aria-hidden="true" />
         {t.bookings.callClient}
       </a>
+      <BookingMessageButton booking={booking} />
     </div>
     );
   };
@@ -389,6 +391,7 @@ export default function AdminBookingsPage() {
                 <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
                 {callLabel[language]}
               </a>
+              <BookingMessageButton booking={booking} className="col-span-2" />
             </div>
           </article>
         ))}
