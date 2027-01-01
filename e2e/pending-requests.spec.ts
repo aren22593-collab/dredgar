@@ -57,6 +57,32 @@ test("a booking from the site appears in the open admin without reloading, and i
   await page.getByPlaceholder("Искать по имени или телефону").fill("ожидающая");
   await expect(page.getByTestId(`booking-card-${id}`)).toContainText("Подтверждено");
 
+  // The confirmed week list is leafed week by week up to the booking's week, and back.
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/admin/bookings");
+    const list = page.getByTestId("bookings-list-week");
+    const range = page.getByTestId("bookings-week-range");
+    const previous = page.getByTestId("bookings-week-previous");
+    await expect(previous).toBeDisabled();
+    await expect(page.getByTestId("bookings-week-current")).toHaveCount(0);
+    const thisWeek = await range.innerText();
+    const shown = list.locator(`[data-testid="booking-${width < 1024 ? "card" : "row"}-${id}"]`);
+    await expect(list).toContainText("(");
+    let steps = 0;
+    while (steps < 5 && (await shown.count()) === 0) {
+      await page.getByTestId("bookings-week-next").click();
+      steps += 1;
+    }
+    expect(steps).toBeGreaterThan(1);
+    await expect(shown).toContainText("17:30");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await previous.click();
+    await expect(shown).toHaveCount(0);
+    await page.getByTestId("bookings-week-current").click();
+    await expect(range).toHaveText(thisWeek);
+  }
+
   // The confirmation message has the price after the client's discount and the map link.
   const sms = await (await page.request.get("/api/admin/sms")).json();
   const messages = [...(sms.queue ?? []), ...(sms.logs ?? [])] as Array<{ bookingId?: string; type: string; message: string }>;

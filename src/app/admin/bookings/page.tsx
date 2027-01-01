@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   CalendarClock,
   Check,
+  ChevronLeft,
+  ChevronRight,
   ListChecks,
   Phone,
   RotateCcw,
@@ -31,24 +33,44 @@ import { formatDate, formatNumber } from "@/lib/i18n/formatDate";
 const callLabel: Record<Language, string> = { hy: "Զանգել", ru: "Позвонить", en: "Call" };
 
 /** Titles of the lists on this page. */
-const listLabels: Record<Language, { week: string; weekEmpty: string; offered: string; found: string; nothing: string }> = {
+type ListLabels = Record<
+  "week" | "weekEmpty" | "thisWeek" | "nextWeek" | "backToThisWeek" | "previous" | "next" | "offered" | "found" | "nothing",
+  string
+>;
+
+const listLabels: Record<Language, ListLabels> = {
   hy: {
     week: "Շաբաթվա հաստատված գրանցումներ",
-    weekEmpty: "Այս շաբաթ հաստատված գրանցումներ չկան։",
+    weekEmpty: "Այս օրերին հաստատված գրանցումներ չկան։",
+    thisWeek: "Այս շաբաթ",
+    nextWeek: "Հաջորդ շաբաթ",
+    backToThisWeek: "Վերադառնալ այս շաբաթ",
+    previous: "Նախորդ շաբաթը",
+    next: "Հաջորդ շաբաթը",
     offered: "Սպասում ենք հաճախորդի պատասխանին",
     found: "Որոնման արդյունքներ",
     nothing: "Ոչինչ չի գտնվել։"
   },
   ru: {
-    week: "Подтверждённые записи на эту неделю",
-    weekEmpty: "На этой неделе подтверждённых записей нет.",
+    week: "Подтверждённые записи на неделю",
+    weekEmpty: "В эти дни подтверждённых записей нет.",
+    thisWeek: "Эта неделя",
+    nextWeek: "Следующая неделя",
+    backToThisWeek: "Вернуться к этой неделе",
+    previous: "Предыдущая неделя",
+    next: "Следующая неделя",
     offered: "Ждём ответа клиента",
     found: "Результаты поиска",
     nothing: "Ничего не найдено."
   },
   en: {
-    week: "This week's confirmed bookings",
-    weekEmpty: "No confirmed bookings this week.",
+    week: "Confirmed bookings of the week",
+    weekEmpty: "No confirmed bookings on these days.",
+    thisWeek: "This week",
+    nextWeek: "Next week",
+    backToThisWeek: "Back to this week",
+    previous: "Previous week",
+    next: "Next week",
     offered: "Waiting for the client's answer",
     found: "Search results",
     nothing: "Nothing found."
@@ -63,6 +85,9 @@ export default function AdminBookingsPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loadingAction, setLoadingAction] = useState("");
   const [query, setQuery] = useState("");
+  // The week of the confirmed list: 0 is this week, 1 the next one. Nothing before
+  // it: finished visits are marked completed by themselves and are not in this list.
+  const [weekOffset, setWeekOffset] = useState(0);
   // The booking opened in the drawer (to change its procedures and the rest).
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [services, setServices] = useState<Service[]>([]);
@@ -94,7 +119,9 @@ export default function AdminBookingsPage() {
     };
   }, []);
 
-  const week = getWeekDays(parseDateKey(clinicToday()));
+  const weekDay = parseDateKey(clinicToday());
+  weekDay.setDate(weekDay.getDate() + weekOffset * 7);
+  const week = getWeekDays(weekDay);
   const weekFrom = toDateKey(week[0]);
   const weekTo = toDateKey(week[6]);
   const normalizedQuery = query.toLowerCase().trim();
@@ -117,9 +144,9 @@ export default function AdminBookingsPage() {
   const byTime = (a: Booking, b: Booking) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`);
   // The doctor offered another time: the client has not answered yet, whatever week it is.
   const offered = bookings.filter((booking) => booking.status === "reschedule_requested").sort(byTime);
-  // Waiting ones (new requests, offered times) are above; below only this
-  // week's confirmed bookings — no cancelled, finished or no-show ones.
-  const thisWeek = bookings
+  // Waiting ones (new requests, offered times) are above; below only the
+  // chosen week's confirmed bookings — no cancelled, finished or no-show ones.
+  const weekBookings = bookings
     .filter((booking) => booking.date >= weekFrom && booking.date <= weekTo && booking.status === "confirmed")
     .sort(byTime);
 
@@ -281,11 +308,12 @@ export default function AdminBookingsPage() {
   const labels = listLabels[language];
 
   /** One titled list: a table on a computer, cards on a phone. */
-  const bookingList = (id: string, title: string, list: Booking[], empty: string) => (
+  const bookingList = (id: string, title: string, list: Booking[], empty: string, controls?: ReactNode) => (
     <div className="grid gap-3" data-testid={`bookings-list-${id}`}>
       <h2 className="px-1 text-xl font-semibold">
         {title} <span className="text-base text-graphite/50">({list.length})</span>
       </h2>
+      {controls}
       {list.length ? (
         <>
       <section className="hidden overflow-hidden rounded-3xl border border-champagne/60 bg-white/86 shadow-soft lg:block">
@@ -405,6 +433,57 @@ export default function AdminBookingsPage() {
     </div>
   );
 
+  const weekName =
+    weekOffset === 0 ? labels.thisWeek : weekOffset === 1 ? labels.nextWeek : "";
+  const weekArrow =
+    "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-ink text-white shadow-sm transition active:scale-95 disabled:bg-champagne/40 disabled:text-graphite/40 disabled:shadow-none";
+
+  /** Leafing the confirmed bookings week by week. */
+  const weekControls = (
+    <div className="rounded-3xl border border-champagne/60 bg-white/86 p-2 shadow-soft" data-testid="bookings-week-nav">
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => setWeekOffset((current) => Math.max(0, current - 1))}
+          disabled={weekOffset === 0}
+          aria-label={labels.previous}
+          title={labels.previous}
+          className={weekArrow}
+          data-testid="bookings-week-previous"
+        >
+          <ChevronLeft className="h-6 w-6" aria-hidden="true" />
+        </button>
+        <div className="min-w-0 text-center" aria-live="polite">
+          {weekName ? <p className="text-xs font-semibold text-graphite/60">{weekName}</p> : null}
+          <p className="text-base font-semibold text-ink" data-testid="bookings-week-range">
+            {formatCompactDate(week[0], language)} – {formatCompactDate(week[6], language)}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setWeekOffset((current) => current + 1)}
+          aria-label={labels.next}
+          title={labels.next}
+          className={weekArrow}
+          data-testid="bookings-week-next"
+        >
+          <ChevronRight className="h-6 w-6" aria-hidden="true" />
+        </button>
+      </div>
+      {weekOffset !== 0 ? (
+        <button
+          type="button"
+          onClick={() => setWeekOffset(0)}
+          className="mt-1 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold text-sky-800"
+          data-testid="bookings-week-current"
+        >
+          <RotateCcw className="h-4 w-4" aria-hidden="true" />
+          {labels.backToThisWeek}
+        </button>
+      ) : null}
+    </div>
+  );
+
   return (
     <AdminShell title={t.bookings.title} subtitle={t.bookings.subtitle} ownPending>
       <section className="rounded-3xl border border-champagne/60 bg-white/86 p-4 shadow-soft">
@@ -440,9 +519,10 @@ export default function AdminBookingsPage() {
           {offered.length ? bookingList("offered", labels.offered, offered, "") : null}
           {bookingList(
             "week",
-            `${labels.week} · ${formatCompactDate(week[0], language)} – ${formatCompactDate(week[6], language)}`,
-            thisWeek,
-            labels.weekEmpty
+            labels.week,
+            weekBookings,
+            labels.weekEmpty,
+            weekControls
           )}
         </>
       )}

@@ -82,7 +82,7 @@ test.describe("admin", () => {
 
     // Without a search: who is waiting, then this week's bookings; no filters.
     await search.fill("");
-    await expect(page.getByTestId("bookings-list-week")).toContainText("Подтверждённые записи на эту неделю");
+    await expect(page.getByTestId("bookings-list-week")).toContainText("Подтверждённые записи на неделю");
     // Only confirmed bookings in the week list: no cancelled, finished or no-show ones.
     for (const other of ["Отменено", "Завершено", "Не пришёл", "Ожидает"]) {
       await expect(page.getByTestId("bookings-list-week")).not.toContainText(other);
