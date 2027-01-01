@@ -87,3 +87,14 @@ export async function goToDetails(page: Page) {
   await page.getByTestId("book-next").click();
   await expect(page.getByTestId("booking-first-name")).toBeVisible();
 }
+
+/** Month view, then a tap on the selected day: its panel has "Add" and "Day hours". */
+export async function openDayPanel(page: Page) {
+  const month = page.getByTestId("calendar-view-month");
+  await expect(async () => {
+    await month.click();
+    await expect(month).toHaveAttribute("aria-pressed", "true", { timeout: 1000 });
+  }).toPass();
+  await page.locator('[data-testid^="month-day-"][data-selected="true"]').click();
+  await expect(page.getByTestId("day-panel-add")).toBeVisible();
+}

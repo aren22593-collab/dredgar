@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, ExternalLink, Phone, Plus, X } from "lucide-react";
+import { CalendarClock, CalendarCog, ExternalLink, Phone, Plus, X } from "lucide-react";
 import type { Booking } from "@/types/domain";
 import type { CalendarDaySchedule } from "@/lib/availability/calendarSchedule";
 import { useLanguage } from "@/lib/i18n/useLanguage";
@@ -18,7 +18,8 @@ export default function DayBookingsDrawer({
   schedule,
   onClose,
   onSelectBooking,
-  onAddBooking
+  onAddBooking,
+  onDayHours
 }: {
   isOpen: boolean;
   dateKey: string;
@@ -28,6 +29,8 @@ export default function DayBookingsDrawer({
   onClose: () => void;
   onSelectBooking: (booking: Booking) => void;
   onAddBooking: (dateKey: string) => void;
+  /** Opens the hours of this one day (other hours, a break, a day off). */
+  onDayHours: () => void;
 }) {
   const { language, t } = useLanguage();
 
@@ -40,7 +43,7 @@ export default function DayBookingsDrawer({
   );
 
   return (
-    <div className="fixed inset-0 z-40">
+    <div className="fixed inset-0 z-[45]">
       <button
         type="button"
         aria-label={t.common.close}
@@ -48,7 +51,7 @@ export default function DayBookingsDrawer({
         className="absolute inset-0 bg-ink/35 backdrop-blur-sm"
       />
       <aside className="absolute bottom-0 left-0 right-0 max-h-[88vh] overflow-y-auto rounded-t-[2rem] bg-[#F8F3EF] p-4 shadow-premium sm:p-6 lg:bottom-auto lg:left-auto lg:top-0 lg:h-full lg:max-h-none lg:w-[30rem] lg:rounded-l-[2rem] lg:rounded-tr-none">
-        <div className="sticky top-0 z-10 -mx-4 -mt-4 bg-[#F8F3EF]/95 px-4 pb-4 pt-4 backdrop-blur sm:-mx-6 sm:-mt-6 sm:px-6 sm:pt-6">
+        <div className="sticky -top-4 z-10 -mx-4 -mt-4 bg-[#F8F3EF]/95 px-4 pb-4 pt-4 backdrop-blur sm:-top-6 sm:-mx-6 sm:-mt-6 sm:px-6 sm:pt-6">
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-graphite/50">
@@ -68,6 +71,7 @@ export default function DayBookingsDrawer({
                 className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-sage text-white shadow-sm"
                 aria-label={t.calendar.add}
                 title={t.calendar.add}
+                data-testid="day-panel-add"
               >
                 <Plus className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -81,6 +85,15 @@ export default function DayBookingsDrawer({
               </button>
             </div>
           </div>
+          <button
+            type="button"
+            onClick={onDayHours}
+            className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-champagne/70 bg-white px-4 py-2 text-sm font-semibold text-ink"
+            data-testid="calendar-day-hours"
+          >
+            <CalendarCog className="h-4 w-4" aria-hidden="true" />
+            {t.dayPlan.dayHoursOpen}
+          </button>
         </div>
 
         {schedule?.googleEvents.length ? (

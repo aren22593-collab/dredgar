@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { loginAsAdmin, presetLanguage, snap, trackPageErrors } from "./helpers";
+import { loginAsAdmin, presetLanguage, snap, trackPageErrors, openDayPanel } from "./helpers";
 import { nextWeekday } from "./seed.mjs";
 
 /** Day view of `date`: week view, forward week by week, then the day's header. */
@@ -56,6 +56,7 @@ test.describe("calendar: day hours and private notes (as the doctor, Armenian)",
 
     await openDay(page, date);
 
+    await openDayPanel(page);
     await page.getByTestId("calendar-day-hours").click();
     const modal = page.getByTestId("day-hours-modal");
     await expect(modal).toContainText("Ըստ շաբաթական գրաֆիկի");
@@ -72,6 +73,7 @@ test.describe("calendar: day hours and private notes (as the doctor, Armenian)",
 
     await expect(modal.getByTestId(`day-hours-result-${bookingId}`)).toContainText(/Ուղարկված է|Հերթում է/); // queued at night (quiet hours)
     await modal.getByRole("button", { name: "Փակել" }).last().click();
+    await page.getByTestId("calendar-view-day").click();
     await expect(page.getByTestId(`calendar-override-${date}`)).toContainText("10:00–15:00");
     await expect(page.getByTestId(`free-slot-${date}-15:00`)).toHaveCount(0);
 
@@ -87,8 +89,10 @@ test.describe("calendar: day hours and private notes (as the doctor, Armenian)",
     expect(JSON.stringify(site)).not.toContain("E2E private day reason");
 
     // Back to the weekly schedule.
+    await openDayPanel(page);
     await page.getByTestId("calendar-day-hours").click();
     await page.getByTestId("day-hours-reset").click();
+    await page.getByTestId("calendar-view-day").click();
     await expect(page.getByTestId(`calendar-override-${date}`)).toHaveCount(0);
     expect(errors).toEqual([]);
   });
@@ -100,7 +104,8 @@ test.describe("calendar: day hours and private notes (as the doctor, Armenian)",
     const date = nextWeekday(new Date(), 9);
     await openDay(page, date);
 
-    await page.getByTestId("calendar-add").click();
+    await openDayPanel(page);
+    await page.getByTestId("day-panel-add").click();
     await page.getByTestId("add-choice-event").click();
     const modal = page.getByTestId("calendar-note-modal");
     await expect(modal).toContainText("Նշումը տեսնում եք միայն Դուք");
@@ -110,6 +115,7 @@ test.describe("calendar: day hours and private notes (as the doctor, Armenian)",
     await modal.getByTestId("calendar-note-text").fill("E2E private note");
     await modal.getByTestId("calendar-note-save").click();
 
+    await page.getByTestId("calendar-view-day").click();
     const note = page.getByTestId("calendar-day-grid").getByTestId("calendar-note");
     await expect(note).toContainText("E2E private note");
     // A note does not block booking time.

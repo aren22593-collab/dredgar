@@ -46,6 +46,8 @@ export default function CalendarDayCell({
     <button
       type="button"
       onClick={() => onSelect(dateKey)}
+      data-testid={`month-day-${dateKey}`}
+      data-selected={isSelected}
       className={`group flex min-h-[4.5rem] w-full min-w-0 flex-col rounded-xl border p-1 text-left transition hover:shadow-soft focus:outline-none focus:ring-4 focus:ring-blush/25 lg:min-h-44 lg:rounded-3xl lg:p-3 lg:hover:-translate-y-0.5 ${
         isSelected
           ? "border-ink bg-white shadow-premium"

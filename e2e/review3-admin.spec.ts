@@ -1,7 +1,7 @@
 import path from "node:path";
 import { createHmac } from "node:crypto";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { loginAsAdmin, presetLanguage, snap, trackPageErrors } from "./helpers";
+import { loginAsAdmin, presetLanguage, snap, trackPageErrors, openDayPanel } from "./helpers";
 import { E2E_SMSGATE_KEY, SEED, nextWeekday } from "./seed.mjs";
 
 /**
@@ -272,7 +272,8 @@ test.describe("review3: doctor in Armenian", () => {
     await loginAsAdmin(page);
     const date = nextWeekday(new Date(), 11);
     await openDay(page, date);
-    await page.getByTestId("calendar-add").click();
+    await openDayPanel(page);
+    await page.getByTestId("day-panel-add").click();
     await page.getByTestId("add-choice-booking").click();
     await page.getByTestId("manual-booking-client-search").fill("zzzz");
     await page.getByTestId("manual-booking-full-name").fill("Ռևյու Երեք");
@@ -316,7 +317,8 @@ test.describe("review3: doctor in Armenian", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await loginAsAdmin(page);
     await page.goto("/admin/calendar");
-    await page.getByTestId("calendar-add").click();
+    await openDayPanel(page);
+    await page.getByTestId("day-panel-add").click();
     await page.getByTestId("add-choice-booking").click();
     await expect(page.getByTestId("manual-booking-services")).toBeVisible();
     await noOverflow(page, "manual booking hy 390");
@@ -332,6 +334,7 @@ test.describe("review3: doctor in Armenian", () => {
     const booking = await manualBooking(page, date, "Օրացույց Հանգիստ", "+37494333002", "12:00", "12:30");
     await openDay(page, date);
 
+    await openDayPanel(page);
     await page.getByTestId("calendar-day-hours").click();
     const modal = page.getByTestId("day-hours-modal");
     await modal.getByTestId("day-hours-mode-off").check();
@@ -348,6 +351,7 @@ test.describe("review3: doctor in Armenian", () => {
     await expect(modal.getByTestId(`day-hours-result-${booking.id}`)).toContainText("Չեղարկված է, հաղորդագրություն չի ուղարկվել");
     await snap(page, "review3-day-off-result-hy");
     await modal.getByRole("button", { name: "Փակել" }).last().click();
+    await page.getByTestId("calendar-view-day").click();
     await expect(page.getByTestId(`calendar-override-${date}`)).toContainText("Հանգստյան օր");
     const bookings = (await (await page.request.get("/api/admin/bookings")).json()).bookings as Array<{ id: string; status: string }>;
     expect(bookings.find((b) => b.id === booking.id)?.status).toBe("cancelled");
@@ -356,20 +360,24 @@ test.describe("review3: doctor in Armenian", () => {
     expect(JSON.stringify(await (await page.request.get("/api/site-data")).json())).not.toContain("Review3 secret");
 
     // A whole-day private note on a day off.
-    await page.getByTestId("calendar-add").click();
+    await openDayPanel(page);
+    await page.getByTestId("day-panel-add").click();
     await page.getByTestId("add-choice-event").click();
     const note = page.getByTestId("calendar-note-modal");
     await note.getByTestId("calendar-note-whole-day").check();
     await note.getByTestId("calendar-note-text").fill("Review3 whole day note");
     await note.getByTestId("calendar-note-save").click();
+    await page.getByTestId("calendar-view-day").click();
     await expect(page.getByTestId("calendar-day-grid").getByTestId("calendar-note")).toContainText("Review3 whole day note");
     page.once("dialog", (d) => void d.accept());
     await page.getByTestId("calendar-day-grid").getByTestId("calendar-note").click();
     await note.getByTestId("calendar-note-delete").click();
     await expect(page.getByTestId("calendar-note")).toHaveCount(0);
 
+    await openDayPanel(page);
     await page.getByTestId("calendar-day-hours").click();
     await page.getByTestId("day-hours-reset").click();
+    await page.getByTestId("calendar-view-day").click();
     await expect(page.getByTestId(`calendar-override-${date}`)).toHaveCount(0);
     expect(errors).toEqual([]);
   });
@@ -382,6 +390,7 @@ test.describe("review3: doctor in Armenian", () => {
     const booking = await manualBooking(page, date, "Ընդմիջում Թեստ", "+37494333003", "15:00", "15:30");
     const other = await manualBooking(page, date, "Ընդմիջում Մնում", "+37494333004", "11:00", "11:30");
     await openDay(page, date);
+    await openDayPanel(page);
     await page.getByTestId("calendar-day-hours").click();
     const modal = page.getByTestId("day-hours-modal");
     await noOverflow(page, "day hours modal 390");
@@ -403,8 +412,10 @@ test.describe("review3: doctor in Armenian", () => {
     const bookings = (await (await page.request.get("/api/admin/bookings")).json()).bookings as Array<{ id: string; status: string }>;
     expect(bookings.find((b) => b.id === booking.id)?.status).toBe("cancelled");
     expect(bookings.find((b) => b.id === other.id)?.status).toBe("confirmed");
+    await openDayPanel(page);
     await page.getByTestId("calendar-day-hours").click();
     await page.getByTestId("day-hours-reset").click();
+    await page.getByTestId("calendar-view-day").click();
     await expect(page.getByTestId(`calendar-override-${date}`)).toHaveCount(0);
     expect(errors).toEqual([]);
   });

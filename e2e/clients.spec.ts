@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { loginAsAdmin, presetLanguage, snap, trackPageErrors } from "./helpers";
+import { loginAsAdmin, presetLanguage, snap, trackPageErrors, openDayPanel } from "./helpers";
 import { SEED } from "./seed.mjs";
 
 test.describe("clients: rules, VIP and discounts", () => {
@@ -38,7 +38,8 @@ test.describe("clients: rules, VIP and discounts", () => {
 
     // Manual booking: the doctor sees the discount when picking the client.
     await page.goto("/admin/calendar");
-    await page.getByTestId("calendar-add").click();
+    await openDayPanel(page);
+    await page.getByTestId("day-panel-add").click();
     await page.getByTestId("add-choice-booking").click();
     await page.getByTestId("manual-booking-client-search").fill("мария");
     await page.getByRole("option").filter({ hasText: maria.fullName }).click();

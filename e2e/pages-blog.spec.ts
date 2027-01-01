@@ -234,7 +234,7 @@ test.describe("blog media and the calendar for the doctor", () => {
     expect(errors.filter((text) => !/video|media|Failed to load resource/i.test(text))).toEqual([]);
   });
 
-  test("calendar: go to any date; the doctor books on a non-working day", async ({ page, context }) => {
+  test("calendar: the doctor books on a non-working day", async ({ page, context }) => {
     await presetLanguage(context, "ru");
     await loginAsAdmin(page);
     await page.goto("/admin/calendar");
@@ -242,7 +242,10 @@ test.describe("blog media and the calendar for the doctor", () => {
     const sunday = new Date();
     sunday.setDate(sunday.getDate() + ((7 - sunday.getDay()) % 7 || 7));
     const key = `${sunday.getFullYear()}-${String(sunday.getMonth() + 1).padStart(2, "0")}-${String(sunday.getDate()).padStart(2, "0")}`;
-    await page.getByTestId("calendar-go-to-date").fill(key);
+    await page.getByTestId("calendar-view-week").click();
+    const column = page.getByTestId(`calendar-column-${key}`);
+    await expect(page.getByTestId("calendar-week-grid")).toBeVisible();
+    if (!(await column.isVisible())) await page.getByRole("button", { name: "Следующий" }).click();
     await expect(page.getByTestId(`calendar-column-${key}`)).toBeVisible();
     await expect(page.getByTestId(`calendar-day-off-${key}`)).toHaveText("Нерабочий день");
 

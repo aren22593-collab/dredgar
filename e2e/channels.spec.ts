@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { goToDetails, loginAsAdmin, presetLanguage, snap, startBooking, trackPageErrors } from "./helpers";
+import { goToDetails, loginAsAdmin, presetLanguage, snap, startBooking, trackPageErrors, openDayPanel } from "./helpers";
 import { SEED, nextWeekday } from "./seed.mjs";
 
 const phone = "+37455777888";
@@ -105,7 +105,8 @@ test.describe("preferred message channel", () => {
 
     // Manual booking preselects the client's channel.
     await page.goto("/admin/calendar");
-    await page.getByTestId("calendar-add").click();
+    await openDayPanel(page);
+    await page.getByTestId("day-panel-add").click();
     await page.getByTestId("add-choice-booking").click();
     await page.getByTestId("manual-booking-client-search").fill("арам");
     await page.getByRole("option").filter({ hasText: SEED.clients.aram.fullName }).click();

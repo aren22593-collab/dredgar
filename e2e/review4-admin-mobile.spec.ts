@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { goToDetails, loginAsAdmin, presetLanguage, snap, startBooking, trackPageErrors } from "./helpers";
+import { goToDetails, loginAsAdmin, presetLanguage, snap, startBooking, trackPageErrors, openDayPanel } from "./helpers";
 import { nextWeekday } from "./seed.mjs";
 
 /**
@@ -127,6 +127,7 @@ test.describe("review4: doctor at 390 px (Armenian)", () => {
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     const booking = r.body.booking as { id: string };
     await openDay(page, date);
+    await openDayPanel(page);
     await page.getByTestId("calendar-day-hours").click();
     const modal = page.getByTestId("day-hours-modal");
     await modal.getByTestId("day-hours-mode-off").check();
@@ -138,6 +139,7 @@ test.describe("review4: doctor at 390 px (Armenian)", () => {
     await snap(page, "review4-day-hours-result-mobile-hy");
     expect(await sidewaysIssues(modal), "result table").toEqual([]);
     await modal.getByRole("button", { name: "Փակել" }).last().click();
+    await openDayPanel(page);
     await page.getByTestId("calendar-day-hours").click();
     await page.getByTestId("day-hours-reset").click();
     await expect(page.getByTestId(`calendar-override-${date}`)).toHaveCount(0);
@@ -148,7 +150,8 @@ test.describe("review4: doctor at 390 px (Armenian)", () => {
     const errors = trackPageErrors(page);
     await loginAsAdmin(page);
     await page.goto("/admin/calendar");
-    await page.getByTestId("calendar-add").click();
+    await openDayPanel(page);
+    await page.getByTestId("day-panel-add").click();
     await page.getByTestId("add-choice-booking").click();
     const services = page.getByTestId("manual-booking-services");
     await expect(services).toBeVisible();

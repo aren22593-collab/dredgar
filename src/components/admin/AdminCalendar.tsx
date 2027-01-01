@@ -2,12 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  CalendarCog,
-  CalendarDays,
   ChevronLeft,
   ChevronRight,
-  Clock,
-  Plus,
   RefreshCw,
   Sparkles
 } from "lucide-react";
@@ -68,11 +64,6 @@ const viewStorageKey = "dr_edgar_admin_calendar_view";
 const viewModes: CalendarViewMode[] = ["day", "week", "month"];
 
 
-const goToDateLabel: Record<"hy" | "ru" | "en", string> = {
-  hy: "Գնալ ամսաթվին",
-  ru: "Перейти к дате",
-  en: "Go to date"
-};
 
 export default function AdminCalendar() {
   const { language, t } = useLanguage();
@@ -284,17 +275,6 @@ export default function AdminCalendar() {
     date >= summaryRange.from && date <= summaryRange.to;
 
   const selectedDayBookings = bookingsByDate[selectedDateKey] ?? [];
-  const todayBookings = bookingsByDate[toDateKey(new Date())] ?? [];
-  const activeCount = filteredBookings.filter(
-    (booking) => booking.status !== "cancelled"
-  ).length;
-  const confirmedCount = filteredBookings.filter(
-    (booking) => booking.status === "confirmed"
-  ).length;
-  const pendingCount = filteredBookings.filter(
-    (booking) => booking.status === "pending"
-  ).length;
-
   const movePeriod = (direction: number) => {
     setVisibleDate((date) => {
       if (viewMode === "month") {
@@ -305,15 +285,6 @@ export default function AdminCalendar() {
       next.setDate(date.getDate() + direction * (viewMode === "week" ? 7 : 1));
       return next;
     });
-  };
-
-  const goToday = () => {
-    const today = new Date();
-    setVisibleDate(today);
-    setSelectedDateKey(toDateKey(today));
-    if (viewMode === "month") {
-      setDayDrawerOpen(true);
-    }
   };
 
   const openDay = (dateKey: string) => {
@@ -396,11 +367,6 @@ export default function AdminCalendar() {
         ? `${formatCompactDate(weekDays[0], language)} – ${formatCompactDate(weekDays[6], language)}`
         : formatDateTitle(visibleDate, language);
 
-  const selectedTitle = formatDateTitle(
-    new Date(`${selectedDateKey}T00:00:00`),
-    language
-  );
-
   return (
     <>
       <section className="rounded-[2rem] border border-champagne/70 bg-white/88 p-4 shadow-premium sm:p-6">
@@ -419,28 +385,6 @@ export default function AdminCalendar() {
             </p>
           </div>
 
-          <div className="grid grid-cols-4 gap-1.5 sm:gap-2 xl:w-[38rem]">
-            <div className="rounded-2xl min-w-0 bg-pearl p-2 sm:p-3">
-              <p className="truncate text-[10px] font-semibold text-graphite/55 sm:text-xs">{t.calendar.bookings}</p>
-              <p className="text-xl font-semibold sm:mt-1 sm:text-2xl">{activeCount}</p>
-            </div>
-            <div className="rounded-2xl min-w-0 bg-amber-50 p-2 sm:p-3">
-              <p className="truncate text-[10px] font-semibold text-graphite/55 sm:text-xs">{t.status.pending}</p>
-              <p className="text-xl font-semibold sm:mt-1 sm:text-2xl">{pendingCount}</p>
-            </div>
-            <div className="rounded-2xl min-w-0 bg-emerald-50 p-2 sm:p-3">
-              <p className="truncate text-[10px] font-semibold text-graphite/55 sm:text-xs">{t.status.confirmed}</p>
-              <p className="text-xl font-semibold sm:mt-1 sm:text-2xl">{confirmedCount}</p>
-            </div>
-            <button
-              type="button"
-              onClick={goToday}
-              className="rounded-2xl min-w-0 bg-ink p-2 text-left text-white sm:p-3"
-            >
-              <p className="truncate text-[10px] font-semibold text-white/60 sm:text-xs">{t.calendar.today}</p>
-              <p className="text-xl font-semibold sm:mt-1 sm:text-2xl">{todayBookings.length}</p>
-            </button>
-          </div>
         </div>
 
         <div className="mt-3 grid gap-3 sm:mt-6 lg:grid-cols-[1fr_auto] lg:items-center">
@@ -472,49 +416,6 @@ export default function AdminCalendar() {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => openAddChoice()}
-              className="inline-flex min-h-11 items-center gap-2 rounded-2xl bg-sage px-4 py-2 text-sm font-semibold text-white"
-              data-testid="calendar-add"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              {t.calendar.add}
-            </button>
-            <button
-              type="button"
-              onClick={() => setDayHoursOpen(true)}
-              className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-champagne/70 bg-white px-4 py-2 text-sm font-semibold text-ink"
-              data-testid="calendar-day-hours"
-            >
-              <CalendarCog className="h-4 w-4" aria-hidden="true" />
-              {t.dayPlan.dayHoursOpen}
-            </button>
-            <button
-              type="button"
-              onClick={goToday}
-              className="inline-flex min-h-11 items-center gap-2 rounded-2xl bg-ink px-4 py-2 text-sm font-semibold text-white"
-            >
-              <CalendarDays className="h-4 w-4" aria-hidden="true" />
-              {t.calendar.today}
-            </button>
-            {/* Jump straight to any date (e.g. the 29th or the 30th): opens that day. */}
-            <label
-              className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-champagne/70 bg-white px-3 py-1 text-sm font-semibold text-ink"
-              title={goToDateLabel[language]}
-            >
-              <span className="hidden whitespace-nowrap sm:inline">{goToDateLabel[language]}</span>
-              <input
-                type="date"
-                value={selectedDateKey}
-                onChange={(event) => {
-                  if (/^\d{4}-\d{2}-\d{2}$/.test(event.target.value)) openDay(event.target.value);
-                }}
-                aria-label={goToDateLabel[language]}
-                className="min-h-9 rounded-xl border border-champagne/60 bg-porcelain px-2 text-sm"
-                data-testid="calendar-go-to-date"
-              />
-            </label>
             <button
               type="button"
               onClick={loadBookings}
@@ -588,31 +489,6 @@ export default function AdminCalendar() {
       ) : null}
 
       <section className="-mx-3 rounded-[2rem] border border-champagne/70 bg-white/72 p-3 shadow-premium sm:mx-0 sm:p-4">
-        <div className="mb-3 flex items-center justify-between gap-2 px-1 sm:mb-4">
-          <div className="min-w-0">
-            <p className="hidden text-xs font-bold uppercase tracking-[0.18em] text-graphite/45 sm:block">
-              {t.calendar.selectedDay}
-            </p>
-            <h3 className="text-base font-semibold sm:mt-1 sm:text-xl">{selectedTitle}</h3>
-            {scheduleByDate[selectedDateKey]?.override ? (
-              <p className="mt-1 text-xs font-semibold text-amber-800" data-testid="selected-day-override">
-                {scheduleByDate[selectedDateKey].override!.enabled
-                  ? `${t.dayPlan.changedBadge} · ${scheduleByDate[selectedDateKey].startTime}–${scheduleByDate[selectedDateKey].endTime}`
-                  : t.dayPlan.offBadge}
-                {scheduleByDate[selectedDateKey].override!.reason ? ` · ${scheduleByDate[selectedDateKey].override!.reason}` : ""}
-              </p>
-            ) : null}
-          </div>
-          <button
-            type="button"
-            onClick={() => setDayDrawerOpen(true)}
-            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-2xl border border-champagne/70 bg-white px-3 sm:px-4 py-2 text-sm font-semibold text-ink"
-          >
-            <Clock className="h-4 w-4" aria-hidden="true" />
-            {t.calendar.details} ({selectedDayBookings.length})
-          </button>
-        </div>
-
         {loading ? (
           <div className="grid min-h-80 place-items-center rounded-[2rem] bg-porcelain text-sm font-semibold text-graphite/60">
             {t.common.loading}
@@ -654,7 +530,14 @@ export default function AdminCalendar() {
         schedule={scheduleByDate[selectedDateKey]}
         onClose={() => setDayDrawerOpen(false)}
         onSelectBooking={(booking) => setSelectedBooking(booking)}
-        onAddBooking={(dateKey) => openAddChoice(dateKey)}
+        onAddBooking={(dateKey) => {
+          setDayDrawerOpen(false);
+          openAddChoice(dateKey);
+        }}
+        onDayHours={() => {
+          setDayDrawerOpen(false);
+          setDayHoursOpen(true);
+        }}
       />
 
       <BookingDetailsDrawer

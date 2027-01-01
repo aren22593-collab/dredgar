@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { loginAsAdmin, presetLanguage, snap, trackPageErrors } from "./helpers";
+import { loginAsAdmin, presetLanguage, snap, trackPageErrors, openDayPanel } from "./helpers";
 import { SEED, nextWeekday } from "./seed.mjs";
 
 const row = (page: Page, bookingId: string) => page.getByTestId(`booking-row-${bookingId}`);
@@ -168,7 +168,8 @@ test.describe("admin", () => {
     expect(created?.status).toBe("confirmed");
 
     // Typing an existing phone picks that client instead of creating a new one.
-    await page.getByTestId("calendar-add").click();
+    await openDayPanel(page);
+    await page.getByTestId("day-panel-add").click();
     await page.getByTestId("add-choice-booking").click();
     await page.getByTestId("manual-booking-client-search").fill("zzzz");
     await expect(page.getByText("Клиент не найден")).toBeVisible();
