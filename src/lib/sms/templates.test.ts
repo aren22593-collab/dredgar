@@ -178,3 +178,21 @@ describe("no reason request (Jan 2027)", () => {
     expect(hy.body).toBe("Ձեր գրանցումը {{date}}, ժամը {{time}}-ին չեղարկվեց։ Նոր ժամի կարող եք գրանցվել ցանկացած պահի։");
   });
 });
+
+describe("cancellation text (Jan 2027)", () => {
+  it("is Dr. Edgar's text in three languages and replaces the stored one once", async () => {
+    const { withMissingDefaultTemplates, createDefaultSmsTemplates, renderMessage } = await import("./templates");
+    const old = createDefaultSmsTemplates().map((template) =>
+      template.type === "booking_cancelled" ? { ...template, body: "Old {{date}}", revision: undefined } : template
+    );
+    const templates = withMissingDefaultTemplates(old);
+    const variables = { clientName: "Անի", date: "20.10.2026", clinicName: "X" };
+    expect(renderMessage(templates, { type: "booking_cancelled", language: "hy", variables })).toBe(
+      "Բարև Ձեզ։ Հարգելի Անի։ Ձեր այցը Dr. Edgar-ի մոտ՝ 20.10.2026 օրվա համար չեղարկվել է։ Խնդրում ենք կապ հաստատել մեզ հետ՝ նոր հարմար ժամ ընտրելու համար։"
+    );
+    expect(renderMessage(templates, { type: "booking_cancelled", language: "ru", variables })).toContain("Ваш визит к Dr. Edgar на 20.10.2026 отменён.");
+    expect(renderMessage(templates, { type: "booking_cancelled", language: "en", variables })).toContain("Your visit to Dr. Edgar on 20.10.2026 has been cancelled.");
+    const edited = templates.map((t) => (t.id === "tmpl_booking_cancelled" ? { ...t, body: "Own" } : t));
+    expect(withMissingDefaultTemplates(edited).find((t) => t.id === "tmpl_booking_cancelled")!.body).toBe("Own");
+  });
+});

@@ -76,9 +76,10 @@ const defaultTemplateSeeds: Partial<Record<SmsType, { name: LocalizedText; body:
   booking_cancelled: {
     name: { hy: "Չեղարկման SMS", ru: "Запись отменена", en: "Booking cancelled" },
     body: {
-      hy: "Ձեր գրանցումը {{clinicName}}-ի մոտ {{date}} օրվա համար չեղարկվել է։ Խնդրում ենք կապ հաստատել մեզ հետ՝ նոր հարմար ժամ ընտրելու համար։",
-      ru: "Ваша запись в {{clinicName}} на {{date}} отменена. Свяжитесь с нами, чтобы выбрать новое удобное время.",
-      en: "Your booking at {{clinicName}} on {{date}} has been cancelled. Please contact us to choose a new time."
+      // Dr. Edgar's own wording (Jan 2, 2027).
+      hy: "Բարև Ձեզ։ Հարգելի {{clientName}}։ Ձեր այցը Dr. Edgar-ի մոտ՝ {{date}} օրվա համար չեղարկվել է։ Խնդրում ենք կապ հաստատել մեզ հետ՝ նոր հարմար ժամ ընտրելու համար։",
+      ru: "Здравствуйте, {{clientName}}! Ваш визит к Dr. Edgar на {{date}} отменён. Пожалуйста, свяжитесь с нами, чтобы выбрать новое удобное время.",
+      en: "Hello, dear {{clientName}}! Your visit to Dr. Edgar on {{date}} has been cancelled. Please contact us to choose a new convenient time."
     }
   },
   booking_rescheduled: {
@@ -148,7 +149,8 @@ const TEMPLATE_REVISIONS: Partial<Record<SmsType, number>> = {
   booking_confirmation: 5,
   booking_reminder: 3,
   // Jan 2, 2027: no longer asks the client to write the reason.
-  attendance_ask_reason: 2
+  attendance_ask_reason: 2,
+  booking_cancelled: 2
 };
 
 /** Message types that are no longer sent; stored texts of them are dropped. */
