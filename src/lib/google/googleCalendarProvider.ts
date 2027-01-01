@@ -1,4 +1,5 @@
 import { createHash, createSign } from "node:crypto";
+import { bookingGoogleColor } from "@/lib/calendar/eventColors";
 import type { Booking, Settings, TimeSlot } from "@/types/domain";
 import { addDays } from "@/lib/availability/time";
 import {
@@ -19,6 +20,11 @@ export type GoogleApiEvent = {
   htmlLink?: string;
   updated?: string;
   transparency?: string;
+  colorId?: string;
+  /** The series of a repeating event. */
+  recurringEventId?: string;
+  eventType?: string;
+  organizer?: { self?: boolean };
   start?: { date?: string; dateTime?: string };
   end?: { date?: string; dateTime?: string };
   extendedProperties?: { private?: Record<string, string> };
@@ -35,6 +41,8 @@ export type GoogleCalendarProvider = {
   createCalendarEvent(booking: CalendarEventInput): Promise<string | undefined>;
   deleteCalendarEvent(eventId: string): Promise<void>;
   updateCalendarEvent(eventId: string, data: Partial<CalendarEventInput>): Promise<void>;
+  /** Changes only the colour; nobody is notified. */
+  setEventColor?(eventId: string, colorId: string): Promise<void>;
 };
 
 const calendarScope = "https://www.googleapis.com/auth/calendar";
@@ -127,6 +135,7 @@ function calendarEventBody(booking: CalendarEventInput) {
 
   return {
     summary: `Confirmed - ${booking.firstName} ${booking.lastName}`,
+    colorId: bookingGoogleColor(booking),
     extendedProperties: { private: { [BOOKING_EVENT_PROPERTY]: booking.id } },
     description: [
       `Հաճախորդ: ${booking.firstName} ${booking.lastName}`,
@@ -302,6 +311,16 @@ function createGoogleCalendarProvider(settings: Settings): GoogleCalendarProvide
 
       if (!response.ok && response.status !== 410 && response.status !== 404) {
         throw new Error(`Google delete event failed: ${await response.text()}`);
+      }
+    },
+
+    async setEventColor(eventId, colorId) {
+      const response = await authFetch(`${eventsUrl}/${encodeURIComponent(eventId)}?sendUpdates=none`, {
+        method: "PATCH",
+        body: JSON.stringify({ colorId })
+      });
+      if (!response.ok) {
+        throw new Error(`Google event colour failed: ${response.status}`);
       }
     },
 

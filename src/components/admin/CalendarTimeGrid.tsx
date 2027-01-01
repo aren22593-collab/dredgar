@@ -5,7 +5,9 @@ import { Plus, StickyNote } from "lucide-react";
 import type { Booking } from "@/types/domain";
 import type { CalendarDaySchedule } from "@/lib/availability/calendarSchedule";
 import { useLanguage } from "@/lib/i18n/useLanguage";
+import { bookingCategory, personalEventColor } from "@/lib/calendar/eventColors";
 import { BOOKING_STATUS_STYLES } from "./BookingStatusBadge";
+import { getCategoryMeta } from "./ServiceCategoryBadge";
 import { formatCompactDate, formatWeekdayShort, toDateKey } from "./calendarUtils";
 
 /** Pixel height of one 30-minute row; also the minimum touch target. */
@@ -78,7 +80,7 @@ type DayNote = CalendarDaySchedule["notes"][number];
 function GoogleEventChip({ event, label }: { event: GoogleDayEvent; label: string }) {
   return (
     <span
-      className="block truncate rounded-lg border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-900"
+      className={`block truncate rounded-lg border px-2 py-0.5 text-[11px] font-semibold ${personalEventColor(event.summary).className}`}
       title={`${label}: ${event.summary}`}
       data-testid="calendar-google-event"
     >
@@ -295,8 +297,8 @@ export default function CalendarTimeGrid({
               {timedEvents.map((event) => (
                 <div
                   key={`${event.id}-${event.startTime}`}
-                  className={`absolute inset-x-0 z-[4] overflow-hidden border-l-4 border-sky-400 px-2 py-1 text-[11px] font-semibold text-sky-900 ${
-                    event.busy ? "bg-sky-100/90" : "border-dashed bg-sky-50/70"
+                  className={`absolute inset-x-0 z-[4] overflow-hidden border-l-4 px-2 py-1 text-[11px] font-semibold ${personalEventColor(event.summary).className} ${
+                    event.busy ? "" : "border-dashed opacity-70"
                   }`}
                   style={{
                     top: top(toMinutes(event.startTime)),
@@ -343,12 +345,15 @@ export default function CalendarTimeGrid({
               {dayBookings.map(({ booking, start, end, lane, lanes }) => {
                 const style = BOOKING_STATUS_STYLES[booking.status];
                 const faded = booking.status === "cancelled" || booking.status === "no_show";
+                // Agreed visits by treatment category; the dot and the other statuses keep the status colours.
+                const category = getCategoryMeta(bookingCategory(booking));
+                const agreed = booking.status === "confirmed" || booking.status === "completed";
                 return (
                   <button
                     key={booking.id}
                     type="button"
                     onClick={() => onSelectBooking(booking)}
-                    className={`absolute z-[5] overflow-hidden rounded-xl border px-2 py-1 text-left shadow-sm transition hover:z-10 hover:shadow-soft ${style.panelClass} ${faded ? "opacity-60" : ""}`}
+                    className={`absolute z-[5] overflow-hidden rounded-xl border px-2 py-1 text-left shadow-sm transition hover:z-10 hover:shadow-soft ${agreed ? `border-l-4 ${category.badgeClass} ${category.cardClass}` : style.panelClass} ${faded ? "opacity-60" : ""}`}
                     style={{
                       top: top(start) + 1,
                       height: Math.max(ROW_HEIGHT - 2, top(end) - top(start) - 2),

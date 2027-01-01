@@ -52,6 +52,7 @@ const {
   bookingsNeedingEvents,
   bookingsWithRemovedEvents,
   eventSlots,
+  eventsNeedingColor,
   mirrorEvents,
   syncGoogleCalendar,
   syncWindow
@@ -266,5 +267,28 @@ describe("moving to another Google calendar", () => {
     expect(data.bookings[0].googleEventRemovedAt).toBeUndefined();
     expect(data.schedulerState.googleSync?.calendarId).toBe("new@example.com");
     fake.calendarId = undefined;
+  });
+});
+
+describe("event colours", () => {
+  it("colours only events without a colour: bookings by treatment, a series once, not other people's invitations", () => {
+    const service = { id: "s", category: "botox", name: { hy: "Botox", ru: "", en: "" }, description: { hy: "", ru: "", en: "" }, durationMinutes: 30, price: 0, active: true };
+    const colors = eventsNeedingColor(
+      [
+        doctorEvent("b1"),
+        doctorEvent("sleep_1", { summary: "Քնի ժամ", recurringEventId: "sleep" }),
+        doctorEvent("sleep_2", { summary: "Քնի ժամ", recurringEventId: "sleep" }),
+        doctorEvent("gym", { summary: "GYM" }),
+        doctorEvent("chosen", { summary: "GYM", colorId: "3" }),
+        doctorEvent("invite", { organizer: { self: false } }),
+        doctorEvent("birthday", { eventType: "birthday" })
+      ],
+      [booking("x", { googleCalendarEventId: "b1", servicesSnapshot: [service] })]
+    );
+    expect(colors).toEqual([
+      { id: "b1", colorId: "7" },
+      { id: "sleep", colorId: "8" },
+      { id: "gym", colorId: "10" }
+    ]);
   });
 });

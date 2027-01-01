@@ -1,9 +1,10 @@
 "use client";
 
 import type { Booking } from "@/types/domain";
+import { bookingCategory } from "@/lib/calendar/eventColors";
 import { useLanguage } from "@/lib/i18n/useLanguage";
 import { BOOKING_STATUS_STYLES } from "./BookingStatusBadge";
-import { getCategoryMeta, getPrimaryService } from "./ServiceCategoryBadge";
+import { getCategoryMeta } from "./ServiceCategoryBadge";
 
 const formatShortName = (booking: Booking) =>
   `${booking.firstName} ${booking.lastName}`.trim();
@@ -39,10 +40,7 @@ export default function CalendarDayCell({
   const { t } = useLanguage();
   const previewBookings = bookings.slice(0, 3);
   const extraCount = Math.max(bookings.length - previewBookings.length, 0);
-  const categoryDots = bookings.slice(0, 7).map((booking) => {
-    const category = getPrimaryService(booking.servicesSnapshot)?.category;
-    return getCategoryMeta(category);
-  });
+  const categoryDots = bookings.slice(0, 7).map((booking) => getCategoryMeta(bookingCategory(booking)));
 
   return (
     <button
@@ -105,14 +103,14 @@ export default function CalendarDayCell({
 
       <div className="mt-3 grid gap-1.5">
         {previewBookings.map((booking) => {
-          const primaryService = getPrimaryService(booking.servicesSnapshot);
-          const category = getCategoryMeta(primaryService?.category);
+          const category = getCategoryMeta(bookingCategory(booking));
+          const agreed = booking.status === "confirmed" || booking.status === "completed";
           const status = BOOKING_STATUS_STYLES[booking.status];
 
           return (
             <div
               key={booking.id}
-              className={`rounded-2xl border bg-porcelain px-2.5 py-2 ${status.panelClass}`}
+              className={`rounded-2xl border px-2.5 py-2 ${agreed ? category.badgeClass : `bg-porcelain ${status.panelClass}`}`}
             >
               <div className="flex items-center gap-2">
                 <span className={`h-2 w-2 shrink-0 rounded-full ${category.dotClass}`} />

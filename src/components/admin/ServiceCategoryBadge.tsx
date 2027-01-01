@@ -59,6 +59,24 @@ export const SERVICE_CATEGORY_COLORS = {
     dotClass: "bg-green-400",
     badgeClass: "border-green-200 bg-green-50 text-green-700",
     cardClass: "border-l-green-400"
+  },
+  correction: {
+    color: "indigo",
+    dotClass: "bg-indigo-400",
+    badgeClass: "border-indigo-200 bg-indigo-50 text-indigo-700",
+    cardClass: "border-l-indigo-400"
+  },
+  cocktails: {
+    color: "cyan",
+    dotClass: "bg-cyan-400",
+    badgeClass: "border-cyan-200 bg-cyan-50 text-cyan-800",
+    cardClass: "border-l-cyan-400"
+  },
+  contouring: {
+    color: "orange",
+    dotClass: "bg-orange-400",
+    badgeClass: "border-orange-200 bg-orange-50 text-orange-800",
+    cardClass: "border-l-orange-400"
   }
 } as const;
 
