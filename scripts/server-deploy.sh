@@ -32,7 +32,7 @@ echo "AT $(git rev-parse HEAD)"
 # When the server is ahead of GitHub: a text copy of those commits, to sync GitHub.
 if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
   git bundle create $H/sync.bundle origin/main..HEAD 2>/dev/null
-  { echo "BEGIN"; base64 -w 100 $H/sync.bundle; echo "END"; head -c 90000 /dev/zero | tr '\\0' '#' | fold -w 100; } > $H/sync.txt
+  { echo "BEGIN"; base64 -w 100 $H/sync.bundle; echo "END"; head -c 150000 /dev/zero | tr '\0' '#' | fold -w 100; } > $H/sync.txt
 fi
 source $H/nodevenv/repositories/dredgar/22/bin/activate
 export NODE_OPTIONS="--v8-pool-size=2 --max-old-space-size=1536" NEXT_TELEMETRY_DISABLED=1 UV_THREADPOOL_SIZE=2
