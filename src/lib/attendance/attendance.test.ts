@@ -32,7 +32,7 @@ describe("reminder text per channel", () => {
   const templates = createDefaultSmsTemplates();
   const variables = { clientName: "Анна", date: "20.10.2026", time: "11:00", doctorName: "Dr. Edgar" };
 
-  it("asks for 1 / 2 in SMS only", () => {
+  it("no longer asks for 1 / 2, in SMS or elsewhere", () => {
     const sms = renderMessage(templates, {
       type: "booking_reminder",
       language: "ru",
@@ -41,7 +41,7 @@ describe("reminder text per channel", () => {
       interactive: "attendance"
     });
     expect(sms).toBe(
-      "Здравствуйте, Анна! С радостью напоминаем, что завтра в 11:00 у вас запись к Dr. Edgar.\nАдрес: Саят-Нова 33\nС любовью, Dr. Edgar.\nОтветьте 1 — приду, 2 — не приду."
+      "Здравствуйте, Анна! С радостью напоминаем, что завтра в 11:00 у вас запись к Dr. Edgar.\nАдрес: Саят-Нова 33\nС любовью, Dr. Edgar."
     );
     const telegram = renderMessage(templates, {
       type: "booking_reminder",
@@ -53,10 +53,10 @@ describe("reminder text per channel", () => {
     expect(telegram).not.toContain("Ответьте");
   });
 
-  it("adds the hint even when an edited template lost {{replyHint}}", () => {
+  it("an old {{replyHint}} left in an edited text renders as nothing", () => {
     const edited = templates.map((template) =>
       template.type === "booking_reminder" && template.language === "en"
-        ? { ...template, body: "See you {{date}}." }
+        ? { ...template, body: "See you {{date}}. {{replyHint}}" }
         : template
     );
     expect(
@@ -67,7 +67,7 @@ describe("reminder text per channel", () => {
         channel: "sms",
         interactive: "attendance"
       })
-    ).toBe("See you 20.10.2026. Reply 1 if you will come, 2 if you can't.");
+    ).toBe("See you 20.10.2026.");
   });
 
   it("falls back to Armenian when a language template is disabled", () => {
@@ -201,23 +201,31 @@ describe("reminder -> answer -> reason (data copy)", () => {
     const reminders = data.smsQueue.filter((item) => item.type === "booking_reminder");
     const toSms = reminders.find((item) => item.bookingId === "b1")!;
     expect(toSms.status).toBe("sent");
-    expect(toSms.message).toContain("Ответьте 1 — приду, 2 — не приду.");
+    expect(toSms.message).not.toContain("Ответьте");
 
     const toTelegram = reminders.find((item) => item.bookingId === "b2" && item.channel === "telegram")!;
     expect(toTelegram.status).toBe("failed");
     const fallback = reminders.find((item) => item.fallbackOf === toTelegram.id)!;
     expect(fallback.channel).toBe("sms");
     expect(fallback.status).toBe("sent");
-    expect(fallback.message).toContain("Պատասխանեք 1՝ կգամ, 2՝ չեմ գա։");
+    expect(fallback.message).not.toContain("Պատասխանեք");
 
-    expect(data.bookings.find((item) => item.id === "b1")?.attendance?.status).toBe("awaiting");
+    // An SMS reminder does not ask "will you come?", so nothing waits for an answer.
+    expect(data.bookings.find((item) => item.id === "b1")?.attendance).toBeUndefined();
+    expect(data.bookings.find((item) => item.id === "b2")?.attendance).toBeUndefined();
     // No second reminder for the same visit.
     expect(await createDueReminders(new Date("2026-10-19T15:00:00Z"))).toBe(0);
   });
 
-  it('"1" by SMS confirms the visit and thanks the client', async () => {
+  it('an answer to a reminder that asked (Telegram buttons) confirms the visit and thanks the client', async () => {
     const { handleIncomingText } = await import("./attendance");
     const { appRepository } = await import("@/lib/repositories/appRepository");
+    // As if both reminders had gone out with answer buttons.
+    for (const id of ["b1", "b2"]) {
+      await appRepository.updateBooking(id, {
+        attendance: { status: "awaiting", askedAt: "2026-10-19T14:05:00.000Z" }
+      });
+    }
 
     const result = await handleIncomingText({
       channel: "sms",

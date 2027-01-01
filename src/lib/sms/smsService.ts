@@ -394,7 +394,9 @@ async function sendQueueItem(id: string): Promise<SmsQueueItem | null> {
       providerResponse: result.providerResponse
     });
 
-    if (item.interactive === "attendance" && item.bookingId) {
+    // Only channels with answer buttons (Telegram, WhatsApp) wait for an
+    // answer; an SMS reminder no longer asks "will you come?".
+    if (item.interactive === "attendance" && item.bookingId && channel !== "sms") {
       await markAttendanceAsked(item.bookingId);
     }
 

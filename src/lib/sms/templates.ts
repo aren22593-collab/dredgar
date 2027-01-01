@@ -33,19 +33,11 @@ const defaultTemplateSeeds: Partial<Record<SmsType, { name: LocalizedText; body:
   booking_reminder: {
     name: { hy: "Հիշեցման SMS", ru: "Напоминание (придёте?)", en: "Reminder (will you come?)" },
     body: {
-      // Dr. Edgar's own wording (Jan 2, 2027). In SMS the "reply 1 / 2" line is added by itself
-      // (renderMessage); in Telegram the client answers with buttons.
-      hy: "Բարև Ձեզ {{clientName}}! Սիրով հիշեցնում ենք Ձեզ, որ վաղը ժամը {{time}}-ին Դուք ունեք այցի ամրագրում Dr. Edgar-ի մոտ։\nՀասցեն՝ Սայաթ-Նովա 33\nՍիրով՝ Dr. Edgar։\n{{replyHint}}",
-      ru: "Здравствуйте, {{clientName}}! С радостью напоминаем, что завтра в {{time}} у вас запись к Dr. Edgar.\nАдрес: Саят-Нова 33\nС любовью, Dr. Edgar.\n{{replyHint}}",
-      en: "Hello {{clientName}}! A friendly reminder that tomorrow at {{time}} you have an appointment with Dr. Edgar.\nAddress: Sayat-Nova 33\nWith love, Dr. Edgar.\n{{replyHint}}"
-    }
-  },
-  attendance_reply_hint: {
-    name: { hy: "Պատասխանի հուշում (SMS)", ru: "Подсказка для ответа (SMS)", en: "Reply hint (SMS)" },
-    body: {
-      hy: "Պատասխանեք 1՝ կգամ, 2՝ չեմ գա։",
-      ru: "Ответьте 1 — приду, 2 — не приду.",
-      en: "Reply 1 if you will come, 2 if you can't."
+      // Dr. Edgar's own wording (Jan 2, 2027). SMS does not ask "will you come?" any more;
+      // in Telegram the client can still answer with buttons.
+      hy: "Բարև Ձեզ {{clientName}}! Սիրով հիշեցնում ենք Ձեզ, որ վաղը ժամը {{time}}-ին Դուք ունեք այցի ամրագրում Dr. Edgar-ի մոտ։\nՀասցեն՝ Սայաթ-Նովա 33\nՍիրով՝ Dr. Edgar։",
+      ru: "Здравствуйте, {{clientName}}! С радостью напоминаем, что завтра в {{time}} у вас запись к Dr. Edgar.\nАдрес: Саят-Нова 33\nС любовью, Dr. Edgar.",
+      en: "Hello {{clientName}}! A friendly reminder that tomorrow at {{time}} you have an appointment with Dr. Edgar.\nAddress: Sayat-Nova 33\nWith love, Dr. Edgar."
     }
   },
   attendance_confirmed: {
@@ -191,7 +183,12 @@ export const createDefaultSmsTemplates = (): SmsTemplate[] =>
  */
 export const withMissingDefaultTemplates = (stored: SmsTemplate[]): SmsTemplate[] => {
   const present = new Set(stored.map((template) => `${template.type}:${template.language}`));
-  const upgraded = stored.map((template) => {
+  // SMS no longer asks "will you come?" (Jan 2, 2027): the "reply 1 / 2"
+  // template is gone and {{replyHint}} is taken out of stored texts.
+  const upgraded = stored.filter((template) => template.type !== "attendance_reply_hint").map((row) => {
+    const template = /\{\{\s*replyHint\s*\}\}/.test(row.body)
+      ? { ...row, body: row.body.replace(/\s*\{\{\s*replyHint\s*\}\}/g, "").trim() }
+      : row;
     const revision = TEMPLATE_REVISIONS[template.type];
     const seed = defaultTemplateSeeds[template.type];
     if (!revision || !seed || (template.revision ?? 1) >= revision) return template;
@@ -259,7 +256,6 @@ export const AVAILABLE_TEMPLATE_VARIABLES: Array<keyof SmsTemplateVariables> = [
   "discount",
   "validUntil",
   "options",
-  "replyHint",
   "customMessage"
 ];
 
@@ -270,9 +266,8 @@ export const formatMessageDate = (date: string) => {
 };
 
 /**
- * The text of a message for one client and channel. Reminders that ask "will
- * you come?" get the "reply 1 / 2" line in SMS only (other channels have
- * buttons); it is added even when an edited template lost {{replyHint}}.
+ * The text of a message for one client and channel, from the stored template
+ * in the client's language.
  */
 export function renderMessage(
   templates: SmsTemplate[],
@@ -289,15 +284,14 @@ export function renderMessage(
     pickTemplate(templates, type, language)?.body ??
     defaultTemplateSeeds[type]?.body[language] ??
     "";
-  const smsAnswer = params.interactive === "attendance" && params.channel === "sms";
-  const replyHint = smsAnswer ? renderTemplateBody(bodyOf("attendance_reply_hint"), {}) : "";
   const body = bodyOf(params.type);
-  const text = renderTemplateBody(body, { ...params.variables, replyHint });
 
   if (!body) {
     return (params.variables.customMessage ?? "").trim();
   }
-  return smsAnswer && !/\{\{\s*replyHint\s*\}\}/.test(body) ? `${text} ${replyHint}`.trim() : text;
+  // No "reply 1 / 2" line any more: SMS does not ask "will you come?"
+  // (Telegram has its own buttons). A leftover {{replyHint}} renders empty.
+  return renderTemplateBody(body, { ...params.variables, replyHint: "" });
 }
 
 /** GSM-7 basic alphabet: such SMS fit 160 characters (153 per part). */

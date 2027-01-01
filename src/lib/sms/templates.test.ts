@@ -102,3 +102,30 @@ describe("reminder text upgrade (Jan 2027)", () => {
     expect(upgraded.find((t) => t.id === "tmpl_booking_reminder_en")!.body).toContain("Sayat-Nova 33");
   });
 });
+
+describe("no SMS reply hint (Jan 2027)", () => {
+  it("drops the stored reply-hint template and {{replyHint}} from stored texts", async () => {
+    const { withMissingDefaultTemplates, createDefaultSmsTemplates } = await import("./templates");
+    const stored = [
+      ...createDefaultSmsTemplates().map((template) =>
+        template.id === "tmpl_booking_reminder_en"
+          ? { ...template, body: "Own text {{time}}.\n{{replyHint}}" }
+          : template
+      ),
+      {
+        id: "tmpl_attendance_reply_hint",
+        type: "attendance_reply_hint" as const,
+        name: "Reply hint",
+        language: "hy" as const,
+        body: "Պատասխանեք 1՝ կգամ, 2՝ չեմ գա։",
+        enabled: true,
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z"
+      }
+    ];
+    const result = withMissingDefaultTemplates(stored);
+    expect(result.some((t) => t.type === "attendance_reply_hint")).toBe(false);
+    expect(result.find((t) => t.id === "tmpl_booking_reminder_en")!.body).toBe("Own text {{time}}.");
+    expect(result.every((t) => !t.body.includes("replyHint"))).toBe(true);
+  });
+});
