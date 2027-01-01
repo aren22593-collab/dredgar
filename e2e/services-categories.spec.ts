@@ -52,6 +52,10 @@ test.describe("admin: treatment categories, treatments and the client search", (
     expect(afterDelete.some((service) => service.category === "collagen")).toBe(false);
 
     // A treatment in the new category: name in Armenian only, no description.
+    // The form is a window behind the "Add service" button.
+    await expect(page.getByTestId("service-form")).toHaveCount(0);
+    await page.getByTestId("service-add").click();
+    await expect(page.getByTestId("service-form")).toBeVisible();
     await page.getByTestId("service-category").selectOption(newId);
     await page.getByTestId("service-name-hy").fill("Մազերի վերականգնում");
     await page.getByTestId("service-duration").fill("45");
@@ -60,6 +64,7 @@ test.describe("admin: treatment categories, treatments and the client search", (
       page.waitForResponse((response) => response.url().endsWith("/api/admin/services") && response.request().method() === "POST"),
       page.getByTestId("service-save").click()
     ]);
+    await expect(page.getByTestId("service-form")).toHaveCount(0);
     const services = (await (await page.request.get("/api/admin/services")).json()).services as Array<{
       id: string;
       category: string;

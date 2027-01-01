@@ -1,7 +1,7 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Check, ChevronDown, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import { ArrowDown, ArrowUp, Check, ChevronDown, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { adminFetch } from "@/lib/admin/adminFetch";
 import { setServiceCategories, useServiceCategories } from "@/lib/admin/useServiceCategories";
 import AdminShell from "@/components/admin/AdminShell";
@@ -63,7 +63,10 @@ export default function AdminServicesPage() {
   const [moveTarget, setMoveTarget] = useState("");
   // Removed category → where its treatments go (sent with the save).
   const [categoryMoves, setCategoryMoves] = useState<Record<string, string>>({});
-  const formRef = useRef<HTMLFormElement>(null);
+  // The service window: opened by "Add service" (empty) and by "Edit" (filled in).
+  const [formOpen, setFormOpen] = useState(false);
+  const [formError, setFormError] = useState<Notice>(null);
+  const [saving, setSaving] = useState(false);
 
   // The saved list arrives after the first render: show it until the doctor starts editing.
   const [shownSaved, setShownSaved] = useState(savedCategories);
@@ -192,20 +195,23 @@ export default function AdminServicesPage() {
   };
 
   // ---- Services ----
-  const startEdit = (service: Service) => {
+  const openForm = (service: Service) => {
     setDraft(service);
     setServiceNotice(null);
-    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setFormError(null);
+    setFormOpen(true);
   };
 
-  const cancelEdit = () => {
-    setDraft(emptyService(categories[0]?.id ?? "consultation"));
-    setServiceNotice(null);
+  /** A new service starts in the category the list is filtered by. */
+  const startAdd = () => {
+    const category = savedCategories.some((item) => item.id === activeFilter) ? activeFilter : savedCategories[0]?.id;
+    openForm(emptyService(category ?? "consultation"));
   };
 
   const saveService = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setServiceNotice(null);
+    setFormError(null);
+    setSaving(true);
     try {
       const response = await adminFetch("/api/admin/services", {
         method: "POST",
@@ -216,14 +222,17 @@ export default function AdminServicesPage() {
       if (!response.ok || data.success !== true) {
         throw new Error(translateApiError(data, t));
       }
-      setDraft(emptyService(draft.category));
       setServices(data.services ?? []);
+      setFormOpen(false);
       setServiceNotice({ type: "success", text: t.common.saved });
     } catch (error) {
-      setServiceNotice({
+      // Stays open: nothing typed is lost.
+      setFormError({
         type: "error",
         text: error instanceof Error ? error.message : t.clients.somethingWentWrong
       });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -254,6 +263,16 @@ export default function AdminServicesPage() {
 
   return (
     <AdminShell title={t.services.title} subtitle={t.services.subtitle}>
+      <button
+        type="button"
+        onClick={startAdd}
+        className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-ink px-6 py-3 text-sm font-semibold text-white shadow-soft sm:w-auto sm:self-start"
+        data-testid="service-add"
+      >
+        <Plus className="h-5 w-5" aria-hidden="true" />
+        {t.services.addService}
+      </button>
+
       <section className="rounded-3xl border border-champagne/60 bg-white/86 p-3 shadow-soft sm:p-4" data-testid="service-categories">
         <button
           type="button"
@@ -454,118 +473,6 @@ export default function AdminServicesPage() {
         ) : null}
       </section>
 
-      <form
-        ref={formRef}
-        onSubmit={saveService}
-        className="scroll-mt-24 rounded-3xl border border-champagne/60 bg-white/86 p-5 shadow-soft"
-        data-testid="service-form"
-      >
-        <h2 className="text-xl font-semibold">{draft.id ? t.services.editService : t.services.addService}</h2>
-        <div className="mt-5 grid gap-4 md:grid-cols-2">
-          <label>
-            <span className="field-label">{t.services.category}</span>
-            <select
-              className="field-control min-h-12"
-              value={draft.category}
-              onChange={(event) => setDraft({ ...draft, category: event.target.value })}
-              required
-              data-testid="service-category"
-            >
-              {selectableCategories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {categoryName(selectableCategories, category.id, language)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span className="field-label">{t.services.durationMinutes}</span>
-            <input
-              className="field-control min-h-12"
-              type="number"
-              inputMode="numeric"
-              min={5}
-              max={600}
-              step={5}
-              value={draft.durationMinutes}
-              onChange={(event) => setDraft({ ...draft, durationMinutes: Number(event.target.value) })}
-              required
-              data-testid="service-duration"
-            />
-          </label>
-          <label>
-            <span className="field-label">{t.services.priceAmd}</span>
-            <input
-              className="field-control min-h-12"
-              type="number"
-              inputMode="numeric"
-              min={0}
-              value={draft.price}
-              onChange={(event) => setDraft({ ...draft, price: Number(event.target.value) })}
-              required
-              data-testid="service-price"
-            />
-          </label>
-          <label className="flex items-center gap-3 rounded-2xl bg-pearl p-4">
-            <input
-              type="checkbox"
-              checked={draft.active}
-              onChange={(event) => setDraft({ ...draft, active: event.target.checked })}
-            />
-            <span className="text-sm font-semibold">{t.services.active}</span>
-          </label>
-        </div>
-
-        <p className="mt-4 text-xs text-graphite/60">{t.services.nameHint}</p>
-        <div className="mt-2 grid gap-4 lg:grid-cols-3">
-          {languageOptions.map((option) => (
-            <div key={option.code} className="rounded-2xl bg-pearl p-4">
-              <label>
-                <span className="field-label">
-                  {t.services.name} ({option.shortLabel})
-                </span>
-                <input
-                  className="field-control min-h-12"
-                  value={draft.name[option.code]}
-                  onChange={(event) =>
-                    setDraft({ ...draft, name: { ...draft.name, [option.code]: event.target.value } })
-                  }
-                  required={option.code === "hy" && !draft.name.ru && !draft.name.en}
-                  data-testid={`service-name-${option.code}`}
-                />
-              </label>
-              <label className="mt-3 block">
-                <span className="field-label">
-                  {t.services.description} ({option.shortLabel})
-                </span>
-                <textarea
-                  className="field-control min-h-24"
-                  value={draft.description[option.code]}
-                  onChange={(event) =>
-                    setDraft({ ...draft, description: { ...draft.description, [option.code]: event.target.value } })
-                  }
-                />
-              </label>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-5 flex flex-wrap gap-3">
-          <button className="min-h-12 rounded-2xl bg-ink px-6 py-3 text-sm font-semibold text-white" data-testid="service-save">
-            {t.services.save}
-          </button>
-          {draft.id ? (
-            <button
-              type="button"
-              onClick={cancelEdit}
-              className="min-h-12 rounded-2xl border border-champagne/70 bg-white px-6 py-3 text-sm font-semibold"
-            >
-              {t.services.cancelEdit}
-            </button>
-          ) : null}
-        </div>
-      </form>
-
       <NoticeLine notice={serviceNotice} />
 
       <section className="grid gap-3">
@@ -626,7 +533,7 @@ export default function AdminServicesPage() {
             <div className="mt-4 flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => startEdit(service)}
+                onClick={() => openForm(service)}
                 className="min-h-11 rounded-2xl bg-ink px-4 py-2 text-sm font-semibold text-white"
                 data-testid={`admin-service-edit-${service.id}`}
               >
@@ -643,6 +550,137 @@ export default function AdminServicesPage() {
           </article>
         ))}
       </section>
+      {formOpen ? (
+        <div className="fixed inset-0 z-50 flex items-end bg-ink/35 backdrop-blur-sm sm:items-center sm:justify-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="service-form-title">
+          <form
+            onSubmit={saveService}
+            className="flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl border border-champagne/60 bg-[#F8F3EF] shadow-premium sm:max-w-4xl sm:rounded-3xl"
+            data-testid="service-form"
+          >
+            <div className="flex items-center justify-between gap-4 border-b border-champagne/60 px-5 py-4">
+              <h2 id="service-form-title" className="text-xl font-semibold sm:text-2xl">
+                {draft.id ? t.services.editService : t.services.addService}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setFormOpen(false)}
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-champagne/70 bg-white"
+                aria-label={t.common.close}
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
+        <div className="mt-5 grid gap-4 md:grid-cols-2">
+          <label>
+            <span className="field-label">{t.services.category}</span>
+            <select
+              className="field-control min-h-12"
+              value={draft.category}
+              onChange={(event) => setDraft({ ...draft, category: event.target.value })}
+              required
+              data-testid="service-category"
+            >
+              {selectableCategories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {categoryName(selectableCategories, category.id, language)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span className="field-label">{t.services.durationMinutes}</span>
+            <input
+              className="field-control min-h-12"
+              type="number"
+              inputMode="numeric"
+              min={5}
+              max={600}
+              step={5}
+              value={draft.durationMinutes}
+              onFocus={(event) => event.target.select()}
+              onChange={(event) => setDraft({ ...draft, durationMinutes: Number(event.target.value) })}
+              required
+              data-testid="service-duration"
+            />
+          </label>
+          <label>
+            <span className="field-label">{t.services.priceAmd}</span>
+            <input
+              className="field-control min-h-12"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              value={draft.price}
+              onFocus={(event) => event.target.select()}
+              onChange={(event) => setDraft({ ...draft, price: Number(event.target.value) })}
+              required
+              data-testid="service-price"
+            />
+          </label>
+          <label className="flex items-center gap-3 rounded-2xl bg-pearl p-4">
+            <input
+              type="checkbox"
+              checked={draft.active}
+              onChange={(event) => setDraft({ ...draft, active: event.target.checked })}
+            />
+            <span className="text-sm font-semibold">{t.services.active}</span>
+          </label>
+        </div>
+
+        <p className="mt-4 text-xs text-graphite/60">{t.services.nameHint}</p>
+        <div className="mt-2 grid gap-4 lg:grid-cols-3">
+          {languageOptions.map((option) => (
+            <div key={option.code} className="rounded-2xl bg-pearl p-4">
+              <label>
+                <span className="field-label">
+                  {t.services.name} ({option.shortLabel})
+                </span>
+                <input
+                  className="field-control min-h-12"
+                  value={draft.name[option.code]}
+                  onChange={(event) =>
+                    setDraft({ ...draft, name: { ...draft.name, [option.code]: event.target.value } })
+                  }
+                  required={option.code === "hy" && !draft.name.ru && !draft.name.en}
+                  data-testid={`service-name-${option.code}`}
+                />
+              </label>
+              <label className="mt-3 block">
+                <span className="field-label">
+                  {t.services.description} ({option.shortLabel})
+                </span>
+                <textarea
+                  className="field-control min-h-24"
+                  value={draft.description[option.code]}
+                  onChange={(event) =>
+                    setDraft({ ...draft, description: { ...draft.description, [option.code]: event.target.value } })
+                  }
+                />
+              </label>
+            </div>
+          ))}
+        </div>
+            </div>
+            {/* Always in view, however long the form is. */}
+            <div className="grid gap-3 border-t border-champagne/60 bg-white/80 px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4">
+              <NoticeLine notice={formError} />
+              <div className="grid grid-cols-2 gap-3 sm:flex sm:justify-end">
+                <button
+                  type="button"
+                  onClick={() => setFormOpen(false)}
+                  className="min-h-12 rounded-2xl border border-champagne/70 bg-white px-6 py-3 text-sm font-semibold"
+                >
+                  {t.common.cancel}
+                </button>
+                <button disabled={saving} className="min-h-12 rounded-2xl bg-ink px-6 py-3 text-sm font-semibold text-white disabled:opacity-50" data-testid="service-save">
+                  {saving ? t.common.loading : t.common.save}
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      ) : null}
     </AdminShell>
   );
 }
