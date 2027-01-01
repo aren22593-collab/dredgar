@@ -2,8 +2,9 @@ import { z } from "zod";
 import { minutesFromTime } from "@/lib/availability/time";
 import { splitClientFullName } from "@/lib/clients/clientImport";
 import { normalizePhoneNumber } from "@/lib/phone/armenianPhone";
+import { preparationFromServiceName } from "./preparations";
 import { reminderSlotKey } from "@/lib/scheduler/reminders";
-import type { AppData, BlockedTime, Booking, Client, ClientProcedureRecord, Service } from "@/types/domain";
+import type { AppData, BlockedTime, Booking, Client, ClientNote, ClientProcedureRecord, Service } from "@/types/domain";
 
 /**
  * One-off move from the doctor's previous booking program (Bumpix): clients,
@@ -84,6 +85,10 @@ export const historyImportSchema = z.object({
     )
     .max(2000)
     .default([]),
+  /** Birthdays for clients who have none yet. */
+  birthdays: z.array(z.object({ phone, birthDate: date })).max(5000).default([]),
+  /** Fill the card tabs (preparations, notes) from the imported visits. */
+  fillCards: z.boolean().default(false),
   /** Whether the app itself should remind the imported upcoming visits. */
   reminders: z.boolean().default(false)
 });
@@ -97,6 +102,9 @@ export type HistoryImportResult = {
   upcomingAdded: number;
   blockedAdded: number;
   calendarAdded: number;
+  birthdaysAdded: number;
+  preparationsFilled: number;
+  notesAdded: number;
   alreadyThere: number;
   /** Source ids that could not be taken (no such client, unknown service). */
   failed: string[];
@@ -118,6 +126,9 @@ export function applyHistoryImport(
     upcomingAdded: 0,
     blockedAdded: 0,
     calendarAdded: 0,
+    birthdaysAdded: 0,
+    preparationsFilled: 0,
+    notesAdded: 0,
     alreadyThere: 0,
     failed: [],
     overlaps: []
@@ -334,6 +345,35 @@ export function applyHistoryImport(
     );
   }
 
+  for (const item of input.birthdays) {
+    const index = clientIndex(item.phone);
+    if (index === undefined) {
+      result.failed.push(item.phone);
+    } else if (!clients[index].birthDate) {
+      clients[index] = { ...clients[index], birthDate: item.birthDate };
+      result.birthdaysAdded += 1;
+    }
+  }
+
+  const notes: ClientNote[] = [];
+  if (input.fillCards) {
+    const noteIds = new Set(data.clientNotes.map((note) => note.id));
+    const addNote = (id: string, clientId: string, text: string, day: string) => {
+      if (!text.trim() || noteIds.has(id)) return;
+      noteIds.add(id);
+      notes.push({ id, clientId, text: text.trim(), author: "Bumpix", pinned: false, date: day, createdAt: stamp, updatedAt: stamp });
+      result.notesAdded += 1;
+    };
+    allRecords = allRecords.map((record) => {
+      if (!record.id.startsWith("bumpix_")) return record;
+      if (record.comment) addNote(`note_${record.id}`, record.clientId, record.comment, record.date);
+      const preparation = record.preparationName ? null : preparationFromServiceName(record.serviceName);
+      if (!preparation) return record;
+      result.preparationsFilled += 1;
+      return { ...record, ...preparation };
+    });
+  }
+
   const blockedIds = new Set(data.blockedTimes.map((item) => item.id));
   const blocked: BlockedTime[] = [];
   for (const item of input.blocked) {
@@ -353,6 +393,7 @@ export function applyHistoryImport(
       clients,
       clientProcedureRecords: allRecords,
       bookings: [...added, ...data.bookings],
+      clientNotes: [...notes, ...data.clientNotes],
       blockedTimes: [...data.blockedTimes, ...blocked]
     },
     result

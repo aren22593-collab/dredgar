@@ -215,6 +215,21 @@ export default function AdminClientProfilePage() {
       );
   }, [bookings, client]);
 
+  // Visits from the previous program that are not in the calendar: shown under the bookings by date.
+  const earlierVisits = useMemo(() => {
+    const visits = new Map<string, { id: string; date: string; names: string[]; price: number; comment?: string }>();
+    for (const record of records) {
+      const key = /^(bumpix_.+)_\d+$/.exec(record.id)?.[1];
+      if (!key || record.bookingId) continue;
+      const visit = visits.get(key) ?? { id: key, date: record.date, names: [], price: 0 };
+      visit.names.push(record.serviceName);
+      visit.price += record.price ?? 0;
+      visit.comment ??= record.comment;
+      visits.set(key, visit);
+    }
+    return [...visits.values()].sort((a, b) => b.date.localeCompare(a.date));
+  }, [records]);
+
   // The nearest coming visit, for the WhatsApp reminder text.
   const nextBooking = useMemo(() => {
     const today = clinicToday();
@@ -551,7 +566,7 @@ export default function AdminClientProfilePage() {
 
           <section className="grid gap-4 md:grid-cols-3">
             {[
-              [t.clients.bookings, linkedBookings.length],
+              [t.clients.bookings, linkedBookings.length + earlierVisits.length],
               [t.clients.visitsCount, stats?.visits ?? client.visitsCount ?? records.length],
               [t.clients.balance, formatMoney(client.balance, t.common.amd)]
             ].map(([label, value]) => (
@@ -764,7 +779,7 @@ export default function AdminClientProfilePage() {
               ) : null}
 
               {activeTab === "bookings" ? (
-                linkedBookings.length ? (
+                linkedBookings.length || earlierVisits.length ? (
                   <div className="space-y-3">
                     {linkedBookings.map((booking) => (
                       <button
@@ -789,6 +804,21 @@ export default function AdminClientProfilePage() {
                           <div className="text-sm font-semibold text-ink">{formatNumber(booking.totalPrice)} {t.common.amd}</div>
                         </div>
                       </button>
+                    ))}
+                    {earlierVisits.map((visit) => (
+                      <div key={visit.id} className="rounded-2xl border border-champagne/60 bg-pearl/45 p-4" data-testid="client-earlier-visit">
+                        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <BookingStatusBadge status="completed" />
+                              <span className="inline-flex min-h-8 items-center gap-2 rounded-full border border-champagne/70 bg-white px-3 py-1 text-xs font-semibold text-ink"><CalendarDays className="h-3.5 w-3.5" />{formatDate(visit.date, language)}</span>
+                            </div>
+                            <p className="mt-3 text-sm font-semibold text-ink">{visit.names.join(", ")}</p>
+                            {visit.comment ? <p className="mt-2 text-sm leading-6 text-graphite/70">{visit.comment}</p> : null}
+                          </div>
+                          <div className="text-sm font-semibold text-ink">{formatNumber(visit.price)} {t.common.amd}</div>
+                        </div>
+                      </div>
                     ))}
                   </div>
                 ) : <p className="rounded-2xl border border-dashed border-champagne/80 bg-pearl/45 p-6 text-center text-sm text-graphite">{t.clients.emptyTab}</p>

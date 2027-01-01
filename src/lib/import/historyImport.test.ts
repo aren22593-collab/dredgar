@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createDefaultAppData } from "@/lib/data/defaultData";
 import { isReminderDue } from "@/lib/scheduler/reminders";
 import type { Client } from "@/types/domain";
+import { preparationFromServiceName } from "./preparations";
 import { applyHistoryImport, historyImportSchema } from "./historyImport";
 
 const NOW = new Date("2027-01-01T10:00:00Z");
@@ -58,6 +59,21 @@ describe("import from the previous program", () => {
     expect(data.clients.find((client) => client.id === "c1")!.visitsCount).toBe(2);
     expect(data.clientProcedureRecords.find((record) => record.id === "bumpix_0.1_0")!.bookingId).toBe(data.bookings[0].id);
     expect(applyHistoryImport(data, calendar, NOW).result).toMatchObject({ calendarAdded: 0, alreadyThere: 1 });
+  });
+
+  it("fills the card tabs from the imported visits, once", () => {
+    const source = input();
+    source.visits[0].services[1].name = "STYLAGE (France) 0,5 ml";
+    const first = applyHistoryImport(base(), source, NOW).data;
+    const fill = historyImportSchema.parse({ fillCards: true, birthdays: [{ phone: "+37491222333", birthDate: "1980-01-20" }] });
+    const { data, result } = applyHistoryImport(first, fill, NOW);
+    expect(result).toMatchObject({ preparationsFilled: 1, notesAdded: 1, birthdaysAdded: 1 });
+    expect(data.clientNotes[0]).toMatchObject({ clientId: "c1", text: "ok", date: "2025-03-01" });
+    expect(data.clients[0].birthDate).toBe("1980-01-20");
+    expect(applyHistoryImport(data, fill, NOW).result).toMatchObject({ preparationsFilled: 0, notesAdded: 0, birthdaysAdded: 0 });
+    expect(preparationFromServiceName("STYLAGE (France) 0,5 ml")).toEqual({ preparationName: "Stylage", amount: "0.5", unit: "ml" });
+    expect(preparationFromServiceName('SARDENYA (Կորեա)- 1մլ "x" 0,5ml - 30,000 amd')).toEqual({ preparationName: "Sardenya" });
+    expect(preparationFromServiceName("Պլազմոլիֆտինգ")).toBeNull();
   });
 
   it("adds nothing twice", () => {
