@@ -15,6 +15,7 @@ import {
 import { requireAdmin } from "@/lib/admin/auth";
 import { errorResponse, ok } from "@/lib/api/responses";
 import { resolveNameCheck } from "@/lib/bookings/resolveNameCheck";
+import { changeBookingPhone } from "@/lib/bookings/changeBookingPhone";
 import { appRepository } from "@/lib/repositories/appRepository";
 import { messageChannelSchema, timeSlotSchema } from "@/lib/validation/schemas";
 
@@ -124,6 +125,17 @@ export async function POST(request: NextRequest) {
         booking,
         warnings: await notifyStatusChange(booking)
       });
+    }
+
+    if (body.action === "changePhone") {
+      const phone = (body as { phone?: unknown }).phone;
+      if (typeof phone !== "string" || !phone.trim()) {
+        return NextResponse.json(
+          { success: false, code: "validation_failed", error: "phone is required", message: "phone is required" },
+          { status: 400 }
+        );
+      }
+      return ok({ success: true, ...(await changeBookingPhone(body.bookingId, phone)) });
     }
 
     if (body.action === "nameCheck") {
