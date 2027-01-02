@@ -33,6 +33,7 @@ import CalendarTimeGrid from "./CalendarTimeGrid";
 import DayBookingsDrawer from "./DayBookingsDrawer";
 import ManualBookingModal from "./ManualBookingModal";
 import BookingActionMenu from "./BookingActionMenu";
+import PersonalEventMenu, { type PersonalMenuTarget } from "./PersonalEventMenu";
 import {
   formatCompactDate,
   formatDateTitle,
@@ -101,6 +102,7 @@ export default function AdminCalendar() {
   const [manualBookingTime, setManualBookingTime] = useState<string>();
   /** A long press on a booking: its small menu (repeat / move / delete). */
   const [menuBooking, setMenuBooking] = useState<Booking | null>(null);
+  const [personalMenu, setPersonalMenu] = useState<PersonalMenuTarget | null>(null);
   /** "Repeat the visit": the booking window filled with the same client and procedures. */
   const [repeatOf, setRepeatOf] = useState<{
     clientId?: string;
@@ -829,6 +831,7 @@ export default function AdminCalendar() {
             onSelectDay={openDaySettings}
             onSelectNote={(dateKey, note) => setNoteDraft({ ...note, date: dateKey })}
             onSelectGoogleEvent={(dateKey, event) => setGoogleDraft({ ...event, date: dateKey })}
+            onPersonalMenu={setPersonalMenu}
             zoom={zoom}
           />
         )}
@@ -906,6 +909,18 @@ export default function AdminCalendar() {
           onClose={() => setDayHoursOpen(false)}
           onSaved={(text) => {
             setDayHoursOpen(false);
+            setNotice({ type: "success", text });
+            void loadBookings();
+          }}
+        />
+      ) : null}
+
+      {personalMenu ? (
+        <PersonalEventMenu
+          target={personalMenu}
+          onClose={() => setPersonalMenu(null)}
+          onDone={(text) => {
+            setPersonalMenu(null);
             setNotice({ type: "success", text });
             void loadBookings();
           }}

@@ -124,18 +124,22 @@ function GoogleEventChip({
   event,
   label,
   compact,
-  onClick
+  onClick,
+  pressProps
 }: {
   event: GoogleDayEvent;
   label: string;
   compact: boolean;
   onClick?: () => void;
+  /** Long-press handlers (move / delete menu). */
+  pressProps?: Record<string, unknown>;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`flex items-center gap-1 truncate rounded-lg border py-0.5 text-left font-semibold ${compact ? "px-0.5 text-[9px] lg:px-2 lg:text-[11px]" : "px-2 text-[11px]"} ${PERSONAL_CLASS}`}
+      {...pressProps}
+      className={`flex items-center [-webkit-touch-callout:none] gap-1 truncate rounded-lg border py-0.5 text-left font-semibold ${compact ? "px-0.5 text-[9px] lg:px-2 lg:text-[11px]" : "px-2 text-[11px]"} ${PERSONAL_CLASS}`}
       title={`${label}: ${event.summary}`}
       data-testid="calendar-google-event"
       data-personal="true"
@@ -157,6 +161,7 @@ export default function CalendarTimeGrid({
   onSelectDay,
   onSelectNote,
   onSelectGoogleEvent,
+  onPersonalMenu,
   zoom = { x: 1, y: 1 }
 }: {
   days: Date[];
@@ -172,6 +177,8 @@ export default function CalendarTimeGrid({
   onSelectNote: (dateKey: string, note: DayNote) => void;
   /** Opens one of the doctor's Google Calendar events (change or delete it). */
   onSelectGoogleEvent?: (dateKey: string, event: GoogleDayEvent) => void;
+  /** A long press (or right click) on a personal event: move / delete (Jan 2027). */
+  onPersonalMenu?: (target: { kind: "note"; date: string; note: DayNote } | { kind: "google"; date: string; event: GoogleDayEvent }) => void;
   /** Two-finger zoom: x widens the columns, y makes the rows taller (1 = normal). */
   zoom?: { x: number; y: number };
 }) {
@@ -260,8 +267,8 @@ export default function CalendarTimeGrid({
     pressTimer.current = null;
     pressStart.current = null;
   };
-  const pressHandlers = (booking: Booking) =>
-    onBookingMenu
+  const longPress = (open: (() => void) | undefined) =>
+    open
       ? {
           onPointerDown: (event: React.PointerEvent) => {
             if (event.pointerType === "mouse" && event.button !== 0) return;
@@ -271,7 +278,7 @@ export default function CalendarTimeGrid({
             pressTimer.current = window.setTimeout(() => {
               pressFired.current = true;
               pressTimer.current = null;
-              onBookingMenu(booking);
+              open();
             }, 500);
           },
           onPointerMove: (event: React.PointerEvent) => {
@@ -284,11 +291,27 @@ export default function CalendarTimeGrid({
           onContextMenu: (event: React.MouseEvent) => {
             event.preventDefault();
             endPress();
-            if (!pressFired.current) onBookingMenu(booking);
+            if (!pressFired.current) open();
             pressFired.current = true;
           }
         }
       : {};
+  const pressHandlers = (booking: Booking) => longPress(onBookingMenu ? () => onBookingMenu(booking) : undefined);
+  /** A short tap after a long press is not a tap. */
+  const tap = (action: (() => void) | undefined) =>
+    action
+      ? () => {
+          if (pressFired.current) {
+            pressFired.current = false;
+            return;
+          }
+          action();
+        }
+      : undefined;
+  const noteMenu = (dateKey: string, note: DayNote) =>
+    longPress(onPersonalMenu ? () => onPersonalMenu({ kind: "note", date: dateKey, note }) : undefined);
+  const googleMenu = (dateKey: string, event: GoogleDayEvent) =>
+    longPress(onPersonalMenu ? () => onPersonalMenu({ kind: "google", date: dateKey, event }) : undefined);
 
   // The grid scrolls inside its frame (the day row stays on top). When another
   // week or day is shown, it opens half an hour before the working day starts.
@@ -437,8 +460,9 @@ export default function CalendarTimeGrid({
                     <button
                       key={note.id}
                       type="button"
-                      onClick={() => onSelectNote(dateKey, note)}
-                      className={`flex min-h-6 items-center gap-1 truncate rounded-lg border py-0.5 text-left font-semibold ${PERSONAL_CLASS} ${small} ${isWeek ? "px-0.5 lg:px-2" : "px-2"}`}
+                      onClick={tap(() => onSelectNote(dateKey, note))}
+                      {...noteMenu(dateKey, note)}
+                      className={`flex min-h-6 [-webkit-touch-callout:none] items-center gap-1 truncate rounded-lg border py-0.5 text-left font-semibold ${PERSONAL_CLASS} ${small} ${isWeek ? "px-0.5 lg:px-2" : "px-2"}`}
                       title={`${t.calendar.addPersonalEvent} · ${note.text}`}
                       data-testid="calendar-note"
                       data-personal="true"
@@ -453,7 +477,8 @@ export default function CalendarTimeGrid({
                       event={event}
                       label={t.calendar.googleAllDay}
                       compact={isWeek}
-                      onClick={onSelectGoogleEvent ? () => onSelectGoogleEvent(dateKey, event) : undefined}
+                      onClick={tap(onSelectGoogleEvent ? () => onSelectGoogleEvent(dateKey, event) : undefined)}
+                      pressProps={googleMenu(dateKey, event)}
                     />
                   ))}
                 </div>
@@ -463,8 +488,9 @@ export default function CalendarTimeGrid({
                 <button
                   type="button"
                   key={`${event.id}-${event.startTime}`}
-                  onClick={onSelectGoogleEvent ? () => onSelectGoogleEvent(dateKey, event) : undefined}
-                  className={`absolute inset-x-0 z-[4] overflow-hidden text-left font-semibold ${small} ${isWeek ? "border-l-2 px-0.5 py-0.5 lg:border-l-4 lg:px-2 lg:py-1" : "border-l-4 px-2 py-1"} ${PERSONAL_CLASS} ${
+                  onClick={tap(onSelectGoogleEvent ? () => onSelectGoogleEvent(dateKey, event) : undefined)}
+                  {...googleMenu(dateKey, event)}
+                  className={`absolute inset-x-0 z-[4] [-webkit-touch-callout:none] overflow-hidden text-left font-semibold ${small} ${isWeek ? "border-l-2 px-0.5 py-0.5 lg:border-l-4 lg:px-2 lg:py-1" : "border-l-4 px-2 py-1"} ${PERSONAL_CLASS} ${
                     event.busy ? "" : "border-dashed opacity-70"
                   }`}
                   style={{
@@ -580,8 +606,9 @@ export default function CalendarTimeGrid({
                 <button
                   key={note.id}
                   type="button"
-                  onClick={() => onSelectNote(dateKey, note)}
-                  className={`absolute inset-x-0 z-[5] overflow-hidden border text-left font-semibold shadow-sm transition hover:z-10 hover:shadow-soft ${PERSONAL_CLASS} ${isWeek ? "rounded-md border-l-[3px] px-0.5 py-0.5 lg:rounded-xl lg:border-l-4 lg:px-2 lg:py-1" : "rounded-xl border-l-4 px-2 py-1"}`}
+                  onClick={tap(() => onSelectNote(dateKey, note))}
+                  {...noteMenu(dateKey, note)}
+                  className={`absolute inset-x-0 z-[5] [-webkit-touch-callout:none] overflow-hidden border text-left font-semibold shadow-sm transition hover:z-10 hover:shadow-soft ${PERSONAL_CLASS} ${isWeek ? "rounded-md border-l-[3px] px-0.5 py-0.5 lg:rounded-xl lg:border-l-4 lg:px-2 lg:py-1" : "rounded-xl border-l-4 px-2 py-1"}`}
                   style={{
                     top: top(toMinutes(note.startTime!), 1),
                     height: span(toMinutes(note.startTime!), toMinutes(note.endTime!), 1, 2)

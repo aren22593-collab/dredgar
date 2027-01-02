@@ -176,6 +176,16 @@ export type AdminTranslation = {
     | "bookingMenuNewDate"
     | "bookingMenuNewTime"
     | "bookingMenuDuration"
+    | "eventMenuMove"
+    | "eventMenuMoveHint"
+    | "eventMenuDelete"
+    | "eventMenuDeleteHint"
+    | "eventMenuDeleteNote"
+    | "eventMenuDeleteGoogle"
+    | "eventMenuDeleteRepeating"
+    | "eventMenuMoveDay"
+    | "eventMenuMoved"
+    | "eventMenuDeleted"
     | "zoomTaller"
     | "zoomShorter"
     | "zoomWider"
@@ -1061,6 +1071,16 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       bookingMenuNewDate: "Նոր օր",
       bookingMenuNewTime: "Նոր ժամ",
       bookingMenuDuration: "Տևողությունը՝ {minutes} րոպե",
+      eventMenuMove: "Տեղափոխել",
+      eventMenuMoveHint: "Այլ օր կամ ժամ",
+      eventMenuDelete: "Ջնջել",
+      eventMenuDeleteHint: "Հեռացնել կալենդարից",
+      eventMenuDeleteNote: "Անձնական իրադարձությունը կջնջվի, և այդ ժամը կբացվի գրանցման համար։ Ջնջե՞լ։",
+      eventMenuDeleteGoogle: "Իրադարձությունը կջնջվի նաև Google Calendar-ից։ Ջնջե՞լ։",
+      eventMenuDeleteRepeating: "Կրկնվող իրադարձություն է՝ կջնջվի միայն այս օրվանը։",
+      eventMenuMoveDay: "Ամբողջ օրվա իրադարձություն է՝ կտեղափոխվի միայն օրը։",
+      eventMenuMoved: "Իրադարձությունը տեղափոխվեց։",
+      eventMenuDeleted: "Իրադարձությունը ջնջվեց։",
       zoomTaller: "Ավելի բարձր",
       zoomShorter: "Ավելի ցածր",
       zoomWider: "Ավելի լայն",
@@ -2011,6 +2031,16 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       bookingMenuNewDate: "Новый день",
       bookingMenuNewTime: "Новое время",
       bookingMenuDuration: "Длительность: {minutes} мин",
+      eventMenuMove: "Перенести",
+      eventMenuMoveHint: "Другой день или время",
+      eventMenuDelete: "Удалить",
+      eventMenuDeleteHint: "Убрать из календаря",
+      eventMenuDeleteNote: "Личное событие будет удалено, и это время откроется для записи. Удалить?",
+      eventMenuDeleteGoogle: "Событие будет удалено и из Google Календаря. Удалить?",
+      eventMenuDeleteRepeating: "Это повторяющееся событие — удалится только в этот день.",
+      eventMenuMoveDay: "Событие на весь день — переносится только дата.",
+      eventMenuMoved: "Событие перенесено.",
+      eventMenuDeleted: "Событие удалено.",
       zoomTaller: "Выше",
       zoomShorter: "Ниже",
       zoomWider: "Шире",
@@ -2961,6 +2991,16 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       bookingMenuNewDate: "New day",
       bookingMenuNewTime: "New time",
       bookingMenuDuration: "Duration: {minutes} min",
+      eventMenuMove: "Move",
+      eventMenuMoveHint: "Another day or time",
+      eventMenuDelete: "Delete",
+      eventMenuDeleteHint: "Remove from the calendar",
+      eventMenuDeleteNote: "The personal event will be deleted and this time will open for booking. Delete?",
+      eventMenuDeleteGoogle: "The event will also be deleted from Google Calendar. Delete?",
+      eventMenuDeleteRepeating: "This is a repeating event — only this day's occurrence is deleted.",
+      eventMenuMoveDay: "All-day event — only the day moves.",
+      eventMenuMoved: "Event moved.",
+      eventMenuDeleted: "Event deleted.",
       zoomTaller: "Taller",
       zoomShorter: "Shorter",
       zoomWider: "Wider",
