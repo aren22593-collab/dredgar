@@ -152,6 +152,19 @@ export type AdminTranslation = {
     | "add"
     | "addWhat"
     | "addPersonalEvent"
+    | "bookingMenuTitle"
+    | "bookingMenuRepeat"
+    | "bookingMenuRepeatHint"
+    | "bookingMenuMove"
+    | "bookingMenuMoveHint"
+    | "bookingMenuDelete"
+    | "bookingMenuDeleteHint"
+    | "bookingMenuDeleteFuture"
+    | "bookingMenuDeletePast"
+    | "bookingMenuMoveSave"
+    | "bookingMenuNewDate"
+    | "bookingMenuNewTime"
+    | "bookingMenuDuration"
     | "zoomTaller"
     | "zoomShorter"
     | "zoomWider"
@@ -1015,6 +1028,19 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       addWhat: "Ի՞նչ ավելացնել",
       addPersonalEvent: "Անձնական իրադարձություն",
       addPersonalEventHint: "Ձեր գործը կամ նշումը, հաճախորդները չեն տեսնում",
+      bookingMenuTitle: "Ընտրեք գործողություն",
+      bookingMenuRepeat: "Կրկնել այցը",
+      bookingMenuRepeatHint: "Նոր գրանցում նույն բուժառուի և պրոցեդուրաների համար",
+      bookingMenuMove: "Տեղափոխել այցը",
+      bookingMenuMoveHint: "Այլ օր կամ ժամ",
+      bookingMenuDelete: "Ջնջել այցը",
+      bookingMenuDeleteHint: "Հեռացնել կալենդարից",
+      bookingMenuDeleteFuture: "Այցը կչեղարկվի, և բուժառուն կստանա չեղարկման հաղորդագրություն։ Ջնջե՞լ։",
+      bookingMenuDeletePast: "Այցը կհեռացվի կալենդարից, բայց կմնա բուժառուի քարտում։ Ջնջե՞լ։",
+      bookingMenuMoveSave: "Տեղափոխել",
+      bookingMenuNewDate: "Նոր օր",
+      bookingMenuNewTime: "Նոր ժամ",
+      bookingMenuDuration: "Տևողությունը՝ {minutes} րոպե",
       zoomTaller: "Ավելի բարձր",
       zoomShorter: "Ավելի ցածր",
       zoomWider: "Ավելի լայն",
@@ -1941,6 +1967,19 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       addWhat: "Что добавить?",
       addPersonalEvent: "Личное событие",
       addPersonalEventHint: "Ваше дело или заметка, клиенты не видят",
+      bookingMenuTitle: "Выберите действие",
+      bookingMenuRepeat: "Повторить визит",
+      bookingMenuRepeatHint: "Новая запись с тем же пациентом и процедурами",
+      bookingMenuMove: "Перенести визит",
+      bookingMenuMoveHint: "Другой день или время",
+      bookingMenuDelete: "Удалить визит",
+      bookingMenuDeleteHint: "Убрать из календаря",
+      bookingMenuDeleteFuture: "Визит будет отменён, и пациент получит сообщение об отмене. Удалить?",
+      bookingMenuDeletePast: "Визит уберётся из календаря, но останется в карточке пациента. Удалить?",
+      bookingMenuMoveSave: "Перенести",
+      bookingMenuNewDate: "Новый день",
+      bookingMenuNewTime: "Новое время",
+      bookingMenuDuration: "Длительность: {minutes} мин",
       zoomTaller: "Выше",
       zoomShorter: "Ниже",
       zoomWider: "Шире",
@@ -2867,6 +2906,19 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       addWhat: "What to add?",
       addPersonalEvent: "Personal event",
       addPersonalEventHint: "Your own plan or note, clients do not see it",
+      bookingMenuTitle: "Choose an action",
+      bookingMenuRepeat: "Repeat the visit",
+      bookingMenuRepeatHint: "A new booking with the same client and treatments",
+      bookingMenuMove: "Move the visit",
+      bookingMenuMoveHint: "Another day or time",
+      bookingMenuDelete: "Delete the visit",
+      bookingMenuDeleteHint: "Remove it from the calendar",
+      bookingMenuDeleteFuture: "The visit will be cancelled and the client will get a cancellation message. Delete?",
+      bookingMenuDeletePast: "The visit leaves the calendar but stays in the client's card. Delete?",
+      bookingMenuMoveSave: "Move",
+      bookingMenuNewDate: "New day",
+      bookingMenuNewTime: "New time",
+      bookingMenuDuration: "Duration: {minutes} min",
       zoomTaller: "Taller",
       zoomShorter: "Shorter",
       zoomWider: "Wider",

@@ -120,8 +120,8 @@ export default function BookingDetailsDrawer({
     bookingId: string,
     action: BookingDetailsAction,
     extra?: object
-  ) => void | Promise<void>;
-  onCreateHistory?: (booking: Booking) => void | Promise<void>;
+  ) => void | Promise<unknown>;
+  onCreateHistory?: (booking: Booking) => void | Promise<unknown>;
 }) {
   const { language, t } = useLanguage();
   const [draftServiceIds, setDraftServiceIds] = useState<string[]>([]);

@@ -135,6 +135,7 @@ export default function CalendarTimeGrid({
   scheduleByDate,
   selectedDateKey,
   onSelectBooking,
+  onBookingMenu,
   onSelectFreeSlot,
   onSelectDay,
   onSelectNote,
@@ -145,6 +146,8 @@ export default function CalendarTimeGrid({
   scheduleByDate: Record<string, CalendarDaySchedule>;
   selectedDateKey: string;
   onSelectBooking: (booking: Booking) => void;
+  /** A long press (or right click) on a booking: repeat / move / delete. */
+  onBookingMenu?: (booking: Booking) => void;
   onSelectFreeSlot: (dateKey: string, startTime: string) => void;
   onSelectDay: (dateKey: string) => void;
   /** Opens one of the doctor's private notes for editing. */
@@ -226,6 +229,46 @@ export default function CalendarTimeGrid({
     : "var(--times) minmax(0, 1fr)";
   // The week below 1024px is compact: seven narrow columns, short texts.
   const small = isWeek ? "text-[9px] leading-tight lg:text-[11px] lg:leading-normal" : "text-[11px]";
+
+  // Long press on a booking (half a second, without moving) opens its menu;
+  // the click that ends that press must not open the booking itself.
+  const pressTimer = useRef<number | null>(null);
+  const pressStart = useRef<{ x: number; y: number } | null>(null);
+  const pressFired = useRef(false);
+  const endPress = () => {
+    if (pressTimer.current) window.clearTimeout(pressTimer.current);
+    pressTimer.current = null;
+    pressStart.current = null;
+  };
+  const pressHandlers = (booking: Booking) =>
+    onBookingMenu
+      ? {
+          onPointerDown: (event: React.PointerEvent) => {
+            if (event.pointerType === "mouse" && event.button !== 0) return;
+            pressFired.current = false;
+            pressStart.current = { x: event.clientX, y: event.clientY };
+            if (pressTimer.current) window.clearTimeout(pressTimer.current);
+            pressTimer.current = window.setTimeout(() => {
+              pressFired.current = true;
+              pressTimer.current = null;
+              onBookingMenu(booking);
+            }, 500);
+          },
+          onPointerMove: (event: React.PointerEvent) => {
+            const start = pressStart.current;
+            if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) endPress();
+          },
+          onPointerUp: endPress,
+          onPointerLeave: endPress,
+          onPointerCancel: endPress,
+          onContextMenu: (event: React.MouseEvent) => {
+            event.preventDefault();
+            endPress();
+            if (!pressFired.current) onBookingMenu(booking);
+            pressFired.current = true;
+          }
+        }
+      : {};
 
   // The grid scrolls inside its frame (the day row stays on top). When another
   // week or day is shown, it opens half an hour before the working day starts.
@@ -456,8 +499,15 @@ export default function CalendarTimeGrid({
                   <button
                     key={booking.id}
                     type="button"
-                    onClick={() => onSelectBooking(booking)}
-                    className={`absolute z-[5] overflow-hidden border text-left shadow-sm transition hover:z-10 hover:shadow-soft ${isWeek ? "flex flex-col justify-start rounded-md px-0.5 py-0.5 lg:block lg:rounded-xl lg:px-2 lg:py-1" : "rounded-xl px-2 py-1"} ${isWeek ? "border-l-[3px] lg:border-l-4" : "border-l-4"} ${DARK_BY_COLOR[category.color] ?? DARK_BY_COLOR.gray} text-white ${waiting ? "border-dashed" : ""} ${faded ? "opacity-60" : ""}`}
+                    onClick={() => {
+                      if (pressFired.current) {
+                        pressFired.current = false;
+                        return;
+                      }
+                      onSelectBooking(booking);
+                    }}
+                    {...pressHandlers(booking)}
+                    className={`absolute z-[5] overflow-hidden border text-left shadow-sm transition [-webkit-touch-callout:none] hover:z-10 hover:shadow-soft ${isWeek ? "flex flex-col justify-start rounded-md px-0.5 py-0.5 lg:block lg:rounded-xl lg:px-2 lg:py-1" : "rounded-xl px-2 py-1"} ${isWeek ? "border-l-[3px] lg:border-l-4" : "border-l-4"} ${DARK_BY_COLOR[category.color] ?? DARK_BY_COLOR.gray} text-white ${waiting ? "border-dashed" : ""} ${faded ? "opacity-60" : ""}`}
                     style={{
                       top: top(start, 1),
                       height: span(start, end, 1, 2),

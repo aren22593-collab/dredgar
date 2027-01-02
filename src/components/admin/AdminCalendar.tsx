@@ -31,6 +31,7 @@ import CalendarSummary from "./CalendarSummary";
 import CalendarTimeGrid from "./CalendarTimeGrid";
 import DayBookingsDrawer from "./DayBookingsDrawer";
 import ManualBookingModal from "./ManualBookingModal";
+import BookingActionMenu from "./BookingActionMenu";
 import {
   formatCompactDate,
   formatDateTitle,
@@ -97,6 +98,18 @@ export default function AdminCalendar() {
   const [manualBookingOpen, setManualBookingOpen] = useState(false);
   const [manualBookingClientId, setManualBookingClientId] = useState<string>();
   const [manualBookingTime, setManualBookingTime] = useState<string>();
+  /** A long press on a booking: its small menu (repeat / move / delete). */
+  const [menuBooking, setMenuBooking] = useState<Booking | null>(null);
+  /** "Repeat the visit": the booking window filled with the same client and procedures. */
+  const [repeatOf, setRepeatOf] = useState<{
+    clientId?: string;
+    fullName: string;
+    phone: string;
+    serviceIds: string[];
+    duration: number;
+    date: string;
+    startTime: string;
+  } | null>(null);
   const [notice, setNotice] = useState<{
     type: "success" | "error";
     text: string;
@@ -521,6 +534,7 @@ export default function AdminCalendar() {
   ) => {
     setLoadingAction(`${bookingId}:${action}`);
     setNotice(null);
+    let ok = false;
     try {
       const response = await adminFetch("/api/admin/bookings", {
         method: "POST",
@@ -542,6 +556,7 @@ export default function AdminCalendar() {
             : t.common.saved
       });
       // A channel or procedures change keeps the drawer open on the updated booking.
+      ok = true;
       setSelectedBooking(
         (action === "setChannel" || action === "updateDetails") && data.booking ? data.booking : null
       );
@@ -554,6 +569,33 @@ export default function AdminCalendar() {
     } finally {
       setLoadingAction("");
     }
+    return ok;
+  };
+
+  const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+  const repeatVisit = (booking: Booking) => {
+    const next = new Date(`${booking.date}T00:00:00`);
+    next.setDate(next.getDate() + 7);
+    setMenuBooking(null);
+    setManualBookingClientId(booking.clientId);
+    setManualBookingTime(booking.startTime);
+    setRepeatOf({
+      clientId: booking.clientId,
+      fullName: `${booking.firstName} ${booking.lastName}`.trim(),
+      phone: booking.phone,
+      serviceIds: booking.selectedServiceIds,
+      duration: Math.max(15, minutesOf(booking.endTime) - minutesOf(booking.startTime)),
+      // A week later at the same time; the doctor changes it in the window.
+      date: toDateKey(next),
+      startTime: booking.startTime
+    });
+    setManualBookingOpen(true);
+  };
+  const moveVisit = async (booking: Booking, date: string, startTime: string, endTime: string) => {
+    if (await runAction(booking.id, "changeDateTime", { slot: { date, startTime, endTime } })) setMenuBooking(null);
+  };
+  const deleteVisit = async (booking: Booking, finished: boolean) => {
+    if (await runAction(booking.id, finished ? "hideFromCalendar" : "cancel")) setMenuBooking(null);
   };
 
   const openAddChoice = (dateKey = selectedDateKey, startTime?: string) => {
@@ -564,6 +606,7 @@ export default function AdminCalendar() {
   const chooseClientBooking = () => {
     if (!addChoice) return;
     setManualBookingClientId(undefined);
+    setRepeatOf(null);
     setManualBookingTime(addChoice.startTime);
     setManualBookingOpen(true);
     setAddChoice(null);
@@ -779,6 +822,7 @@ export default function AdminCalendar() {
             scheduleByDate={scheduleByDate}
             selectedDateKey={selectedDateKey}
             onSelectBooking={(booking) => setSelectedBooking(booking)}
+            onBookingMenu={(booking) => setMenuBooking(booking)}
             onSelectFreeSlot={(dateKey, startTime) => openAddChoice(dateKey, startTime)}
             onSelectDay={openDaySettings}
             onSelectNote={(dateKey, note) => setNoteDraft({ ...note, date: dateKey })}
@@ -853,12 +897,30 @@ export default function AdminCalendar() {
         />
       ) : null}
 
+      {menuBooking ? (
+        <BookingActionMenu
+          booking={menuBooking}
+          busy={loadingAction.startsWith(`${menuBooking.id}:`)}
+          onClose={() => setMenuBooking(null)}
+          onRepeat={repeatVisit}
+          onMove={(booking, date, startTime, endTime) => void moveVisit(booking, date, startTime, endTime)}
+          onDelete={(booking, finished) => void deleteVisit(booking, finished)}
+        />
+      ) : null}
+
       <ManualBookingModal
         open={manualBookingOpen}
         initialClientId={manualBookingClientId}
-        initialDate={selectedDateKey}
+        initialDate={repeatOf?.date ?? selectedDateKey}
         initialStartTime={manualBookingTime}
-        onClose={() => setManualBookingOpen(false)}
+        initialServiceIds={repeatOf?.serviceIds}
+        initialDurationMinutes={repeatOf?.duration}
+        initialFullName={repeatOf && !repeatOf.clientId ? repeatOf.fullName : undefined}
+        initialPhone={repeatOf && !repeatOf.clientId ? repeatOf.phone : undefined}
+        onClose={() => {
+          setManualBookingOpen(false);
+          setRepeatOf(null);
+        }}
         onSaved={() => {
           setNotice({ type: "success", text: t.common.saved });
           void loadBookings();

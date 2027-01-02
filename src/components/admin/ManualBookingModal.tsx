@@ -21,6 +21,11 @@ type ManualBookingModalProps = {
   initialClientId?: string;
   initialDate?: string;
   initialStartTime?: string;
+  /** "Repeat the visit": the same procedures, length and client (by id, or name and phone). */
+  initialServiceIds?: string[];
+  initialDurationMinutes?: number;
+  initialFullName?: string;
+  initialPhone?: string;
   onClose: () => void;
   onSaved: (booking: Booking) => void;
 };
@@ -36,6 +41,10 @@ export default function ManualBookingModal({
   initialClientId,
   initialDate,
   initialStartTime,
+  initialServiceIds,
+  initialDurationMinutes,
+  initialFullName,
+  initialPhone,
   onClose,
   onSaved
 }: ManualBookingModalProps) {
@@ -70,23 +79,25 @@ export default function ManualBookingModal({
 
   // Reset the form the moment the window opens (during render, not a tick
   // later), so typing right away is never wiped out.
-  const openKey = open ? `${initialClientId ?? ""}|${initialDate ?? ""}|${initialStartTime ?? ""}` : "";
+  const openKey = open
+    ? `${initialClientId ?? ""}|${initialDate ?? ""}|${initialStartTime ?? ""}|${(initialServiceIds ?? []).join(",")}|${initialPhone ?? ""}`
+    : "";
   const [resetForKey, setResetForKey] = useState("");
   if (openKey !== resetForKey) {
     setResetForKey(openKey);
     if (open) {
       setError("");
       setClientId("");
-      setFullName("");
-      setPhone("");
+      setFullName(initialFullName ?? "");
+      setPhone(initialPhone ?? "");
       setClientQuery("");
       setSuggestionsOpen(false);
       setMatchedByPhone(false);
       setChannel("sms");
-      setSelectedServiceIds([]);
+      setSelectedServiceIds(initialServiceIds ?? []);
       setDate(initialDate ?? clinicToday());
       setStartTime(initialStartTime ?? "10:00");
-      setEndTime(addMinutes(initialStartTime ?? "10:00", 30));
+      setEndTime(addMinutes(initialStartTime ?? "10:00", initialDurationMinutes || 30));
       setComment("");
       setStatus("confirmed");
       setServiceQuery("");
@@ -118,7 +129,10 @@ export default function ManualBookingModal({
       const loadedClients = (clientsData.clients ?? []) as Client[];
       setClients(loadedClients);
       setClientStats((clientsData.stats ?? {}) as Record<string, ClientStats>);
-      setServices((servicesData.services ?? []).filter((service: Service) => service.active));
+      const activeServices = (servicesData.services ?? []).filter((service: Service) => service.active) as Service[];
+      setServices(activeServices);
+      // A repeated visit keeps only the procedures that are still offered.
+      setSelectedServiceIds((current) => current.filter((id) => activeServices.some((service) => service.id === id)));
 
       if (initialClientId) {
         const initialClient = loadedClients.find((client) => client.id === initialClientId);
@@ -391,7 +405,7 @@ export default function ManualBookingModal({
           )}
           <label>
             <span className="field-label">{t.calendar.date}</span>
-            <input type="date" className="field-control" value={date} onChange={(event) => setDate(event.target.value)} />
+            <input type="date" className="field-control" value={date} onChange={(event) => setDate(event.target.value)} data-testid="manual-booking-date" />
           </label>
           <div className="grid grid-cols-2 gap-3">
             <label>
@@ -403,7 +417,7 @@ export default function ManualBookingModal({
             </label>
             <label>
               <span className="field-label">{t.calendar.endTime}</span>
-              <input type="time" className="field-control" value={endTime} onChange={(event) => setEndTime(event.target.value)} />
+              <input type="time" className="field-control" value={endTime} onChange={(event) => setEndTime(event.target.value)} data-testid="manual-booking-end" />
             </label>
           </div>
           <fieldset className="sm:col-span-2" data-testid="manual-booking-services">
