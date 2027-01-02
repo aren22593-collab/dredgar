@@ -72,11 +72,12 @@ export const SERVICE_CATEGORY_COLORS = {
     badgeClass: "border-cyan-200 bg-cyan-50 text-cyan-800",
     cardClass: "border-l-cyan-400"
   },
+  // Lime since Jan 2027: orange is the colour of the doctor's personal events (#EA4501).
   contouring: {
-    color: "orange",
-    dotClass: "bg-orange-400",
-    badgeClass: "border-orange-200 bg-orange-50 text-orange-800",
-    cardClass: "border-l-orange-400"
+    color: "lime",
+    dotClass: "bg-lime-500",
+    badgeClass: "border-lime-200 bg-lime-50 text-lime-800",
+    cardClass: "border-l-lime-500"
   }
 } as const;
 
@@ -86,11 +87,12 @@ export type ServiceCategoryKey = keyof typeof SERVICE_CATEGORY_COLORS;
 const EXTRA_COLORS = [
   { color: "indigo", dotClass: "bg-indigo-400", badgeClass: "border-indigo-200 bg-indigo-50 text-indigo-700", cardClass: "border-l-indigo-400" },
   { color: "teal", dotClass: "bg-teal-400", badgeClass: "border-teal-200 bg-teal-50 text-teal-700", cardClass: "border-l-teal-400" },
-  { color: "orange", dotClass: "bg-orange-400", badgeClass: "border-orange-200 bg-orange-50 text-orange-800", cardClass: "border-l-orange-400" },
+  // Purple and blue instead of orange and red, which are too close to the personal events' #EA4501.
+  { color: "purple", dotClass: "bg-purple-400", badgeClass: "border-purple-200 bg-purple-50 text-purple-700", cardClass: "border-l-purple-400" },
   { color: "fuchsia", dotClass: "bg-fuchsia-400", badgeClass: "border-fuchsia-200 bg-fuchsia-50 text-fuchsia-700", cardClass: "border-l-fuchsia-400" },
   { color: "cyan", dotClass: "bg-cyan-400", badgeClass: "border-cyan-200 bg-cyan-50 text-cyan-800", cardClass: "border-l-cyan-400" },
   { color: "lime", dotClass: "bg-lime-500", badgeClass: "border-lime-200 bg-lime-50 text-lime-800", cardClass: "border-l-lime-500" },
-  { color: "red", dotClass: "bg-red-400", badgeClass: "border-red-200 bg-red-50 text-red-700", cardClass: "border-l-red-400" },
+  { color: "blue", dotClass: "bg-blue-400", badgeClass: "border-blue-200 bg-blue-50 text-blue-700", cardClass: "border-l-blue-400" },
   { color: "stone", dotClass: "bg-stone-400", badgeClass: "border-stone-200 bg-stone-50 text-stone-700", cardClass: "border-l-stone-400" }
 ] as const;
 

@@ -88,7 +88,7 @@ type DayNote = CalendarDaySchedule["notes"][number];
  * events): one strong colour that no treatment category uses, so it never
  * looks like a client's booking (Jan 2027).
  */
-const PERSONAL_CLASS = "border-[#6d4f93] bg-[#8b6bb1] text-white";
+const PERSONAL_CLASS = "border-[#EA4501] bg-[#FDE4D8] text-[#7A2400]";
 
 /**
  * Bookings as solid blocks with white text, like events in Google Calendar:
@@ -111,6 +111,8 @@ const DARK_BY_COLOR: Record<string, string> = {
   fuchsia: "border-fuchsia-800 bg-fuchsia-600",
   lime: "border-lime-900 bg-lime-700",
   red: "border-red-800 bg-red-600",
+  purple: "border-purple-900 bg-purple-700",
+  blue: "border-blue-800 bg-blue-600",
   stone: "border-stone-800 bg-stone-600"
 };
 

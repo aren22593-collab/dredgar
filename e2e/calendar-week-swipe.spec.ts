@@ -78,7 +78,7 @@ test.describe("calendar: swipe weeks, tap a day for its settings, personal event
       // The personal event has its own colour, unlike bookings.
       const personal = page.getByTestId(`calendar-column-${date}`).getByTestId("calendar-note");
       await expect(personal).toHaveAttribute("data-personal", "true");
-      await expect(personal).toHaveClass(/bg-\[#8b6bb1\]/);
+      await expect(personal).toHaveClass(/bg-\[#FDE4D8\]/);
       await expect(page.getByTestId("calendar-personal-legend")).toBeVisible();
       // Its time is closed: no free time 12:00 or 12:30 that day, and the doctor cannot book over it.
       await expect(page.getByTestId(`free-slot-${date}-12:00`)).toHaveCount(0);

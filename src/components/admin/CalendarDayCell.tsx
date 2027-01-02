@@ -101,7 +101,7 @@ export default function CalendarDayCell({
             </p>
           ) : null}
           {googleCount > 0 ? (
-            <p className="mt-1 text-xs font-semibold text-purple-700" data-testid="month-google-count">
+            <p className="mt-1 text-xs font-semibold text-[#B83600]" data-testid="month-google-count">
               Google · {googleCount}
             </p>
           ) : null}

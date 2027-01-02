@@ -97,8 +97,8 @@ export default function DayBookingsDrawer({
         </div>
 
         {schedule?.googleEvents.length ? (
-          <section className="mb-4 rounded-3xl border border-purple-200 bg-purple-50/80 p-4" data-testid="day-google-events">
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-purple-900">
+          <section className="mb-4 rounded-3xl border border-[#F7C3AA] bg-[#FFF1EA] p-4" data-testid="day-google-events">
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-[#7A2400]">
               <CalendarClock className="h-4 w-4" aria-hidden="true" />
               {t.calendar.googleEventsTitle}
             </h3>
@@ -117,7 +117,7 @@ export default function DayBookingsDrawer({
                       href={event.htmlLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-xl bg-white text-purple-900"
+                      className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#7A2400]"
                       aria-label={t.calendar.googleOpen}
                       title={t.calendar.googleOpen}
                     >
