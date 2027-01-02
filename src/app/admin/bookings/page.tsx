@@ -173,7 +173,7 @@ export default function AdminBookingsPage() {
       });
       // The drawer stays open on the updated booking after a procedures/channel change.
       setSelectedBooking((current) =>
-        current && (action === "updateDetails" || action === "setChannel") && data.booking
+        current && (action === "updateDetails" || action === "setChannel" || action === "nameCheck") && data.booking
           ? data.booking
           : null
       );

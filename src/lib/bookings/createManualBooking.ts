@@ -42,6 +42,7 @@ export async function createManualBooking(input: unknown) {
   const { client } = await clientsRepository.upsertClientByPhone({
     fullName: values.fullName,
     ...splitName,
+    ...(values.middleName ? { middleName: values.middleName } : {}),
     phone: values.phone,
     normalizedPhone,
     status: "active",
@@ -63,6 +64,7 @@ export async function createManualBooking(input: unknown) {
       clientId: client.id,
       firstName: splitName.firstName ?? values.fullName,
       lastName: splitName.lastName ?? "",
+      ...((values.middleName || client.middleName) ? { middleName: values.middleName || client.middleName } : {}),
       phone: normalizedPhone,
       selectedServiceIds: values.selectedServiceIds,
       servicesSnapshot: availability.services,

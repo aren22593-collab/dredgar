@@ -66,6 +66,7 @@ test.describe("review: client booking", () => {
     await goToDetails(page);
     await page.getByTestId("booking-first-name").fill("Review");
     await page.getByTestId("booking-last-name").fill("Desktop");
+    await page.getByTestId("booking-middle-name").fill("Արմենի");
     await page.getByTestId("booking-phone").fill("077 555 101");
     await page.getByTestId("booking-consent").check();
     await page.getByTestId("booking-submit").click();
@@ -94,6 +95,7 @@ test.describe("review: client booking", () => {
     await goToDetails(page);
     await page.getByTestId("booking-first-name").fill("Review");
     await page.getByTestId("booking-last-name").fill("Mobile");
+    await page.getByTestId("booking-middle-name").fill("Արմենի");
     await page.getByTestId("booking-phone").fill("077 555 102");
     await page.getByTestId("booking-consent").check();
     await noOverflow(page, "landing mobile filled");

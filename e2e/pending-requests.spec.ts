@@ -28,6 +28,7 @@ test("a booking from the site appears in the open admin without reloading, and i
   await goToDetails(client);
   await client.getByTestId("booking-first-name").fill("Нарине");
   await client.getByTestId("booking-last-name").fill("Ожидающая");
+  await client.getByTestId("booking-middle-name").fill("Արմենի");
   await client.getByTestId("booking-phone").fill("094 555 771");
   await client.getByTestId("booking-consent").check();
   await client.getByTestId("booking-submit").click();

@@ -14,6 +14,7 @@ import {
 } from "@/lib/bookings/suggestReschedule";
 import { requireAdmin } from "@/lib/admin/auth";
 import { errorResponse, ok } from "@/lib/api/responses";
+import { resolveNameCheck } from "@/lib/bookings/resolveNameCheck";
 import { appRepository } from "@/lib/repositories/appRepository";
 import { messageChannelSchema, timeSlotSchema } from "@/lib/validation/schemas";
 
@@ -123,6 +124,17 @@ export async function POST(request: NextRequest) {
         booking,
         warnings: await notifyStatusChange(booking)
       });
+    }
+
+    if (body.action === "nameCheck") {
+      const answer = (body as { answer?: unknown }).answer;
+      if (answer !== "same" && answer !== "other") {
+        return NextResponse.json(
+          { success: false, code: "validation_failed", error: "answer must be same or other", message: "answer must be same or other" },
+          { status: 400 }
+        );
+      }
+      return ok({ success: true, booking: await resolveNameCheck(body.bookingId, answer) });
     }
 
     if (body.action === "hideFromCalendar" || body.action === "showInCalendar") {

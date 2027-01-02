@@ -13,6 +13,7 @@ export type LegacyBookingPayload = {
 export type BookingPayload = {
   firstName: string;
   lastName: string;
+  middleName?: string;
   phone: string;
   selectedServiceIds: string[];
   selectedSlot: TimeSlot;

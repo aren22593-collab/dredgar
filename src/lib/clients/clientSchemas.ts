@@ -41,6 +41,7 @@ export const clientStatusSchema = z.enum([
 
 export const clientEditorSchema = z.object({
   fullName: z.string().trim().min(1),
+  middleName: optionalText,
   phone: z.string().trim().min(1),
   email: optionalText,
   birthDate: optionalText,
@@ -93,6 +94,7 @@ export const manualBookingSchema = z
   .object({
     clientId: optionalText,
     fullName: z.string().trim().min(1),
+    middleName: optionalText,
     phone: z.string().trim().min(1),
     selectedServiceIds: z.array(z.string().trim().min(1)).min(1),
     date: dateKeySchema,

@@ -45,7 +45,15 @@ export type Booking = {
   clientId?: string;
   firstName: string;
   lastName: string;
+  /** Father's name (հայրանուն), asked on the site since Jan 2027. */
+  middleName?: string;
   phone: string;
+  /**
+   * A website booking whose phone belongs to a card with ANOTHER name (e.g. a
+   * mother booking for her daughter): the doctor says whether it is the same
+   * person. The booking always keeps the name typed on the site.
+   */
+  nameCheck?: { cardName: string; status: "pending" | "same" | "other" };
   selectedServiceIds: string[];
   servicesSnapshot: Service[];
   totalDurationMinutes: number;
@@ -156,6 +164,8 @@ export type Client = {
   fullName: string;
   firstName?: string;
   lastName?: string;
+  /** Father's name (հայրանուն): typed by the doctor or taken from a website booking. */
+  middleName?: string;
   phone: string;
   normalizedPhone: string;
   comment?: string;

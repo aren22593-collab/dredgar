@@ -9,6 +9,8 @@ import { translateApiError } from "@/lib/i18n/apiError";
 import { formatDate } from "@/lib/i18n/formatDate";
 import { useLanguage } from "@/lib/i18n/useLanguage";
 import type { Booking } from "@/types/domain";
+import { bookingFullName } from "@/lib/bookings/bookingName";
+import NameCheckNotice from "./NameCheckNotice";
 
 const labels: Record<Language, { title: string; none: string; hint: string; decline: string; declineConfirm: string }> = {
   hy: {
@@ -108,7 +110,7 @@ export default function PendingRequests({
               <p className="text-base font-bold text-ink">
                 {formatDate(booking.date, language)} · {booking.startTime}–{booking.endTime}
               </p>
-              <p className="mt-0.5 break-words font-semibold">{`${booking.firstName} ${booking.lastName}`.trim()}</p>
+              <p className="mt-0.5 break-words font-semibold">{bookingFullName(booking)}</p>
               <p className="mt-0.5 break-words text-sm text-graphite/70">
                 {booking.servicesSnapshot.map((service) => service.name[language]).join(", ")}
               </p>
@@ -117,6 +119,9 @@ export default function PendingRequests({
                 <Phone className="h-4 w-4" aria-hidden="true" />
                 {booking.phone}
               </a>
+              <div className="mt-2">
+                <NameCheckNotice booking={booking} language={language} onResolved={() => void refreshBookingUpdates()} />
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:flex">
               <button

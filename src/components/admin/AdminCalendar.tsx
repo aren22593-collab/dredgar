@@ -666,7 +666,7 @@ export default function AdminCalendar() {
       // A channel or procedures change keeps the drawer open on the updated booking.
       ok = true;
       setSelectedBooking(
-        (action === "setChannel" || action === "updateDetails") && data.booking ? data.booking : null
+        (action === "setChannel" || action === "updateDetails" || action === "nameCheck") && data.booking ? data.booking : null
       );
       await loadBookings();
     } catch (error) {

@@ -32,6 +32,8 @@ import { sideEffectWarner } from "./sideEffects";
 export type CreateBookingRequestInput = {
   firstName: string;
   lastName: string;
+  /** Father's name (required on the site form). */
+  middleName?: string;
   phone: string;
   selectedServiceIds: string[];
   selectedSlot: TimeSlot;
@@ -91,6 +93,7 @@ export async function createBookingRequest(
       id: bookingId,
       firstName: input.firstName,
       lastName: input.lastName,
+      ...(input.middleName ? { middleName: input.middleName } : {}),
       phone: input.phone,
       selectedServiceIds: input.selectedServiceIds,
       servicesSnapshot: availability.services,
@@ -122,12 +125,16 @@ export async function createBookingRequest(
     // switch the client to a Telegram chat nobody has proved is theirs, or
     // give offers consent the client never gave. The booking keeps what was typed.
     const existing = await clientsRepository.getClientByPhone(input.phone);
+    // The phone's card has another name (e.g. a mother booking for her daughter): the doctor decides.
+    const sameName = !existing || sameClientName(existing, input.firstName, input.lastName);
     const unprovenTelegram =
       Boolean(existing) && input.preferredChannel === "telegram" && !existing?.telegramChatId;
     const result = await clientsRepository.upsertClientByPhone({
       fullName: existing ? existing.fullName : fullName,
       firstName: existing ? existing.firstName : input.firstName,
       lastName: existing ? existing.lastName : input.lastName,
+      // The father's name fills a card that has none, only when the names match.
+      ...(input.middleName && (!existing || (sameName && !existing.middleName)) ? { middleName: input.middleName } : {}),
       phone: input.phone,
       normalizedPhone: input.phone,
       comment: existing ? undefined : input.comment || undefined,
@@ -173,11 +180,13 @@ export async function createBookingRequest(
       preferredChannel: result.client.preferredChannel ?? "sms"
     } as const;
     const clientFlags = await clientFlagsFor(result.client);
+    const nameCheck = sameName ? undefined : ({ cardName: result.client.fullName, status: "pending" } as const);
     savedBooking =
-      (await appRepository.updateBooking(booking.id, { ...linked, clientFlags })) ?? {
+      (await appRepository.updateBooking(booking.id, { ...linked, clientFlags, ...(nameCheck ? { nameCheck } : {}) })) ?? {
         ...savedBooking,
         ...linked,
-        clientFlags
+        clientFlags,
+        ...(nameCheck ? { nameCheck } : {})
       };
   } catch (error) {
     warnSideEffect(warnings, "Client upsert from booking failed", error, { bookingId: bookingId });
@@ -216,6 +225,29 @@ export async function createBookingRequest(
   }
 
   return { booking: savedBooking, warnings, telegramLinkSentBySms };
+}
+
+const comparableName = (value: string | undefined) =>
+  (value ?? "").toLocaleLowerCase().replace(/[^\p{L}]+/gu, "");
+
+/** Same first and last name as the card (case, spaces and order ignored). */
+export function sameClientName(
+  client: Pick<Client, "fullName" | "firstName" | "lastName">,
+  firstName: string,
+  lastName: string
+) {
+  const typed = [comparableName(firstName), comparableName(lastName)].sort().join(" ");
+  const card =
+    client.firstName || client.lastName
+      ? [comparableName(client.firstName), comparableName(client.lastName)].sort().join(" ")
+      : client.fullName
+          .split(/\s+/)
+          .map(comparableName)
+          .filter(Boolean)
+          .slice(0, 2)
+          .sort()
+          .join(" ");
+  return typed === card;
 }
 
 /** What the doctor should know about the client before confirming: VIP, blacklist, discount. */

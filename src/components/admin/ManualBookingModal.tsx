@@ -57,6 +57,7 @@ export default function ManualBookingModal({
   const [services, setServices] = useState<Service[]>([]);
   const [clientId, setClientId] = useState("");
   const [fullName, setFullName] = useState("");
+  const [middleName, setMiddleName] = useState("");
   const [phone, setPhone] = useState("");
   const [clientQuery, setClientQuery] = useState("");
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
@@ -139,6 +140,7 @@ export default function ManualBookingModal({
         if (initialClient) {
           setClientId(initialClient.id);
           setFullName(initialClient.fullName);
+          setMiddleName(initialClient.middleName ?? "");
           setPhone(initialClient.phone);
           setChannel(initialClient.preferredChannel ?? "sms");
         }
@@ -180,6 +182,7 @@ export default function ManualBookingModal({
   const selectClient = (client: Client, byPhone = false) => {
     setClientId(client.id);
     setFullName(client.fullName);
+    setMiddleName(client.middleName ?? "");
     setPhone(client.phone || client.normalizedPhone);
     setClientQuery("");
     setSuggestionsOpen(false);
@@ -190,6 +193,7 @@ export default function ManualBookingModal({
   const clearClient = () => {
     setClientId("");
     setFullName("");
+    setMiddleName("");
     setPhone("");
     setMatchedByPhone(false);
     window.requestAnimationFrame(() => searchInputRef.current?.focus());
@@ -252,6 +256,7 @@ export default function ManualBookingModal({
         body: JSON.stringify({
           clientId,
           fullName,
+          middleName,
           phone,
           selectedServiceIds,
           date,
@@ -396,6 +401,10 @@ export default function ManualBookingModal({
           <label>
             <span className="field-label">{t.clients.fullName}</span>
             <input className="field-control" value={fullName} onChange={(event) => setFullName(event.target.value)} data-testid="manual-booking-full-name" />
+          </label>
+          <label>
+            <span className="field-label">{t.clients.middleName}</span>
+            <input className="field-control" value={middleName} onChange={(event) => setMiddleName(event.target.value)} data-testid="manual-booking-middle-name" />
           </label>
           <label>
             <span className="field-label">{t.clients.phone}</span>

@@ -72,6 +72,7 @@ const mergeClient = (existing: Client, incoming: Omit<Client, "id" | "createdAt"
   fullName: incoming.fullName || existing.fullName,
   firstName: incoming.firstName ?? existing.firstName,
   lastName: incoming.lastName ?? existing.lastName,
+  middleName: incoming.middleName || existing.middleName,
   phone: incoming.phone || existing.phone,
   normalizedPhone: existing.normalizedPhone,
   comment: incoming.comment ?? existing.comment,

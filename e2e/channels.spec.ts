@@ -20,6 +20,7 @@ test.describe("preferred message channel", () => {
     await goToDetails(page);
     await page.getByTestId("booking-first-name").fill("Whats");
     await page.getByTestId("booking-last-name").fill("Client");
+    await page.getByTestId("booking-middle-name").fill("Արմենի");
     await page.getByTestId("booking-phone").fill("055 777 888");
 
     const channel = page.getByTestId("booking-channel");

@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { bookingFullName } from "@/lib/bookings/bookingName";
+import NameCheckNotice from "./NameCheckNotice";
 import {
   CalendarClock,
   History,
@@ -91,7 +93,8 @@ export type BookingDetailsAction =
   | "noShow"
   | "hideFromCalendar"
   | "showInCalendar"
-  | "setChannel";
+  | "setChannel"
+  | "nameCheck";
 
 function DetailRow({ label, value }: { label: string; value?: string | number }) {
   return (
@@ -205,7 +208,7 @@ export default function BookingDetailsDrawer({
     return null;
   }
 
-  const clientName = `${booking.firstName} ${booking.lastName}`.trim();
+  const clientName = bookingFullName(booking);
   const actionKey = (action: string) => `${booking.id}:${action}`;
   const isClosed =
     booking.status === "cancelled" ||
@@ -323,6 +326,16 @@ export default function BookingDetailsDrawer({
             </div>
           </div>
         </div>
+
+        {booking.nameCheck?.status === "pending" ? (
+          <div className="mb-4">
+            <NameCheckNotice
+              booking={booking}
+              language={language}
+              onAnswer={(answer) => onRunAction(booking.id, "nameCheck", { answer })}
+            />
+          </div>
+        ) : null}
 
         <div className="rounded-3xl bg-ink p-4 text-white shadow-soft">
           <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-champagne">

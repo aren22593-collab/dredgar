@@ -109,6 +109,8 @@ export const messageChannelSchema = z.enum(["sms", "whatsapp", "telegram"]);
 export const bookingRequestSchema = z.object({
   firstName: z.string().trim().min(1).max(100),
   lastName: z.string().trim().min(1).max(100),
+  // Required on the form; optional here so older callers of the API keep working.
+  middleName: z.string().trim().max(100).optional(),
   phone: phoneSchema,
   selectedServiceIds: z.array(z.string().min(1).max(100)).min(1).max(20),
   selectedSlot: timeSlotSchema,

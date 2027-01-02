@@ -88,6 +88,7 @@ test.describe("review3: client booking at 390 px (Armenian)", () => {
     const first = await pickSlot(page);
     await page.getByTestId("booking-first-name").fill("Սիրանուշ");
     await page.getByTestId("booking-last-name").fill("Ռևյուվա");
+    await page.getByTestId("booking-middle-name").fill("Արմենի");
     // A wrong phone is not accepted.
     await page.getByTestId("booking-phone").fill("12");
     await page.getByTestId("booking-consent").check();
@@ -124,6 +125,7 @@ test.describe("review3: client booking at 390 px (Armenian)", () => {
     await pickSlot(page);
     await page.getByTestId("booking-first-name").fill("Սիրանուշ");
     await page.getByTestId("booking-last-name").fill("Ռևյուվա");
+    await page.getByTestId("booking-middle-name").fill("Արմենի");
     await page.getByTestId("booking-phone").fill("+374 94 333 020");
     await page.getByTestId("booking-consent").check();
     await page.getByTestId("booking-submit").click();

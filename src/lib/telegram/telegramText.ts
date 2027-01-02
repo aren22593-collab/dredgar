@@ -1,4 +1,5 @@
 import type { Booking, BookingStatus, TimeSlot } from "@/types/domain";
+import { bookingFullName } from "@/lib/bookings/bookingName";
 
 // The doctor's chat is bilingual (hy / ru), like the header line below.
 const statusLabels: Record<BookingStatus, string> = {
@@ -38,8 +39,11 @@ export const bookingRequestTelegramText = (booking: Booking) =>
   [
     "🆕 Նոր գրանցման հայտ / Новая заявка",
     "",
-    `👤 Клиент: ${booking.firstName} ${booking.lastName}`,
+    `👤 Клиент: ${bookingFullName(booking)}`,
     `📞 Телефон: ${booking.phone}`,
+    ...(booking.nameCheck?.status === "pending"
+      ? [`⚠️ На этот номер уже есть карточка: ${booking.nameCheck.cardName}. Проверьте в админке, тот же ли это человек.`]
+      : []),
     ...clientFlagLines(booking),
     "",
     "💉 Процедуры:",

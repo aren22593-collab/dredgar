@@ -63,6 +63,7 @@ type BookingFormProps = {
 const initialForm = {
   firstName: "",
   lastName: "",
+  middleName: "",
   phone: "",
   comment: ""
 };
@@ -226,6 +227,7 @@ export default function BookingForm({
     const payload: BookingPayload = {
       firstName: form.firstName.trim(),
       lastName: form.lastName.trim(),
+      middleName: form.middleName.trim(),
       phone: normalizedPhone,
       selectedServiceIds,
       selectedSlot,
@@ -449,7 +451,7 @@ export default function BookingForm({
               {t.booking.contactStepHint}
             </SectionTitle>
 
-            <div className="grid min-w-0 gap-5 sm:grid-cols-[repeat(2,minmax(0,1fr))]">
+            <div className="grid min-w-0 gap-5 sm:grid-cols-[repeat(3,minmax(0,1fr))]">
               <label className="min-w-0">
                 <span className="field-label">{t.booking.firstName}</span>
                 <div className="relative">
@@ -487,6 +489,28 @@ export default function BookingForm({
                     placeholder={t.booking.lastNamePlaceholder}
                     autoComplete="family-name"
                     data-testid="booking-last-name"
+                    required
+                  />
+                </div>
+              </label>
+
+              {/* Father's name (Aren, Jan 2027): tells apart clients with the same name. */}
+              <label className="min-w-0">
+                <span className="field-label">{t.booking.middleName}</span>
+                <div className="relative">
+                  <UserRound
+                    className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sage"
+                    aria-hidden="true"
+                  />
+                  <input
+                    className="field-control min-h-12 pl-12"
+                    value={form.middleName}
+                    onChange={(event) =>
+                      updateField("middleName", event.target.value)
+                    }
+                    placeholder={t.booking.middleNamePlaceholder}
+                    autoComplete="additional-name"
+                    data-testid="booking-middle-name"
                     required
                   />
                 </div>

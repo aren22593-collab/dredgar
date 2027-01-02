@@ -28,6 +28,7 @@ const consentField = (key: string, answer: Answer) =>
 
 const emptyForm = {
   fullName: "",
+  middleName: "",
   phone: "",
   email: "",
   birthDate: "",
@@ -66,6 +67,7 @@ export default function ClientEditorModal({
         client
           ? {
             fullName: client.fullName,
+            middleName: client.middleName ?? "",
             phone: client.phone,
             email: client.email ?? "",
             birthDate: client.birthDate ?? "",
@@ -181,6 +183,10 @@ export default function ClientEditorModal({
           <label>
             <span className="field-label">{t.clients.fullName}</span>
             <input className="field-control" value={form.fullName} onChange={(event) => update("fullName", event.target.value)} />
+          </label>
+          <label>
+            <span className="field-label">{t.clients.middleName}</span>
+            <input className="field-control" value={form.middleName} onChange={(event) => update("middleName", event.target.value)} data-testid="client-middle-name" />
           </label>
           <label>
             <span className="field-label">{t.clients.phone}</span>

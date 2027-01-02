@@ -390,6 +390,7 @@ export type AdminTranslation = {
     | "blacklistSubtitle"
     | "inactive"
     | "fullName"
+    | "middleName"
     | "phone"
     | "email"
     | "comment"
@@ -1283,6 +1284,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       blacklistSubtitle: "Սահմանափակված հաճախորդներ",
       inactive: "Ոչ ակտիվ",
       fullName: "Անուն Ազգանուն",
+      middleName: "Հայրանուն",
       phone: "Հեռախոս",
       email: "Էլ․ փոստ",
       comment: "Մեկնաբանություն",
@@ -2244,6 +2246,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       blacklistSubtitle: "Ограниченные клиенты",
       inactive: "Неактивные",
       fullName: "Имя и фамилия",
+      middleName: "Отчество",
       phone: "Телефон",
       email: "E-mail",
       comment: "Комментарий",
@@ -3205,6 +3208,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       blacklistSubtitle: "Restricted clients",
       inactive: "Inactive",
       fullName: "Full name",
+      middleName: "Father's name",
       phone: "Phone",
       email: "Email",
       comment: "Comment",

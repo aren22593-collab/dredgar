@@ -64,6 +64,7 @@ test.describe("review4: known phone booking at 390 px", () => {
     await pickSlot(page);
     await page.getByTestId("booking-first-name").fill("Intruder");
     await page.getByTestId("booking-last-name").fill("Renamed");
+    await page.getByTestId("booking-middle-name").fill("Արմենի");
     await page.getByTestId("booking-phone").fill("094 444 001");
     await page.getByTestId("booking-channel-telegram").click();
     await page.getByTestId("booking-consent").check();

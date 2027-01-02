@@ -36,6 +36,7 @@ test.describe("public booking", () => {
     await goToDetails(page);
     await page.getByTestId("booking-first-name").fill("Սոնա");
     await page.getByTestId("booking-last-name").fill("Test");
+    await page.getByTestId("booking-middle-name").fill("Արմենի");
     await page.getByTestId("booking-phone").fill("055 123 456");
 
     // Without the consent to data processing the request is not sent.

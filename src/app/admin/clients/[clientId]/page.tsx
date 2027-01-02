@@ -567,6 +567,11 @@ export default function AdminClientProfilePage() {
                   {stats?.retentionDue ? <span className="inline-flex min-h-8 items-center rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-semibold text-red-700" data-testid="client-header-retention">{t.clients.retentionDue}</span> : null}
                 </div>
                 <h1 className="mt-4 text-3xl font-semibold text-ink">{client.fullName}</h1>
+                {client.middleName ? (
+                  <p className="mt-1 text-sm font-semibold text-graphite/70" data-testid="client-middle-name-view">
+                    {t.clients.middleName}: {client.middleName}
+                  </p>
+                ) : null}
                 <div className="mt-4 flex flex-wrap gap-3 text-sm text-graphite">
                   <a href={`tel:${client.normalizedPhone}`} className="inline-flex min-h-10 items-center gap-2 rounded-2xl border border-champagne/70 bg-pearl px-3 font-semibold text-ink"><Phone className="h-4 w-4" />{client.phone}</a>
                   <span className="inline-flex min-h-10 items-center gap-2" title={t.channels.title} data-testid="client-header-channel"><ChannelBadge channel={client.preferredChannel ?? "sms"} /></span>
