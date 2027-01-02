@@ -424,6 +424,27 @@ export default function AdminCalendar() {
     movePeriodRef.current = movePeriod;
   });
 
+  /**
+   * The grid that scrolls sideways when the days are widened (zoom), or null
+   * when it fits the screen. Then a sideways swipe moves the days, and only a
+   * new swipe at the edge changes the week (Aren, Jan 2027).
+   */
+  const wideGrid = useCallback(() => {
+    const grid = swipeRef.current?.querySelector<HTMLElement>("[data-zoom-x]");
+    return grid && grid.scrollWidth - grid.clientWidth > 2 ? grid : null;
+  }, []);
+  const panStart = useRef<{ left: number; atLeft: boolean; atRight: boolean } | null>(null);
+  /** Next week opens at its Monday, the previous one at its Sunday (widened days). */
+  const showWeekEdge = useCallback(
+    (direction: number) => {
+      window.setTimeout(() => {
+        const grid = wideGrid();
+        if (grid) grid.scrollLeft = direction > 0 ? 0 : grid.scrollWidth;
+      }, 60);
+    },
+    [wideGrid]
+  );
+
   const onSwipeDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
     // A second finger: the swipe becomes a zoom.
@@ -434,6 +455,14 @@ export default function AdminCalendar() {
     }
     swipeStart.current = { x: event.clientX, y: event.clientY, id: event.pointerId };
     swiped.current = false;
+    const grid = wideGrid();
+    panStart.current = grid
+      ? {
+          left: grid.scrollLeft,
+          atLeft: grid.scrollLeft <= 1,
+          atRight: grid.scrollLeft >= grid.scrollWidth - grid.clientWidth - 1
+        }
+      : null;
   };
   const onSwipeMove = (event: React.PointerEvent<HTMLDivElement>) => {
     const start = swipeStart.current;
@@ -442,7 +471,14 @@ export default function AdminCalendar() {
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
     if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-      element.style.transform = `translateX(${Math.max(-80, Math.min(80, dx / 3))}px)`;
+      const grid = panStart.current ? wideGrid() : null;
+      if (grid && panStart.current) {
+        // Widened days: the finger or mouse drags the days (the hours column stays).
+        grid.scrollLeft = panStart.current.left - dx;
+        swiped.current = true;
+      } else {
+        element.style.transform = `translateX(${Math.max(-80, Math.min(80, dx / 3))}px)`;
+      }
       // Keep getting the moves when the finger or mouse leaves the calendar.
       if (!element.hasPointerCapture(event.pointerId)) {
         try {
@@ -460,9 +496,14 @@ export default function AdminCalendar() {
     if (!start || start.id !== event.pointerId || event.type === "pointercancel") return;
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
+    const pan = panStart.current;
+    panStart.current = null;
     if (Math.abs(dx) >= 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      // Widened days: the week changes only for a swipe that starts at the edge.
+      if (pan && !(dx < 0 ? pan.atRight : pan.atLeft)) return;
       swiped.current = true;
       movePeriodRef.current(dx < 0 ? 1 : -1);
+      if (pan) showWeekEdge(dx < 0 ? 1 : -1);
     }
   };
   // The click that ends a drag must not open a free time or a booking.
@@ -489,10 +530,27 @@ export default function AdminCalendar() {
       if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
       // Sideways: ours (this also stops the browser's "back" gesture).
       event.preventDefault();
-      if (Date.now() < wheelLock.current) return;
+      // Widened days: scroll them; at the edge, a new sideways scroll after a short pause changes the week.
+      const grid = wideGrid();
+      if (grid) {
+        const canScroll =
+          event.deltaX > 0 ? grid.scrollLeft < grid.scrollWidth - grid.clientWidth - 1 : grid.scrollLeft > 1;
+        if (canScroll) {
+          grid.scrollLeft += event.deltaX;
+          wheelSum.current = 0;
+          wheelLock.current = Date.now() + 450;
+          return;
+        }
+      }
+      if (Date.now() < wheelLock.current) {
+        // Still the same scroll (inertia): wait for a pause before the week changes.
+        if (grid) wheelLock.current = Date.now() + 450;
+        return;
+      }
       wheelSum.current += event.deltaX;
       if (Math.abs(wheelSum.current) >= 120) {
         movePeriodRef.current(wheelSum.current > 0 ? 1 : -1);
+        if (grid) showWeekEdge(wheelSum.current > 0 ? 1 : -1);
         wheelSum.current = 0;
         wheelLock.current = Date.now() + 700;
       }
@@ -570,7 +628,7 @@ export default function AdminCalendar() {
       element.removeEventListener("gesturestart", onGestureStart);
       element.removeEventListener("gesturechange", onGestureChange);
     };
-  }, [loading, setZoom]);
+  }, [loading, setZoom, wideGrid, showWeekEdge]);
 
   const handleSelectDay = (dateKey: string) => {
     setSelectedDateKey(dateKey);
