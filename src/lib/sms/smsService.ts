@@ -24,6 +24,7 @@ import {
 import { getLocalizedServiceName } from "@/lib/services/serviceName";
 import { getClientStats, groupBookingsByClient, resolveClientRules } from "@/lib/clients/clientSegments";
 import { clinicToday } from "@/lib/time/clinicTime";
+import { addDays } from "@/lib/availability/time";
 import { clinicTemplateVariables } from "@/lib/settings/clinicProfile";
 import type { AppData, Booking, Client, MessageChannel, Settings } from "@/types/domain";
 import type { SmsQueueItem, SmsTemplateVariables, SmsType } from "@/types/sms";
@@ -454,6 +455,43 @@ async function sendQueueItem(id: string): Promise<SmsQueueItem | null> {
  * it in the queue (sent at once when allowed). `channel` overrides the
  * client's channel, e.g. to answer in the channel the client wrote from.
  */
+/**
+ * The stored reminder text (Admin → SMS, "booking_reminder") for one booking,
+ * in the client's language, for the doctor to send by hand. The template says
+ * "tomorrow"; for a visit on another day that word becomes "today" or the date.
+ */
+export async function renderManualReminder(booking: Booking): Promise<{ text: string; language: Language }> {
+  const data = await appRepository.getData();
+  const client = getClientForBooking(booking, data.clients);
+  const language = messageLanguage(client, booking);
+  const variables = buildBookingVariables(booking, client, language, {
+    ...clinicTemplateVariables(data.settings, language),
+    price: formatMessagePrice(priceForClient(booking, client, data), language)
+  });
+  const text = renderMessage(data.smsTemplates, { type: "booking_reminder", language, variables, channel: "sms" });
+  return { text: adjustReminderDay(text, booking.date, language), language };
+}
+
+const TOMORROW_WORD: Record<Language, RegExp> = {
+  hy: /վաղը/,
+  ru: /завтра/i,
+  en: /tomorrow/i
+};
+
+/** "Tomorrow" in a reminder text, made right for a visit on `date` (clinic time). */
+export function adjustReminderDay(text: string, date: string, language: Language, now: Date = new Date()): string {
+  const today = clinicToday(now);
+  if (date === addDays(today, 1)) return text;
+  const word = TOMORROW_WORD[language];
+  if (!word.test(text)) return text;
+  const formatted = formatMessageDate(date);
+  const replacement =
+    date === today
+      ? { hy: "այսօր", ru: "сегодня", en: "today" }[language]
+      : { hy: formatMessageDate(date) + ",", ru: formatted, en: `on ${formatted}` }[language];
+  return text.replace(word, replacement);
+}
+
 export async function sendClientMessage(params: {
   type: SmsType;
   client?: Client;

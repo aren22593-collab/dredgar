@@ -5,7 +5,7 @@ import { recordAudit } from "@/lib/audit/auditLog";
 import { errorResponse, ok } from "@/lib/api/responses";
 import { deliveryOutcome } from "@/lib/messaging/groupMessage";
 import { appRepository } from "@/lib/repositories/appRepository";
-import { enqueueSms, messageLanguage } from "@/lib/sms/smsService";
+import { enqueueSms, messageLanguage, renderManualReminder } from "@/lib/sms/smsService";
 
 export const runtime = "nodejs";
 
@@ -15,6 +15,25 @@ const bookingMessageSchema = z.object({
   channel: z.enum(["sms", "telegram"]),
   text: z.string().trim().min(1).max(1000)
 });
+
+/**
+ * The reminder text for one booking, from the stored template (Admin → SMS),
+ * so the "Message the client" window offers the same words as the automatic reminder.
+ */
+export async function GET(request: NextRequest) {
+  try {
+    await requireAdmin(request);
+    const bookingId = request.nextUrl.searchParams.get("bookingId")?.trim() ?? "";
+    const data = await appRepository.getData();
+    const booking = bookingId ? data.bookings.find((item) => item.id === bookingId) : undefined;
+    if (!booking) {
+      return NextResponse.json({ success: false, code: "booking_not_found", error: "Booking not found" }, { status: 404 });
+    }
+    return ok({ success: true, ...(await renderManualReminder(booking)) });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
 
 /**
  * The doctor writes to the client of one booking (Bookings page). Telegram

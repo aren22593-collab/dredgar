@@ -129,12 +129,35 @@ export default function BookingMessageButton({
       time: booking.startTime
     });
 
+  // The reminder uses the doctor's stored text (Admin → SMS), the same as the
+  // automatic one; the built-in text is shown only until it arrives or if it fails.
+  const [storedReminder, setStoredReminder] = useState<string | null>(null);
+  const loadStoredReminder = async () => {
+    try {
+      const response = await adminFetch(`/api/admin/bookings/message?bookingId=${encodeURIComponent(booking.id)}`);
+      const data = await response.json();
+      const value = response.ok && typeof data.text === "string" ? data.text.trim() : "";
+      if (!value) return;
+      setStoredReminder(value);
+      // Only replace the text while the reminder is chosen and not yet edited.
+      setText((current) => (current === textFor("reminder") ? value : current));
+    } catch {
+      // Keep the built-in text.
+    }
+  };
+
+  const chooseTemplate = (next: WhatsAppTemplate) => {
+    setTemplate(next);
+    setText(next === "reminder" && storedReminder ? storedReminder : textFor(next));
+  };
+
   const openDialog = () => {
     setChannel(clientChannel);
     setTemplate(firstTemplate);
-    setText(textFor(firstTemplate));
+    setText(firstTemplate === "reminder" && storedReminder ? storedReminder : textFor(firstTemplate));
     setNotice(null);
     setOpen(true);
+    if (upcoming) void loadStoredReminder();
   };
 
   const send = async () => {
@@ -218,10 +241,7 @@ export default function BookingMessageButton({
                   type="button"
                   role="radio"
                   aria-checked={template === item}
-                  onClick={() => {
-                    setTemplate(item);
-                    setText(textFor(item));
-                  }}
+                  onClick={() => chooseTemplate(item)}
                   className={`min-h-10 rounded-2xl border px-3 text-sm font-semibold ${
                     template === item ? "border-ink bg-white text-ink ring-2 ring-ink" : "border-champagne/70 bg-white/70 text-ink"
                   }`}
