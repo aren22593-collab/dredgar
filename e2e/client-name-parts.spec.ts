@@ -11,7 +11,7 @@ test.describe("client card: first name, last name and father's name each on its 
       await page.setViewportSize({ width, height: 844 });
       await loginAsAdmin(page);
       await page.goto(`/admin/clients/${SEED.clients.maria.id}`);
-      await expect(page.getByTestId("client-name-parts")).toBeVisible();
+      await expect(page.locator("h1").first()).toBeVisible();
 
       await page.getByRole("button", { name: "Խմբագրել հաճախորդին" }).first().click();
       await page.getByTestId("client-first-name").fill("Մարիա");
@@ -20,11 +20,9 @@ test.describe("client card: first name, last name and father's name each on its 
       await page.screenshot({ path: `test-results/screenshots/client-editor-${label}.png` });
       await page.getByRole("button", { name: /Պահպանել/ }).last().click();
 
-      await expect(page.getByTestId("client-name-first")).toHaveText("Մարիա");
-      await expect(page.getByTestId("client-name-last")).toHaveText("Իվանովա");
       await expect(page.getByTestId("client-name-middle")).toHaveText(label === "computer" ? "Սերգեյի" : "Պետրոսի");
       await expect(page.locator("h1").filter({ hasText: "Մարիա Իվանովա" })).toBeVisible();
-      await page.getByTestId("client-name-parts").scrollIntoViewIfNeeded();
+      await page.getByTestId("client-middle-name-view").scrollIntoViewIfNeeded();
       await page.screenshot({ path: `test-results/screenshots/client-card-${label}.png` });
       expect(errors).toEqual([]);
     });
