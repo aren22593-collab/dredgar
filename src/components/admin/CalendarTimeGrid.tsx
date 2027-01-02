@@ -88,7 +88,10 @@ type DayNote = CalendarDaySchedule["notes"][number];
  * events): one strong colour that no treatment category uses, so it never
  * looks like a client's booking (Jan 2027).
  */
-const PERSONAL_CLASS = "border-[#C9561A] bg-[#ED702D] text-white";
+// Preview (Jan 2, 2027): dark glass with a glowing pink-violet-blue edge, like Aren's "Get Started" reference.
+// Chosen by Aren (Jan 2, 2027): white-to-lavender with a soft blue glow and dark text, like his "Get Started" reference.
+const PERSONAL_CLASS =
+  "rounded-xl border-[#c9d4ff] text-[#1e1b3a] [background:linear-gradient(180deg,#ffffff,#e6eafc)] shadow-[0_0_16px_rgba(70,110,255,0.55),inset_0_-3px_8px_rgba(110,130,230,0.22)]";
 
 /**
  * Bookings as solid blocks with white text, like events in Google Calendar:
