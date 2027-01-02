@@ -11,6 +11,7 @@ import { appRepository } from "@/lib/repositories/appRepository";
 import { syncGoogleCalendarThrottled } from "@/lib/google/calendarSync";
 import { syncInstagramThrottled } from "@/lib/instagram/instagramSync";
 import { createDueReminders, dispatchDueMessages } from "@/lib/sms/smsService";
+import { releaseImportReminderMarks } from "@/lib/scheduler/reminders";
 import { utcToClinic } from "@/lib/time/clinicTime";
 import type { Settings } from "@/types/domain";
 import { messagingTimes } from "./quietHours";
@@ -85,6 +86,19 @@ async function runMorningJobs(now: Date) {
   return done;
 }
 
+/** Takes the Bumpix import's reminder marks off once (see releaseImportReminderMarks). */
+async function releaseImportReminderMarksOnce(now: Date): Promise<number> {
+  if ((await appRepository.getData()).settings.importedReminderMarksReleasedAt) return 0;
+  let released = 0;
+  await appRepository.updateData((data) => {
+    const result = releaseImportReminderMarks(data, now);
+    released = result.released;
+    return result.data;
+  });
+  if (released) console.info(`[scheduler] released ${released} imported reminder marks`);
+  return released;
+}
+
 export type SchedulerTickResult = Record<string, unknown>;
 
 /** One pass of every job. Safe to call at any time (also from the admin). */
@@ -103,6 +117,7 @@ export async function runSchedulerTick(now: Date = new Date()): Promise<Schedule
 
   await step("backup", async () => (await appRepository.backupDaily(utcToClinic(now).date)).status);
   await step("autoComplete", async () => (await autoCompletePastBookings(now)).completedBookingIds.length);
+  await step("importMarks", () => releaseImportReminderMarksOnce(now));
   await step("reminders", () => createDueReminders(now));
   await step("morning", () => runMorningJobs(now));
   await step("sent", () => dispatchDueMessages(now));

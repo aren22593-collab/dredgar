@@ -463,6 +463,8 @@ export type Settings = {
   clientRules?: Partial<ClientRules>;
   /** Clinic time (HH:MM) the reminder goes out, smsReminderOffsets[0] days before. Default 18:00. */
   reminderTime?: string;
+  /** When the "already reminded" marks of the Bumpix-imported bookings were taken off (once, Jan 2, 2027). */
+  importedReminderMarksReleasedAt?: string;
   /** No messages to clients from quietHoursStart to quietHoursEnd (clinic time). Default 21:00-09:00. */
   quietHoursStart?: string;
   quietHoursEnd?: string;

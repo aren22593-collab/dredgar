@@ -1,5 +1,5 @@
 import { addDays } from "@/lib/availability/time";
-import { clinicToUtc } from "@/lib/time/clinicTime";
+import { clinicToUtc, clinicToday } from "@/lib/time/clinicTime";
 import type { Booking, Settings } from "@/types/domain";
 import { messagingTimes } from "./quietHours";
 
@@ -52,4 +52,44 @@ export function isReminderDue(booking: Booking, now: Date, settings: Settings): 
 
   const createdAt = Date.parse(booking.createdAt);
   return Number.isNaN(createdAt) || createdAt <= dueAt.getTime();
+}
+
+/**
+ * A reminder mark put on at the Bumpix import (so the import sent nothing):
+ * no queue item behind it and made at the same moment as the booking.
+ */
+export const hasImportReminderMark = (booking: Pick<Booking, "reminder" | "createdAt">) =>
+  Boolean(booking.reminder && !booking.reminder.queueItemId && booking.reminder.createdAt === booking.createdAt);
+
+/**
+ * At Aren's request (Jan 2, 2027) the imported upcoming bookings get the
+ * normal reminder: their import marks are taken off once, for visits from
+ * tomorrow on (a visit today would get a "tomorrow" text too late).
+ * Returns how many bookings changed; later runs change nothing.
+ */
+export function releaseImportReminderMarks<T extends { bookings: Booking[]; settings: Settings }>(
+  data: T,
+  now: Date
+): { data: T; released: number } {
+  if (data.settings.importedReminderMarksReleasedAt) {
+    return { data, released: 0 };
+  }
+  const today = clinicToday(now);
+  let released = 0;
+  const bookings = data.bookings.map((booking) => {
+    if (
+      booking.date > today &&
+      (booking.status === "confirmed" || booking.status === "pending") &&
+      hasImportReminderMark(booking)
+    ) {
+      released += 1;
+      const { reminder: _reminder, ...rest } = booking;
+      return rest as Booking;
+    }
+    return booking;
+  });
+  return {
+    data: { ...data, bookings, settings: { ...data.settings, importedReminderMarksReleasedAt: now.toISOString() } },
+    released
+  };
 }
