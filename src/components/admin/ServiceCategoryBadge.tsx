@@ -72,7 +72,7 @@ export const SERVICE_CATEGORY_COLORS = {
     badgeClass: "border-cyan-200 bg-cyan-50 text-cyan-800",
     cardClass: "border-l-cyan-400"
   },
-  // Lime since Jan 2027: orange is the colour of the doctor's personal events (#EA4501).
+  // Lime since Jan 2027: orange is the colour of the doctor's personal events (#ED702D).
   contouring: {
     color: "lime",
     dotClass: "bg-lime-500",
@@ -87,7 +87,7 @@ export type ServiceCategoryKey = keyof typeof SERVICE_CATEGORY_COLORS;
 const EXTRA_COLORS = [
   { color: "indigo", dotClass: "bg-indigo-400", badgeClass: "border-indigo-200 bg-indigo-50 text-indigo-700", cardClass: "border-l-indigo-400" },
   { color: "teal", dotClass: "bg-teal-400", badgeClass: "border-teal-200 bg-teal-50 text-teal-700", cardClass: "border-l-teal-400" },
-  // Purple and blue instead of orange and red, which are too close to the personal events' #EA4501.
+  // Purple and blue instead of orange and red, which are too close to the personal events' #ED702D.
   { color: "purple", dotClass: "bg-purple-400", badgeClass: "border-purple-200 bg-purple-50 text-purple-700", cardClass: "border-l-purple-400" },
   { color: "fuchsia", dotClass: "bg-fuchsia-400", badgeClass: "border-fuchsia-200 bg-fuchsia-50 text-fuchsia-700", cardClass: "border-l-fuchsia-400" },
   { color: "cyan", dotClass: "bg-cyan-400", badgeClass: "border-cyan-200 bg-cyan-50 text-cyan-800", cardClass: "border-l-cyan-400" },
