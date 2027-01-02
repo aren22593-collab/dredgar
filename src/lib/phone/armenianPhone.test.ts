@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizePhoneNumber } from "@/lib/phone/armenianPhone";
+import { formatPhoneForDisplay, normalizeEnteredPhone, normalizePhoneNumber } from "@/lib/phone/armenianPhone";
 
 describe("normalizePhoneNumber", () => {
   it.each([
@@ -28,4 +28,46 @@ describe("normalizePhoneNumber", () => {
       expect(normalizePhoneNumber(input)).toBeNull();
     }
   );
+});
+
+describe("normalizeEnteredPhone (what people type)", () => {
+  it.each([
+    ["091123456", "+37491123456"],
+    ["098 02 09 00", "+37498020900"],
+    ["(091) 12-34-56", "+37491123456"],
+    ["91123456", "+37491123456"],
+    ["37491123456", "+37491123456"],
+    ["+374 98 020900", "+37498020900"],
+    ["0037491123456", "+37491123456"],
+    ["010 123456", "+37410123456"],
+    ["+7 916 123-45-67", "+79161234567"],
+    ["+1 (212) 555-0100", "+12125550100"],
+    ["+995 555 123 456", "+995555123456"],
+    ["+49 30 1234567", "+49301234567"]
+  ])("accepts %s -> %s", (input, expected) => {
+    expect(normalizeEnteredPhone(input)).toBe(expected);
+  });
+
+  it.each([
+    // Jan 2027: a client's mistyped number became "+347020900".
+    "347020900",
+    "+347020900",
+    "+374 98 02090",
+    "+374 98 0209001",
+    "374980209001",
+    "+374 02 123456",
+    "+374 88 123456",
+    "79161234567",
+    "+7 916 123 45",
+    "+44 20 7946",
+    "12",
+    ""
+  ])("rejects %j", (input) => {
+    expect(normalizeEnteredPhone(input)).toBeNull();
+  });
+
+  it("shows Armenian numbers the way people read them", () => {
+    expect(formatPhoneForDisplay("+37498020900")).toBe("+374 98 020900");
+    expect(formatPhoneForDisplay("+79161234567")).toBe("+79161234567");
+  });
 });

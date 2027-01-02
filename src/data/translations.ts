@@ -133,6 +133,9 @@ export const translations = {
       middleName: "Հայրանուն",
       middleNamePlaceholder: "Օրինակ՝ Արմենի",
       phonePlaceholder: "+374 XX XXX XXX",
+      phoneInvalid:
+        "Ստուգեք հեռախոսահամարը։ Օրինակ՝ 098 12 34 56 կամ +374 98 123456։ Արտասահմանյան համարը գրեք «+»-ով։",
+      phoneCheck: "Հաղորդագրությունները կգան այս համարին՝ {phone}։ Ստուգեք, որ ճիշտ է։",
       commentPlaceholder:
         "Ցանկության դեպքում նշեք հարցը կամ նախընտրությունը",
       submit: "Ուղարկել հայտը",
@@ -303,6 +306,9 @@ export const translations = {
       middleName: "Отчество",
       middleNamePlaceholder: "Например, Арменовна",
       phonePlaceholder: "+374 XX XXX XXX",
+      phoneInvalid:
+        "Проверьте номер телефона. Например: 098 12 34 56 или +374 98 123456. Иностранный номер пишите с «+».",
+      phoneCheck: "Сообщения придут на номер {phone}. Проверьте, что он верный.",
       commentPlaceholder: "При желании укажите вопрос или пожелание",
       submit: "Отправить заявку",
       loading: "Отправляем...",
@@ -471,6 +477,9 @@ export const translations = {
       middleName: "Father's name",
       middleNamePlaceholder: "For example, Armen",
       phonePlaceholder: "+374 XX XXX XXX",
+      phoneInvalid:
+        "Please check the phone number. For example: 098 12 34 56 or +374 98 123456. Write a foreign number with \"+\".",
+      phoneCheck: "Messages will go to {phone}. Please make sure it is right.",
       commentPlaceholder: "Optionally add your question or preference",
       submit: "Send request",
       loading: "Sending...",

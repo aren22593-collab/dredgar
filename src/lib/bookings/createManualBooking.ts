@@ -7,7 +7,7 @@ import {
 import { earliestStartFromNow } from "@/lib/availability/bookingWindow";
 import { splitClientFullName } from "@/lib/clients/clientImport";
 import { manualBookingSchema } from "@/lib/clients/clientSchemas";
-import { normalizePhoneNumber } from "@/lib/phone/armenianPhone";
+import { normalizeEnteredPhone } from "@/lib/phone/armenianPhone";
 import { appRepository } from "@/lib/repositories/appRepository";
 import { clientsRepository } from "@/lib/repositories/clientsRepository";
 import type { Booking } from "@/types/domain";
@@ -15,7 +15,7 @@ import { confirmBooking } from "./confirmBooking";
 
 export async function createManualBooking(input: unknown) {
   const values = manualBookingSchema.parse(input);
-  const normalizedPhone = normalizePhoneNumber(values.phone);
+  const normalizedPhone = normalizeEnteredPhone(values.phone);
 
   if (!normalizedPhone) {
     throw new Error("Invalid phone");

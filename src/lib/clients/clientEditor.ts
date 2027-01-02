@@ -1,4 +1,4 @@
-import { normalizePhoneNumber } from "@/lib/phone/armenianPhone";
+import { normalizeEnteredPhone, normalizePhoneNumber } from "@/lib/phone/armenianPhone";
 import { setClientChannel } from "@/lib/messaging/setClientChannel";
 import { appRepository } from "@/lib/repositories/appRepository";
 import { clientsRepository } from "@/lib/repositories/clientsRepository";
@@ -37,7 +37,7 @@ const withFlags = <T extends { vipMode?: string; blacklistMode?: string; isVip?:
 
 export async function createManualClient(input: unknown) {
   const { rest: values, changes } = splitConsents(withFlags(clientEditorSchema.parse(input)));
-  const normalizedPhone = normalizePhoneNumber(values.phone);
+  const normalizedPhone = normalizeEnteredPhone(values.phone);
 
   if (!normalizedPhone) {
     throw new Error("Invalid phone");
@@ -65,7 +65,8 @@ export async function updateManualClient(clientId: string, input: unknown) {
   }
 
   const phone = values.phone ?? existingClient.phone;
-  const normalizedPhone = normalizePhoneNumber(phone);
+  // A newly typed number is checked strictly; the stored one is kept as it is.
+  const normalizedPhone = values.phone ? normalizeEnteredPhone(values.phone) : normalizePhoneNumber(phone);
 
   if (!normalizedPhone) {
     throw new Error("Invalid phone");

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import {
   PHONE_ERROR,
-  normalizePhoneNumber
+  normalizeEnteredPhone
 } from "@/lib/phone/armenianPhone";
 import { fillLocalizedText } from "@/lib/services/serviceCategories";
 
@@ -15,7 +15,7 @@ export const phoneSchema = z
   .string()
   .trim()
   .transform((phone, context) => {
-    const normalizedPhone = normalizePhoneNumber(phone);
+    const normalizedPhone = normalizeEnteredPhone(phone);
 
     if (!normalizedPhone) {
       context.addIssue({

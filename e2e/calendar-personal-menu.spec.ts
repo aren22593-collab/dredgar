@@ -39,11 +39,11 @@ test.describe("calendar: long press on a personal event = move / delete", () => 
       const date = nextWeekday(new Date(), offset);
       const text = `Անձնական մենյու ${name}`;
       const created = await (
-        await page.request.post("/api/admin/calendar/notes", { data: { date, text, startTime: "11:00", endTime: "12:00" } })
+        await page.request.post("/api/admin/calendar/notes", { data: { date, text, startTime: "06:00", endTime: "07:00" } })
       ).json();
       expect(created.success).toBe(true);
       await showWeekOf(page, date);
-      const note = page.getByTestId(`calendar-column-${date}`).getByTestId("calendar-note").filter({ hasText: name === "Mac" ? text : "11:00" });
+      const note = page.getByTestId(`calendar-column-${date}`).getByTestId("calendar-note").filter({ hasText: text });
 
       // A long press opens the small window with move and delete; the release is not a tap.
       await longPress(page, note);
@@ -55,17 +55,18 @@ test.describe("calendar: long press on a personal event = move / delete", () => 
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(width);
 
+      // Early hours, where no test booking sits on top of it.
       // Move: same length, new start time.
       await page.getByTestId("personal-menu-move").click();
-      await page.getByTestId("personal-menu-move-time").fill("14:00");
-      await expect(page.getByTestId("personal-menu-move-form")).toContainText("14:00–15:00");
+      await page.getByTestId("personal-menu-move-time").fill("07:30");
+      await expect(page.getByTestId("personal-menu-move-form")).toContainText("07:30–08:30");
       await page.getByTestId("personal-menu-move-save").click();
       await expect(menu).toHaveCount(0);
       const moved = await (await page.request.get(`/api/admin/calendar/notes?from=${date}&to=${date}`)).json().catch(() => null);
       if (moved?.notes) {
-        expect(moved.notes.find((item: { text: string }) => item.text === text)).toMatchObject({ startTime: "14:00", endTime: "15:00" });
+        expect(moved.notes.find((item: { text: string }) => item.text === text)).toMatchObject({ startTime: "07:30", endTime: "08:30" });
       }
-      const movedNote = page.getByTestId(`calendar-column-${date}`).getByTestId("calendar-note").filter({ hasText: "14:00" });
+      const movedNote = page.getByTestId(`calendar-column-${date}`).getByTestId("calendar-note").filter({ hasText: text }).filter({ hasText: "07:30" });
       await expect(movedNote).toBeVisible();
 
       // Delete, after a confirmation.
@@ -74,12 +75,12 @@ test.describe("calendar: long press on a personal event = move / delete", () => 
       await expect(page.getByTestId("personal-menu-delete-confirm")).toContainText("կբացվի գրանցման համար");
       await page.getByTestId("personal-menu-delete-yes").click();
       await expect(menu).toHaveCount(0);
-      await expect(page.getByTestId(`calendar-column-${date}`).getByTestId("calendar-note")).toHaveCount(0);
+      await expect(page.getByTestId(`calendar-column-${date}`).getByTestId("calendar-note").filter({ hasText: text })).toHaveCount(0);
 
       // A short tap still opens the note for editing.
-      await page.request.post("/api/admin/calendar/notes", { data: { date, text: `${text} 2`, startTime: "11:00", endTime: "11:30" } });
+      await page.request.post("/api/admin/calendar/notes", { data: { date, text: `${text} 2`, startTime: "06:00", endTime: "06:30" } });
       await showWeekOf(page, date);
-      await page.getByTestId(`calendar-column-${date}`).getByTestId("calendar-note").first().click();
+      await page.getByTestId(`calendar-column-${date}`).getByTestId("calendar-note").filter({ hasText: `${text} 2` }).click();
       await expect(page.getByTestId("calendar-note-modal")).toBeVisible();
       await page.getByTestId("calendar-note-delete").click().catch(() => undefined);
       expect(errors).toEqual([]);

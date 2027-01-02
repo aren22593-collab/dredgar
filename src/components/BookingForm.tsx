@@ -14,8 +14,8 @@ import {
 } from "lucide-react";
 import { type Language, translations } from "@/data/translations";
 import {
-  PHONE_ERROR,
-  normalizePhoneNumber
+  formatPhoneForDisplay,
+  normalizeEnteredPhone
 } from "@/lib/phone/armenianPhone";
 import { slotKey, type SlotSuggestion } from "@/lib/availability/suggestSlots";
 import type {
@@ -154,6 +154,8 @@ export default function BookingForm({
     "idle" | "loading" | "success" | "error" | "slotTaken" | "tooMany"
   >("idle");
   const [phoneError, setPhoneError] = useState<string | null>(null);
+  // The number as it will be used, so the client can spot a typo before sending.
+  const enteredPhone = form.phone.replace(/\D/g, "").length >= 8 ? normalizeEnteredPhone(form.phone) : null;
   const [dataConsent, setDataConsent] = useState(false);
   const [marketingConsent, setMarketingConsent] = useState(false);
   const [consentError, setConsentError] = useState(false);
@@ -208,10 +210,10 @@ export default function BookingForm({
       return;
     }
 
-    const normalizedPhone = normalizePhoneNumber(form.phone);
+    const normalizedPhone = normalizeEnteredPhone(form.phone);
 
     if (!normalizedPhone) {
-      setPhoneError(PHONE_ERROR);
+      setPhoneError(t.booking.phoneInvalid);
       setStatus("idle");
       return;
     }
@@ -544,6 +546,10 @@ export default function BookingForm({
                   className="mt-2 text-sm font-semibold text-[#9f3f37]"
                 >
                   {phoneError}
+                </p>
+              ) : enteredPhone ? (
+                <p className="mt-2 text-xs font-semibold text-graphite/70" data-testid="booking-phone-check">
+                  {t.booking.phoneCheck.replace("{phone}", formatPhoneForDisplay(enteredPhone))}
                 </p>
               ) : null}
             </label>
