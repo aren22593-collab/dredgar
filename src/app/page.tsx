@@ -24,7 +24,11 @@ export default function HomePage() {
   const t = translations[language];
 
   const clinicProfile = siteData.settings.clinic;
-  useDocumentTitle(clinicProfile ? `${clinicProfile.name[language]} — ${clinicProfile.specialization[language]}` : "");
+  // Same wording as the search-result title (seo.ts), in the visitor's language.
+  const titleTail = { hy: " Երևանում | Առցանց գրանցում", ru: " в Ереване | Онлайн-запись", en: " in Yerevan | Online booking" }[language];
+  useDocumentTitle(
+    clinicProfile ? `${clinicProfile.name[language]} — ${clinicProfile.specialization[language]}${titleTail}` : ""
+  );
 
   // Old links to the booking part of this page (/#services, /#booking) open the booking page.
   useEffect(() => {

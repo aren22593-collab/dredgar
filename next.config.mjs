@@ -27,6 +27,10 @@ const securityHeaders = [
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Search engines and link previews get the title and description in <head>
+  // (not streamed in later); this replaces Next.js's own list, so it includes it.
+  htmlLimitedBots:
+    /Googlebot|Google-InspectionTool|Google-Site-Verification|Mediapartners-Google|AdsBot-Google|Storebot-Google|bingbot|BingPreview|YandexBot|DuckDuckBot|Baiduspider|Applebot|facebookexternalhit|Twitterbot|TelegramBot|WhatsApp|Slackbot|LinkedInBot|Discordbot|Viber|vkShare/i,
   typescript: { ignoreBuildErrors: true },
   experimental: { cpus: 1, webpackBuildWorker: false, workerThreads: false },
   async headers() {
