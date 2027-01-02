@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { Plus, UserRound } from "lucide-react";
 import type { Booking } from "@/types/domain";
 import type { CalendarDaySchedule } from "@/lib/availability/calendarSchedule";
@@ -170,8 +170,9 @@ export default function CalendarTimeGrid({
     };
   }, []);
 
-  // Visible hours: union of working hours and bookings of the shown days,
-  // rounded out to whole hours.
+  // Visible hours: the whole day, 01:00–24:00 (Aren, Jan 2027), earlier only
+  // if something starts before 01:00. The working hours decide where the
+  // calendar opens (see the scroll below).
   let gridStart = Number.POSITIVE_INFINITY;
   let gridEnd = Number.NEGATIVE_INFINITY;
   for (const dateKey of dateKeys) {
@@ -201,8 +202,14 @@ export default function CalendarTimeGrid({
     gridStart = DEFAULT_START;
     gridEnd = DEFAULT_END;
   }
-  gridStart = Math.floor(gridStart / 60) * 60;
-  gridEnd = Math.min(24 * 60, Math.ceil(gridEnd / 60) * 60);
+  gridStart = Math.min(60, Math.floor(gridStart / 60) * 60);
+  gridEnd = 24 * 60;
+  // Where the calendar opens: the earliest working start of the shown days.
+  const workStarts = dateKeys
+    .map((dateKey) => scheduleByDate[dateKey])
+    .filter((schedule) => schedule?.working && schedule.startTime)
+    .map((schedule) => toMinutes(schedule!.startTime!));
+  const workStart = workStarts.length ? Math.min(...workStarts) : DEFAULT_START;
 
   const rows = Array.from(
     { length: (gridEnd - gridStart) / STEP },
@@ -221,9 +228,24 @@ export default function CalendarTimeGrid({
   // The week below 1024px is compact: seven narrow columns, short texts.
   const small = isWeek ? "text-[9px] leading-tight lg:text-[11px] lg:leading-normal" : "text-[11px]";
 
+  // The grid scrolls inside its frame (the day row stays on top). When another
+  // week or day is shown, it opens half an hour before the working day starts.
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const scrolledFor = useRef("");
+  const periodKey = `${dateKeys[0]}:${days.length}:${workStart}`;
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller || scrolledFor.current === periodKey) return;
+    scrolledFor.current = periodKey;
+    const target = Math.max(gridStart, workStart - 30);
+    const row = scroller.querySelector<HTMLElement>(`[data-row-minutes="${target - (target % STEP)}"]`);
+    if (row) scroller.scrollTop = row.offsetTop;
+  }, [periodKey, gridStart, workStart]);
+
   return (
     <div
-      className={`overflow-y-hidden border border-champagne/70 bg-porcelain shadow-soft ${zoom.x > 1 ? "overflow-x-auto" : "overflow-x-hidden"} ${
+      ref={scrollerRef}
+      className={`max-h-[calc(100dvh-13rem)] overflow-y-auto overscroll-contain border border-champagne/70 bg-porcelain shadow-soft lg:max-h-[calc(100dvh-7rem)] ${zoom.x > 1 ? "overflow-x-auto" : "overflow-x-hidden"} ${
         isWeek
           ? "-mx-3 rounded-2xl [--row-base:36px] [--times:1.9rem] sm:mx-0 lg:rounded-[2rem] lg:[--row-base:44px] lg:[--times:3.5rem]"
           : "rounded-[2rem] [--row-base:44px] [--times:3.5rem]"
@@ -237,7 +259,7 @@ export default function CalendarTimeGrid({
         className="min-w-full"
         style={{ display: "grid", gridTemplateColumns: columns, width: zoom.x > 1 ? `${zoom.x * 100}%` : undefined }}
       >
-        <div className="sticky left-0 z-20 border-b border-champagne/70 bg-pearl" />
+        <div className="sticky left-0 top-0 z-30 border-b border-champagne/70 bg-pearl" />
         {days.map((date, index) => {
           const dateKey = dateKeys[index];
           const isToday = dateKey === todayKey;
@@ -247,7 +269,7 @@ export default function CalendarTimeGrid({
               type="button"
               onClick={() => onSelectDay(dateKey)}
               data-testid={`calendar-day-header-${dateKey}`}
-              className={`min-w-0 border-b border-l border-champagne/70 py-2 text-center ${isWeek ? "px-0 lg:px-2" : "px-2"} ${
+              className={`sticky top-0 z-20 min-w-0 border-b border-l border-champagne/70 py-2 text-center ${isWeek ? "px-0 lg:px-2" : "px-2"} ${
                 selectedDateKey === dateKey ? "bg-white" : "bg-pearl"
               }`}
             >
@@ -285,6 +307,7 @@ export default function CalendarTimeGrid({
               key={minutes}
               className={`relative border-b border-champagne/40 text-right font-semibold text-graphite/50 ${isWeek ? "pr-0.5 text-[9px] lg:pr-2 lg:text-[11px]" : "pr-2 text-[11px]"}`}
               style={{ height: rowsHeight(1) }}
+              data-row-minutes={minutes}
             >
               {minutes % 60 === 0 ? <span className="relative top-0.5">{label(minutes)}</span> : null}
             </div>

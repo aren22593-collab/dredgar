@@ -151,6 +151,12 @@ test.describe("calendar: swipe weeks, tap a day for its settings, personal event
     }, date);
     await showWeekOf(page, date);
 
+    // The whole day 01:00–24:00 is there; the frame opens near the start of the working day.
+    const rowsOf = page.getByTestId("calendar-week-grid").locator("[data-row-minutes]");
+    await expect(rowsOf.first()).toHaveAttribute("data-row-minutes", "60");
+    await expect(rowsOf.last()).toHaveAttribute("data-row-minutes", "1410");
+    expect(await page.getByTestId("calendar-week-grid").evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+
     const booking = page.getByTestId(`calendar-booking-${created.booking.id}`);
     await expect(booking).toHaveClass(/text-white/);
     await expect(booking).toHaveClass(/bg-slate-600/);
