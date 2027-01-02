@@ -113,7 +113,14 @@ test.describe("calendar: day hours and private notes (as the doctor, Armenian)",
     await page.getByTestId("add-choice-event").click();
     const modal = page.getByTestId("calendar-note-modal");
     await expect(modal).toContainText("Նշված ժամը փակվում է գրանցման համար");
+    // Aren's order (Jan 2027): the note first, then the date, then the time; the note field has the cursor.
+    await expect(modal.getByTestId("calendar-note-text")).toBeFocused();
+    const top = async (selector: string) => (await modal.locator(selector).boundingBox())!.y;
+    const textTop = await top('[data-testid="calendar-note-text"]');
+    const dateTop = await top('input[type="date"]');
     await modal.getByTestId("calendar-note-whole-day").uncheck();
+    expect(textTop).toBeLessThan(dateTop);
+    expect(dateTop).toBeLessThan(await top('[data-testid="calendar-note-start"]'));
     await modal.getByTestId("calendar-note-start").fill("12:00");
     await modal.getByTestId("calendar-note-end").fill("12:30");
     await modal.getByTestId("calendar-note-text").fill("E2E private note");

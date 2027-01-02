@@ -110,6 +110,18 @@ export default function CalendarNoteModal({
 
         <div className="mt-4 grid gap-4">
           <label>
+            <span className="field-label">{d.noteText}</span>
+            <textarea
+              className="field-control min-h-28"
+              value={text}
+              required
+              maxLength={1000}
+              onChange={(event) => setText(event.target.value)}
+              autoFocus={!note.id}
+              data-testid="calendar-note-text"
+            />
+          </label>
+          <label>
             <span className="field-label">{t.calendar.date}</span>
             <input type="date" className="field-control" value={date} required onChange={(event) => setDate(event.target.value)} />
           </label>
@@ -129,17 +141,6 @@ export default function CalendarNoteModal({
               </label>
             </div>
           )}
-          <label>
-            <span className="field-label">{d.noteText}</span>
-            <textarea
-              className="field-control min-h-28"
-              value={text}
-              required
-              maxLength={1000}
-              onChange={(event) => setText(event.target.value)}
-              data-testid="calendar-note-text"
-            />
-          </label>
           {error ? <p className="rounded-2xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{error}</p> : null}
           <div className="flex flex-wrap gap-2">
             <button
