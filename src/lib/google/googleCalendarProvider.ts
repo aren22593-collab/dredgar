@@ -47,9 +47,36 @@ export type GoogleCalendarProvider = {
   setEventColor?(eventId: string, colorId: string, inBookingsCalendar?: boolean): Promise<void>;
   /** Changes only the title; nobody is notified. */
   setEventTitle?(eventId: string, title: string, inBookingsCalendar?: boolean): Promise<void>;
+  /** Changes one of the doctor's own events in the main calendar (a repeating one: only this occurrence). */
+  updatePersonalEvent?(eventId: string, patch: PersonalEventPatch): Promise<void>;
+  /** Deletes one of the doctor's own events in the main calendar (a repeating one: only this occurrence). */
+  deletePersonalEvent?(eventId: string): Promise<void>;
   /** Moves a booking's event from the main calendar to the bookings calendar (undefined when there is only one). */
   moveToBookingsCalendar?(eventId: string): Promise<void>;
 };
+
+/** What the admin may change in one of the doctor's own Google events. */
+export type PersonalEventPatch = {
+  summary: string;
+  date: string;
+  allDay: boolean;
+  /** HH:MM, only for timed events; endTime may be "24:00". */
+  startTime?: string;
+  endTime?: string;
+};
+
+/** Google's start / end for a patch, in the clinic's time zone. */
+export function personalEventTimes(patch: PersonalEventPatch, timeZone: string) {
+  if (patch.allDay) {
+    return { start: { date: patch.date }, end: { date: addDays(patch.date, 1) } };
+  }
+  const at = (time: string) =>
+    time === "24:00" ? `${addDays(patch.date, 1)}T00:00:00` : `${patch.date}T${time}:00`;
+  return {
+    start: { dateTime: at(patch.startTime ?? "00:00"), timeZone },
+    end: { dateTime: at(patch.endTime ?? "24:00"), timeZone }
+  };
+}
 
 const calendarScope = "https://www.googleapis.com/auth/calendar";
 
@@ -346,6 +373,23 @@ function createGoogleCalendarProvider(settings: Settings): GoogleCalendarProvide
           }
         }
       : {}),
+
+    async updatePersonalEvent(eventId, patch) {
+      const response = await authFetch(`${mainUrl}/${encodeURIComponent(eventId)}?sendUpdates=none`, {
+        method: "PATCH",
+        body: JSON.stringify({ summary: patch.summary, ...personalEventTimes(patch, getClinicTimeZone()) })
+      });
+      if (!response.ok) {
+        throw new Error(`Google update personal event failed: ${response.status} ${(await response.text()).slice(0, 200)}`);
+      }
+    },
+
+    async deletePersonalEvent(eventId) {
+      const response = await authFetch(`${mainUrl}/${encodeURIComponent(eventId)}?sendUpdates=none`, { method: "DELETE" });
+      if (!response.ok && response.status !== 410 && response.status !== 404) {
+        throw new Error(`Google delete personal event failed: ${response.status} ${(await response.text()).slice(0, 200)}`);
+      }
+    },
 
     async setEventTitle(eventId, title, inBookingsCalendar) {
       const response = await authFetch(

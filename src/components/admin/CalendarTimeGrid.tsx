@@ -80,7 +80,7 @@ const layoutBookings = (bookings: Booking[]): PositionedBooking[] => {
   return result;
 };
 
-type GoogleDayEvent = CalendarDaySchedule["googleEvents"][number];
+export type GoogleDayEvent = CalendarDaySchedule["googleEvents"][number];
 type DayNote = CalendarDaySchedule["notes"][number];
 
 /**
@@ -120,17 +120,29 @@ const DARK_BY_COLOR: Record<string, string> = {
 };
 
 /** An all-day Google event at the top of a day column. */
-function GoogleEventChip({ event, label, compact }: { event: GoogleDayEvent; label: string; compact: boolean }) {
+function GoogleEventChip({
+  event,
+  label,
+  compact,
+  onClick
+}: {
+  event: GoogleDayEvent;
+  label: string;
+  compact: boolean;
+  onClick?: () => void;
+}) {
   return (
-    <span
-      className={`flex items-center gap-1 truncate rounded-lg border py-0.5 font-semibold ${compact ? "px-0.5 text-[9px] lg:px-2 lg:text-[11px]" : "px-2 text-[11px]"} ${PERSONAL_CLASS}`}
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex items-center gap-1 truncate rounded-lg border py-0.5 text-left font-semibold ${compact ? "px-0.5 text-[9px] lg:px-2 lg:text-[11px]" : "px-2 text-[11px]"} ${PERSONAL_CLASS}`}
       title={`${label}: ${event.summary}`}
       data-testid="calendar-google-event"
       data-personal="true"
     >
       <UserRound className={`h-3 w-3 shrink-0 ${compact ? "hidden lg:block" : ""}`} aria-hidden="true" />
       <span className="truncate">{event.summary || label}</span>
-    </span>
+    </button>
   );
 }
 
@@ -144,6 +156,7 @@ export default function CalendarTimeGrid({
   onSelectFreeSlot,
   onSelectDay,
   onSelectNote,
+  onSelectGoogleEvent,
   zoom = { x: 1, y: 1 }
 }: {
   days: Date[];
@@ -157,6 +170,8 @@ export default function CalendarTimeGrid({
   onSelectDay: (dateKey: string) => void;
   /** Opens one of the doctor's private notes for editing. */
   onSelectNote: (dateKey: string, note: DayNote) => void;
+  /** Opens one of the doctor's Google Calendar events (change or delete it). */
+  onSelectGoogleEvent?: (dateKey: string, event: GoogleDayEvent) => void;
   /** Two-finger zoom: x widens the columns, y makes the rows taller (1 = normal). */
   zoom?: { x: number; y: number };
 }) {
@@ -433,15 +448,23 @@ export default function CalendarTimeGrid({
                     </button>
                   ))}
                   {allDayEvents.map((event) => (
-                    <GoogleEventChip key={`${event.id}-allday`} event={event} label={t.calendar.googleAllDay} compact={isWeek} />
+                    <GoogleEventChip
+                      key={`${event.id}-allday`}
+                      event={event}
+                      label={t.calendar.googleAllDay}
+                      compact={isWeek}
+                      onClick={onSelectGoogleEvent ? () => onSelectGoogleEvent(dateKey, event) : undefined}
+                    />
                   ))}
                 </div>
               ) : null}
 
               {timedEvents.map((event) => (
-                <div
+                <button
+                  type="button"
                   key={`${event.id}-${event.startTime}`}
-                  className={`absolute inset-x-0 z-[4] overflow-hidden font-semibold ${small} ${isWeek ? "border-l-2 px-0.5 py-0.5 lg:border-l-4 lg:px-2 lg:py-1" : "border-l-4 px-2 py-1"} ${PERSONAL_CLASS} ${
+                  onClick={onSelectGoogleEvent ? () => onSelectGoogleEvent(dateKey, event) : undefined}
+                  className={`absolute inset-x-0 z-[4] overflow-hidden text-left font-semibold ${small} ${isWeek ? "border-l-2 px-0.5 py-0.5 lg:border-l-4 lg:px-2 lg:py-1" : "border-l-4 px-2 py-1"} ${PERSONAL_CLASS} ${
                     event.busy ? "" : "border-dashed opacity-70"
                   }`}
                   style={{
@@ -458,7 +481,7 @@ export default function CalendarTimeGrid({
                     {event.startTime}–{event.endTime} · {event.summary || t.calendar.googleEvent}
                     {event.busy ? "" : ` (${t.calendar.googleFree})`}
                   </span>
-                </div>
+                </button>
               ))}
 
               {unavailable.map((item) => (

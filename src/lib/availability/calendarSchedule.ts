@@ -24,6 +24,10 @@ export type CalendarDaySchedule = {
     allDay: boolean;
     busy: boolean;
     htmlLink?: string;
+    /** A repeating event's occurrence (editing changes only this one). */
+    recurring?: boolean;
+    /** The event spans several days (only its title can be changed from the admin). */
+    multiDay?: boolean;
   }>;
   /** Set when this date has its own hours or is a day off (not the weekly schedule). */
   override?: { enabled: boolean; reason?: string };
@@ -89,7 +93,9 @@ export function buildCalendarSchedule(
             endTime: slot.endTime,
             allDay: event.allDay || (slot.startTime === "00:00" && slot.endTime === "24:00"),
             busy: event.busy,
-            htmlLink: event.htmlLink
+            htmlLink: event.htmlLink,
+            ...(event.recurring ? { recurring: true } : {}),
+            ...(event.slots.length > 1 ? { multiDay: true } : {})
           }))
       ),
       override: override ? { enabled: override.enabled, reason: override.reason } : undefined,

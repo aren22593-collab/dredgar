@@ -24,6 +24,7 @@ import BookingDetailsDrawer, {
   type BookingDetailsAction
 } from "./BookingDetailsDrawer";
 import CalendarNoteModal, { type CalendarNoteDraft } from "./CalendarNoteModal";
+import GoogleEventModal, { type GoogleEventDraft } from "./GoogleEventModal";
 import AddChoiceModal from "./AddChoiceModal";
 import DayHoursModal from "./DayHoursModal";
 import CalendarMonthView, { type CalendarViewMode } from "./CalendarMonthView";
@@ -117,6 +118,7 @@ export default function AdminCalendar() {
   const [googleSync, setGoogleSync] = useState<GoogleSyncState | null>(null);
   const [googleSyncing, setGoogleSyncing] = useState(false);
   const [noteDraft, setNoteDraft] = useState<CalendarNoteDraft | null>(null);
+  const [googleDraft, setGoogleDraft] = useState<GoogleEventDraft | null>(null);
   /** "Add" first asks: personal event or client booking (date, and time when a slot was tapped). */
   const [addChoice, setAddChoice] = useState<{ dateKey: string; startTime?: string } | null>(null);
   const [dayHoursOpen, setDayHoursOpen] = useState(false);
@@ -826,6 +828,7 @@ export default function AdminCalendar() {
             onSelectFreeSlot={(dateKey, startTime) => openAddChoice(dateKey, startTime)}
             onSelectDay={openDaySettings}
             onSelectNote={(dateKey, note) => setNoteDraft({ ...note, date: dateKey })}
+            onSelectGoogleEvent={(dateKey, event) => setGoogleDraft({ ...event, date: dateKey })}
             zoom={zoom}
           />
         )}
@@ -869,6 +872,18 @@ export default function AdminCalendar() {
           onClose={() => setAddChoice(null)}
           onChooseBooking={chooseClientBooking}
           onChooseEvent={choosePersonalEvent}
+        />
+      ) : null}
+
+      {googleDraft ? (
+        <GoogleEventModal
+          event={googleDraft}
+          onClose={() => setGoogleDraft(null)}
+          onSaved={(text) => {
+            setGoogleDraft(null);
+            setNotice({ type: "success", text });
+            void loadBookings();
+          }}
         />
       ) : null}
 

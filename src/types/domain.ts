@@ -341,6 +341,8 @@ export type GoogleCalendarEvent = {
   slots: TimeSlot[];
   htmlLink?: string;
   updated?: string;
+  /** One occurrence of a repeating event: changing it from the admin changes only this occurrence. */
+  recurring?: boolean;
 };
 
 /**

@@ -22,6 +22,8 @@ export type AdminErrorCode =
   | "client_not_found"
   | "booking_not_found"
   | "note_not_found"
+  | "google_event_not_found"
+  | "google_change_failed"
   | "photo_not_found"
   | "template_not_found"
   | "invalid_services"
@@ -121,6 +123,15 @@ export type AdminTranslation = {
     | "googleEvent"
     | "googleAllDay"
     | "googleFree"
+    | "googleEditTitle"
+    | "googleEventName"
+    | "googleRecurringHint"
+    | "googleEditHint"
+    | "googleSaved"
+    | "googleDeleted"
+    | "googleDeleteConfirm"
+    | "googleSave"
+    | "googleDelete"
     | "googleOpen"
     | "googleEventsTitle"
     | "googleSyncNow"
@@ -996,6 +1007,15 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       googleEvent: "Google Calendar",
       googleAllDay: "Ամբողջ օրը",
       googleFree: "ազատ ժամ",
+      googleEditTitle: "Google Calendar-ի իրադարձություն",
+      googleEventName: "Անվանում",
+      googleRecurringHint: "Սա կրկնվող իրադարձություն է․ կփոխվի կամ կջնջվի միայն այս օրինակը։ Ամբողջ շարքը փոխեք Google Calendar-ում։",
+      googleEditHint: "Փոփոխությունը կգնա նաև Google Calendar։",
+      googleSaved: "Իրադարձությունը փոխվեց նաև Google Calendar-ում։",
+      googleDeleted: "Իրադարձությունը ջնջվեց նաև Google Calendar-ից։",
+      googleDeleteConfirm: "Ջնջե՞լ այս իրադարձությունը Google Calendar-ից։",
+      googleSave: "Պահպանել",
+      googleDelete: "Ջնջել",
       googleOpen: "Բացել Google Calendar-ում",
       googleEventsTitle: "Google Calendar-ի իրադարձություններ",
       googleSyncNow: "Սինքրոնացնել Google-ի հետ",
@@ -1839,6 +1859,8 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       client_not_found: "Հաճախորդը չի գտնվել։",
       booking_not_found: "Գրանցումը չի գտնվել։",
       note_not_found: "Նշումը չի գտնվել։",
+      google_event_not_found: "Իրադարձությունը չի գտնվել. թարմացրեք էջը։",
+      google_change_failed: "Google Calendar-ը չընդունեց փոփոխությունը։ Փորձեք կրկին կամ փոխեք Google Calendar-ում։",
       photo_not_found: "Լուսանկարը չի գտնվել։",
       template_not_found: "Ձևանմուշը չի գտնվել։",
       invalid_services: "Ընտրված ծառայությունները սխալ են։",
@@ -1935,6 +1957,15 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       googleEvent: "Google Календарь",
       googleAllDay: "Весь день",
       googleFree: "свободно",
+      googleEditTitle: "Событие Google Календаря",
+      googleEventName: "Название",
+      googleRecurringHint: "Это повторяющееся событие: изменится или удалится только этот раз. Всю серию меняйте в Google Календаре.",
+      googleEditHint: "Изменение попадёт и в Google Календарь.",
+      googleSaved: "Событие изменено и в Google Календаре.",
+      googleDeleted: "Событие удалено и из Google Календаря.",
+      googleDeleteConfirm: "Удалить это событие из Google Календаря?",
+      googleSave: "Сохранить",
+      googleDelete: "Удалить",
       googleOpen: "Открыть в Google Календаре",
       googleEventsTitle: "События Google Календаря",
       googleSyncNow: "Синхронизировать с Google",
@@ -2778,6 +2809,8 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       client_not_found: "Клиент не найден.",
       booking_not_found: "Запись не найдена.",
       note_not_found: "Заметка не найдена.",
+      google_event_not_found: "Событие не найдено: обновите страницу.",
+      google_change_failed: "Google Календарь не принял изменение. Попробуйте ещё раз или измените в Google Календаре.",
       photo_not_found: "Фотография не найдена.",
       template_not_found: "Шаблон не найден.",
       invalid_services: "Выбранные услуги указаны неверно.",
@@ -2874,6 +2907,15 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       googleEvent: "Google Calendar",
       googleAllDay: "All day",
       googleFree: "free",
+      googleEditTitle: "Google Calendar event",
+      googleEventName: "Title",
+      googleRecurringHint: "This is a repeating event: only this occurrence changes or is deleted. Change the whole series in Google Calendar.",
+      googleEditHint: "The change goes to Google Calendar too.",
+      googleSaved: "The event was changed in Google Calendar too.",
+      googleDeleted: "The event was deleted from Google Calendar too.",
+      googleDeleteConfirm: "Delete this event from Google Calendar?",
+      googleSave: "Save",
+      googleDelete: "Delete",
       googleOpen: "Open in Google Calendar",
       googleEventsTitle: "Google Calendar events",
       googleSyncNow: "Sync with Google",
@@ -3717,6 +3759,8 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       client_not_found: "Client not found.",
       booking_not_found: "Booking not found.",
       note_not_found: "Note not found.",
+      google_event_not_found: "Event not found: reload the page.",
+      google_change_failed: "Google Calendar did not accept the change. Try again or change it in Google Calendar.",
       photo_not_found: "Photo not found.",
       template_not_found: "Template not found.",
       invalid_services: "Selected services are invalid.",

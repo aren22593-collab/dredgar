@@ -92,7 +92,8 @@ export function mirrorEvents(events: GoogleApiEvent[], ownEventIds: Set<string>)
         busy: event.transparency !== "transparent",
         slots: eventSlots(event),
         htmlLink: event.htmlLink?.startsWith("https://") ? event.htmlLink : undefined,
-        updated: event.updated
+        updated: event.updated,
+        ...(event.recurringEventId ? { recurring: true } : {})
       };
     })
     .filter((event) => event.slots.length > 0);
