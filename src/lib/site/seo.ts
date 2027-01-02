@@ -51,6 +51,7 @@ export function doctorStructuredData(data: Pick<AppData, "settings"> | undefined
     description: [hy.specialization, en.specialization].filter(Boolean).join(" / "),
     medicalSpecialty: "Dermatology",
     url,
+    ...(hy.phone.trim() ? { telephone: hy.phone.trim() } : {}),
     hasMap: CLINIC_MAPS_PLACE_URL,
     address: {
       "@type": "PostalAddress",
