@@ -151,9 +151,11 @@ test.describe("calendar: swipe weeks, tap a day for its settings, personal event
     }, date);
     await showWeekOf(page, date);
 
-    // The whole day 01:00–24:00 is there; the frame opens near the start of the working day.
+    // All 24 hours, 00:00–24:00, are there; the frame opens near the start of the working day.
     const rowsOf = page.getByTestId("calendar-week-grid").locator("[data-row-minutes]");
-    await expect(rowsOf.first()).toHaveAttribute("data-row-minutes", "60");
+    await expect(rowsOf).toHaveCount(48);
+    await expect(rowsOf.first()).toHaveAttribute("data-row-minutes", "0");
+    await expect(page.getByTestId("calendar-week-grid").getByTestId("calendar-day-end")).toHaveText("24:00");
     await expect(rowsOf.last()).toHaveAttribute("data-row-minutes", "1410");
     expect(await page.getByTestId("calendar-week-grid").evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
 

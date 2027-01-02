@@ -170,9 +170,8 @@ export default function CalendarTimeGrid({
     };
   }, []);
 
-  // Visible hours: the whole day, 01:00–24:00 (Aren, Jan 2027), earlier only
-  // if something starts before 01:00. The working hours decide where the
-  // calendar opens (see the scroll below).
+  // Visible hours: all 24 hours, 00:00–24:00 (Aren, Jan 2027). The working
+  // hours decide where the calendar opens (see the scroll below).
   let gridStart = Number.POSITIVE_INFINITY;
   let gridEnd = Number.NEGATIVE_INFINITY;
   for (const dateKey of dateKeys) {
@@ -202,7 +201,7 @@ export default function CalendarTimeGrid({
     gridStart = DEFAULT_START;
     gridEnd = DEFAULT_END;
   }
-  gridStart = Math.min(60, Math.floor(gridStart / 60) * 60);
+  gridStart = 0;
   gridEnd = 24 * 60;
   // Where the calendar opens: the earliest working start of the shown days.
   const workStarts = dateKeys
@@ -245,7 +244,7 @@ export default function CalendarTimeGrid({
   return (
     <div
       ref={scrollerRef}
-      className={`max-h-[calc(100dvh-13rem)] overflow-y-auto overscroll-contain border border-champagne/70 bg-porcelain shadow-soft lg:max-h-[calc(100dvh-7rem)] ${zoom.x > 1 ? "overflow-x-auto" : "overflow-x-hidden"} ${
+      className={`max-h-[calc(100dvh-15rem)] overflow-y-auto lg:overscroll-contain border border-champagne/70 bg-porcelain shadow-soft lg:max-h-[calc(100dvh-7rem)] ${zoom.x > 1 ? "overflow-x-auto" : "overflow-x-hidden"} ${
         isWeek
           ? "-mx-3 rounded-2xl [--row-base:36px] [--times:1.9rem] sm:mx-0 lg:rounded-[2rem] lg:[--row-base:44px] lg:[--times:3.5rem]"
           : "rounded-[2rem] [--row-base:44px] [--times:3.5rem]"
@@ -312,6 +311,13 @@ export default function CalendarTimeGrid({
               {minutes % 60 === 0 ? <span className="relative top-0.5">{label(minutes)}</span> : null}
             </div>
           ))}
+          {/* The end of the day, so all 24 hours are marked. */}
+          <span
+            className={`absolute bottom-0.5 right-0 font-semibold text-graphite/50 ${isWeek ? "pr-0.5 text-[9px] lg:pr-2 lg:text-[11px]" : "pr-2 text-[11px]"}`}
+            data-testid="calendar-day-end"
+          >
+            24:00
+          </span>
         </div>
 
         {days.map((date, index) => {
