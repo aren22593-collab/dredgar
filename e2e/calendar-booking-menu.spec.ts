@@ -38,7 +38,7 @@ test.describe("calendar: long press on a visit = repeat / move / delete", () => 
       const errors = trackPageErrors(page);
       await page.setViewportSize({ width, height });
       await loginAsAdmin(page);
-      const date = nextWeekday(new Date(), name === "Mac" ? 18 : 19);
+      const date = nextWeekday(new Date(), name === "Mac" ? 24 : 25);
       const created = await (
         await page.request.post("/api/admin/bookings/manual", {
           data: { fullName: "Մենյու Թեստ", phone: name === "Mac" ? "+37494555001" : "+37494555002", selectedServiceIds: ["consultation-primary"], date, startTime: `${hour}:00`, endTime: `${hour}:30`, status: "confirmed" }

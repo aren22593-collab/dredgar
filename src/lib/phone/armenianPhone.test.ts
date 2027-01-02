@@ -71,3 +71,21 @@ describe("normalizeEnteredPhone (what people type)", () => {
     expect(formatPhoneForDisplay("+79161234567")).toBe("+79161234567");
   });
 });
+
+describe("the site's booking request", () => {
+  it("is refused with a mistyped phone number", async () => {
+    const { bookingRequestSchema } = await import("@/lib/validation/schemas");
+    const request = (phone: string) => ({
+      firstName: "Թեստ",
+      lastName: "Համար",
+      phone,
+      selectedServiceIds: ["consultation-primary"],
+      selectedSlot: { date: "2030-01-07", startTime: "12:00", endTime: "12:30" },
+      dataConsent: true
+    });
+    expect(bookingRequestSchema.safeParse(request("347020900")).success).toBe(false);
+    expect(bookingRequestSchema.safeParse(request("+347020900")).success).toBe(false);
+    const ok = bookingRequestSchema.safeParse(request("098 02 09 00"));
+    expect(ok.success && ok.data.phone).toBe("+37498020900");
+  });
+});
