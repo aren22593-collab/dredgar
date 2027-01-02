@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   Ban,
@@ -104,7 +104,21 @@ export default function AdminClientProfilePage() {
   const [clientNotes, setClientNotes] = useState<ClientNote[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<TabKey>("bookings");
+  // ?tab=history (the "History" link in a booking's details) opens that tab.
+  const searchParams = useSearchParams();
+  const [activeTab, setActiveTab] = useState<TabKey>(() => {
+    const wanted = searchParams.get("tab");
+    return wanted && (tabs as string[]).includes(wanted) ? (wanted as TabKey) : "bookings";
+  });
+  // Opened with ?tab=…: once the card has loaded, scroll to the tabs (on phones they are far down).
+  const tabsRef = useRef<HTMLElement | null>(null);
+  const scrollToTabs = useRef(Boolean(searchParams.get("tab")));
+  useEffect(() => {
+    if (!loading && scrollToTabs.current && tabsRef.current) {
+      scrollToTabs.current = false;
+      tabsRef.current.scrollIntoView({ block: "start" });
+    }
+  }, [loading]);
   const [editorOpen, setEditorOpen] = useState(false);
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [loadingAction, setLoadingAction] = useState("");
@@ -599,7 +613,7 @@ export default function AdminClientProfilePage() {
             ) : null}
           </section>
 
-          <section className="rounded-3xl border border-champagne/60 bg-white/86 p-4 shadow-soft">
+          <section ref={tabsRef} className="scroll-mt-4 rounded-3xl border border-champagne/60 bg-white/86 p-4 shadow-soft">
             <div className="flex gap-2 overflow-x-auto pb-2">
               {tabs.map((tab) => (
                 <button type="button" key={tab} onClick={() => setActiveTab(tab)} className={`min-h-11 shrink-0 rounded-2xl px-4 text-sm font-semibold transition ${activeTab === tab ? "bg-ink text-white" : "border border-champagne/70 bg-white text-graphite hover:bg-pearl"}`}>

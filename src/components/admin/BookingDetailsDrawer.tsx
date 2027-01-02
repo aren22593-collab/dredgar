@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   CalendarClock,
+  History,
   Check,
   ClipboardList,
   Phone,
@@ -298,14 +300,27 @@ export default function BookingDetailsDrawer({
                 <BookingStatusBadge status={booking.status} />
               </div>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-ink shadow-sm"
-              aria-label={t.common.close}
-            >
-              <X className="h-5 w-5" aria-hidden="true" />
-            </button>
+            <div className="flex shrink-0 flex-col items-end gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-ink shadow-sm"
+                aria-label={t.common.close}
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+              {booking.clientId ? (
+                // The client's services history (client card, History tab), where visits can be edited.
+                <Link
+                  href={`/admin/clients/${encodeURIComponent(booking.clientId)}?tab=history`}
+                  className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-champagne/80 bg-white px-3 text-xs font-semibold text-ink shadow-sm hover:bg-pearl"
+                  data-testid="booking-client-history"
+                >
+                  <History className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t.clients.history}
+                </Link>
+              ) : null}
+            </div>
           </div>
         </div>
 
