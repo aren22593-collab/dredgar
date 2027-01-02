@@ -227,6 +227,7 @@ export type AdminTranslation = {
     | "summaryFreeSlots"
     | "summaryFreeSlotsHint"
     | "previousPeriod"
+    | "year"
     | "nextPeriod"
     | "summaryNoShow"
     | "endTime",
@@ -1121,6 +1122,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       summaryFreeSlots: "Ազատ սլոթեր",
       summaryFreeSlotsHint: "30 րոպեանոց ազատ սլոթեր՝ աշխատանքային ժամերով, առանց ընդմիջումների և արգելափակումների",
       previousPeriod: "Նախորդը",
+      year: "Տարի",
       nextPeriod: "Հաջորդը",
       summaryNoShow: "Չներկայացան",
       endTime: "Ավարտ"
@@ -2081,6 +2083,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       summaryFreeSlots: "Свободных слотов",
       summaryFreeSlotsHint: "Свободные 30-минутные слоты по рабочим часам, без перерывов и блокировок",
       previousPeriod: "Назад",
+      year: "Год",
       nextPeriod: "Вперёд",
       summaryNoShow: "Не пришли",
       endTime: "Конец"
@@ -3041,6 +3044,7 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       summaryFreeSlots: "Free slots",
       summaryFreeSlotsHint: "Free 30-minute slots within working hours, excluding breaks and blocked time",
       previousPeriod: "Previous",
+      year: "Year",
       nextPeriod: "Next",
       summaryNoShow: "No-shows",
       endTime: "End"

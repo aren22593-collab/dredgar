@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { formatMonthYear } from "@/lib/i18n/formatDate";
 import {
   ChevronLeft,
   ChevronRight,
@@ -358,6 +359,16 @@ export default function AdminCalendar() {
     });
   }
 
+  /** A month's full name ("Դեկտեմբեր"), without the year. */
+  const formatMonthName = (month: number, lang: typeof language) =>
+    formatMonthYear(new Date(2026, month, 1), lang).replace(/\s*2026\s*/, "").replace(/\s*г\.?$/, "").trim();
+
+  /** Year / month picker: that month in the month view. */
+  function jumpToMonth(year: number, month: number) {
+    setVisibleDate(new Date(year, month, 1));
+    setViewMode("month");
+  }
+
   /** A tap on the day at the top: that day's settings (day off / special hours). */
   const openDaySettings = (dateKey: string) => {
     setSelectedDateKey(dateKey);
@@ -623,6 +634,11 @@ export default function AdminCalendar() {
   };
 
   const weekDays = getWeekDays(visibleDate);
+  // From 2020 (the oldest history) to two years ahead.
+  const calendarYears = Array.from(
+    { length: Math.max(new Date().getFullYear(), visibleDate.getFullYear()) + 2 - 2020 + 1 },
+    (_, index) => 2020 + index
+  );
   const periodTitle =
     viewMode === "month"
       ? formatMonth(visibleDate, language)
@@ -651,7 +667,7 @@ export default function AdminCalendar() {
         </div>
 
         <div className="mt-3 grid gap-3 sm:mt-6 lg:grid-cols-[1fr_auto] lg:items-center">
-          <div className="inline-flex w-full items-center justify-between rounded-3xl border border-champagne/70 bg-porcelain p-2 shadow-sm sm:w-auto">
+          <div className="flex w-full min-w-0 items-center justify-between rounded-3xl border border-champagne/70 bg-porcelain p-2 shadow-sm">
             <button
               type="button"
               onClick={() => movePeriod(-1)}
@@ -660,11 +676,35 @@ export default function AdminCalendar() {
             >
               <ChevronLeft className="h-5 w-5" aria-hidden="true" />
             </button>
-            <div className="min-w-48 text-center">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-graphite/50">
-                {t.calendar[viewMode]}
-              </p>
-              <p className="text-lg font-semibold" data-testid="calendar-period-title">
+            {/* Year, then the months (Aren, Jan 2027): jump to any month, past or future, in the month view. */}
+            <div className="min-w-0 flex-1 px-1 text-center">
+              <select
+                value={visibleDate.getFullYear()}
+                onChange={(event) => jumpToMonth(Number(event.target.value), visibleDate.getMonth())}
+                className="mx-auto block rounded-xl border border-champagne/70 bg-white px-3 py-1 text-lg font-semibold text-ink"
+                aria-label={t.calendar.year}
+                data-testid="calendar-year"
+              >
+                {calendarYears.map((year) => (
+                  <option key={year} value={year}>
+                    {year}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={visibleDate.getMonth()}
+                onChange={(event) => jumpToMonth(visibleDate.getFullYear(), Number(event.target.value))}
+                className="mx-auto mt-2 block rounded-xl border border-champagne/70 bg-white px-3 py-1 text-base font-semibold text-ink"
+                aria-label={t.calendar.month}
+                data-testid="calendar-month"
+              >
+                {Array.from({ length: 12 }, (_, month) => (
+                  <option key={month} value={month}>
+                    {formatMonthName(month, language)}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs font-semibold text-graphite/55" data-testid="calendar-period-title">
                 {periodTitle}
               </p>
             </div>
