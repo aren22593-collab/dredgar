@@ -18,3 +18,19 @@ test("calendar: year and month pickers", async ({ page, context }) => {
     await page.screenshot({ path: `test-results/screenshots/ym-month-${label}.png` });
   }
 });
+
+// "Refresh" goes back to this week in the Week view.
+test("calendar: refresh returns to this week", async ({ page, context }) => {
+  await presetLanguage(context, "hy");
+  await loginAsAdmin(page);
+  await page.goto("/admin/calendar");
+  await page.getByTestId("calendar-view-week").click();
+  const thisWeek = await page.getByTestId("calendar-period-title").textContent();
+  await page.getByTestId("calendar-year").selectOption("2026");
+  await page.getByTestId("calendar-month").selectOption("5");
+  await expect(page.getByTestId("calendar-view-month")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("calendar-refresh").click();
+  await expect(page.getByTestId("calendar-view-week")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("calendar-period-title")).toHaveText(thisWeek ?? "");
+  await expect(page.getByTestId("calendar-year")).toHaveValue(String(new Date().getFullYear()));
+});

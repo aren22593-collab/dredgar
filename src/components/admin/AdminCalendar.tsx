@@ -120,6 +120,7 @@ export default function AdminCalendar() {
   } | null>(null);
   const [googleSync, setGoogleSync] = useState<GoogleSyncState | null>(null);
   const [googleSyncing, setGoogleSyncing] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [noteDraft, setNoteDraft] = useState<CalendarNoteDraft | null>(null);
   const [googleDraft, setGoogleDraft] = useState<GoogleEventDraft | null>(null);
   /** "Add" first asks: personal event or client booking (date, and time when a slot was tapped). */
@@ -211,6 +212,40 @@ export default function AdminCalendar() {
       .then((data: GoogleSyncState) => setGoogleSync(data))
       .catch(() => setGoogleSync(null));
   }, []);
+
+  // The newest loadBookings (it changes with the visible range), for the refresh button below.
+  const loadRef = useRef(loadBookings);
+  useEffect(() => {
+    loadRef.current = loadBookings;
+  }, [loadBookings]);
+
+  /**
+   * "Refresh" (Aren, Jan 2027): back to this week in the Week view, Google
+   * Calendar synced at once (not in up to 2 minutes), then everything reloaded.
+   */
+  const refreshAll = async () => {
+    const today = new Date();
+    setViewMode("week");
+    setVisibleDate(today);
+    setSelectedDateKey(toDateKey(today));
+    setRefreshing(true);
+    try {
+      if (googleSync?.configured) {
+        try {
+          const response = await adminFetch("/api/admin/google/sync", { method: "POST" });
+          const data = await response.json();
+          if (response.ok) setGoogleSync({ configured: true, ...data });
+        } catch {
+          // The calendar is reloaded anyway.
+        }
+      }
+      // Let the week change land first, so the newest range is loaded.
+      await new Promise((resolve) => window.setTimeout(resolve, 0));
+      await loadRef.current();
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const syncGoogleNow = async () => {
     setGoogleSyncing(true);
@@ -721,10 +756,12 @@ export default function AdminCalendar() {
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => void loadBookings()}
-              className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-champagne/70 bg-white px-4 py-2 text-sm font-semibold text-ink"
+              onClick={() => void refreshAll()}
+              disabled={refreshing}
+              className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-champagne/70 bg-white px-4 py-2 text-sm font-semibold text-ink disabled:opacity-70"
+              data-testid="calendar-refresh"
             >
-              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+              <RefreshCw className={`h-4 w-4 ${loading || refreshing ? "animate-spin" : ""}`} />
               {t.calendar.refresh}
             </button>
           </div>
