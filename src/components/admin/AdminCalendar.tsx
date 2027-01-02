@@ -750,7 +750,7 @@ export default function AdminCalendar() {
       <section className="-mx-3 overflow-hidden rounded-[2rem] border border-champagne/70 bg-white/72 p-3 shadow-premium sm:mx-0 sm:p-4">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
           <p className="flex items-center gap-2 text-xs font-semibold text-graphite/70" data-testid="calendar-personal-legend">
-            <span className="inline-flex h-4 w-4 items-center justify-center rounded border border-[#EA4501] bg-[#FDE4D8] text-[#7A2400]" aria-hidden="true">
+            <span className="inline-flex h-4 w-4 items-center justify-center rounded bg-[#EA4501] text-white" aria-hidden="true">
               <UserRound className="h-3 w-3" />
             </span>
             {t.calendar.addPersonalEvent}
