@@ -391,6 +391,8 @@ export type AdminTranslation = {
     | "inactive"
     | "fullName"
     | "middleName"
+    | "firstName"
+    | "lastName"
     | "phone"
     | "email"
     | "comment"
@@ -1285,6 +1287,8 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       inactive: "Ոչ ակտիվ",
       fullName: "Անուն Ազգանուն",
       middleName: "Հայրանուն",
+      firstName: "Անուն",
+      lastName: "Ազգանուն",
       phone: "Հեռախոս",
       email: "Էլ․ փոստ",
       comment: "Մեկնաբանություն",
@@ -2247,6 +2251,8 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       inactive: "Неактивные",
       fullName: "Имя и фамилия",
       middleName: "Отчество",
+      firstName: "Имя",
+      lastName: "Фамилия",
       phone: "Телефон",
       email: "E-mail",
       comment: "Комментарий",
@@ -3209,6 +3215,8 @@ export const adminTranslations: Record<Language, AdminTranslation> = {
       inactive: "Inactive",
       fullName: "Full name",
       middleName: "Father's name",
+      firstName: "First name",
+      lastName: "Last name",
       phone: "Phone",
       email: "Email",
       comment: "Comment",

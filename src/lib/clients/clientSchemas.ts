@@ -41,6 +41,9 @@ export const clientStatusSchema = z.enum([
 
 export const clientEditorSchema = z.object({
   fullName: z.string().trim().min(1),
+  // Sent separately by the client card (Jan 2027); otherwise split from fullName.
+  firstName: optionalText,
+  lastName: optionalText,
   middleName: optionalText,
   phone: z.string().trim().min(1),
   email: optionalText,

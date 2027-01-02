@@ -18,6 +18,14 @@ function splitConsents<T extends ConsentFields>(values: T) {
   return { rest, changes };
 }
 
+/** First and last name as typed in the card's own fields, else split from the full name. */
+function namesOf(values: { firstName?: string; lastName?: string }, fullName: string) {
+  if (values.firstName !== undefined || values.lastName !== undefined) {
+    return { firstName: values.firstName?.trim() || undefined, lastName: values.lastName?.trim() || undefined };
+  }
+  return splitClientFullName(fullName);
+}
+
 /** isVip / isBlacklisted (kept for older code and exports) follow the chosen mode. */
 const withFlags = <T extends { vipMode?: string; blacklistMode?: string; isVip?: boolean; isBlacklisted?: boolean }>(
   values: T
@@ -35,7 +43,7 @@ export async function createManualClient(input: unknown) {
     throw new Error("Invalid phone");
   }
 
-  const splitName = splitClientFullName(values.fullName);
+  const splitName = namesOf(values, values.fullName);
   const result = await clientsRepository.upsertClientByPhone({
     ...values,
     ...splitName,
@@ -64,7 +72,7 @@ export async function updateManualClient(clientId: string, input: unknown) {
   }
 
   const fullName = values.fullName ?? existingClient.fullName;
-  const splitName = splitClientFullName(fullName);
+  const splitName = namesOf(values, fullName);
   const updated = await clientsRepository.updateClient(clientId, {
     ...values,
     ...splitName,

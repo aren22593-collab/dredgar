@@ -274,6 +274,16 @@ export default function AdminClientProfilePage() {
     [records]
   );
 
+  // The card's own fields, or split from the full name for older cards.
+  const nameParts = client
+    ? client.firstName || client.lastName
+      ? { firstName: client.firstName, lastName: client.lastName }
+      : (() => {
+          const [first, ...rest] = client.fullName.trim().split(/\s+/);
+          return { firstName: first, lastName: rest.join(" ") || undefined };
+        })()
+    : { firstName: undefined, lastName: undefined };
+
   const tabLabels: Record<TabKey, string> = {
     overview: t.clients.overview,
     history: t.clients.history,
@@ -567,11 +577,21 @@ export default function AdminClientProfilePage() {
                   {stats?.retentionDue ? <span className="inline-flex min-h-8 items-center rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-semibold text-red-700" data-testid="client-header-retention">{t.clients.retentionDue}</span> : null}
                 </div>
                 <h1 className="mt-4 text-3xl font-semibold text-ink">{client.fullName}</h1>
-                {client.middleName ? (
-                  <p className="mt-1 text-sm font-semibold text-graphite/70" data-testid="client-middle-name-view">
-                    {t.clients.middleName}: {client.middleName}
-                  </p>
-                ) : null}
+                {/* First name, last name and father's name, each on its own (Aren, Jan 2027). */}
+                <dl className="mt-4 grid max-w-2xl grid-cols-3 gap-2" data-testid="client-name-parts">
+                  {([
+                    [t.clients.firstName, nameParts.firstName, "first"],
+                    [t.clients.lastName, nameParts.lastName, "last"],
+                    [t.clients.middleName, client.middleName, "middle"]
+                  ] as const).map(([label, value, key]) => (
+                    <div key={key} className="min-w-0 rounded-2xl border border-champagne/70 bg-pearl/60 px-3 py-2">
+                      <dt className="truncate text-[10px] font-bold uppercase tracking-[0.14em] text-graphite/50">{label}</dt>
+                      <dd className={`mt-0.5 break-words text-sm font-semibold sm:text-base ${value ? "text-ink" : "text-graphite/35"}`} data-testid={`client-name-${key}`}>
+                        {value || "—"}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
                 <div className="mt-4 flex flex-wrap gap-3 text-sm text-graphite">
                   <a href={`tel:${client.normalizedPhone}`} className="inline-flex min-h-10 items-center gap-2 rounded-2xl border border-champagne/70 bg-pearl px-3 font-semibold text-ink"><Phone className="h-4 w-4" />{client.phone}</a>
                   <span className="inline-flex min-h-10 items-center gap-2" title={t.channels.title} data-testid="client-header-channel"><ChannelBadge channel={client.preferredChannel ?? "sms"} /></span>

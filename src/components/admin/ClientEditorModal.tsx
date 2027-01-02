@@ -27,7 +27,8 @@ const consentField = (key: string, answer: Answer) =>
   answer === "unknown" ? {} : { [key]: answer === "yes" };
 
 const emptyForm = {
-  fullName: "",
+  firstName: "",
+  lastName: "",
   middleName: "",
   phone: "",
   email: "",
@@ -43,6 +44,15 @@ const emptyForm = {
   vipMode: "auto" as ClientFlagMode,
   blacklistMode: "auto" as ClientFlagMode,
   preferredChannel: "sms" as MessageChannel
+};
+
+/** The card's first and last name: its own fields, or split from the full name for older cards. */
+const cardNames = (client: Client) => {
+  if (client.firstName || client.lastName) {
+    return { firstName: client.firstName ?? "", lastName: client.lastName ?? "" };
+  }
+  const [first = "", ...rest] = client.fullName.trim().split(/\s+/);
+  return { firstName: first, lastName: rest.join(" ") };
 };
 
 export default function ClientEditorModal({
@@ -66,7 +76,7 @@ export default function ClientEditorModal({
       setForm(
         client
           ? {
-            fullName: client.fullName,
+            ...cardNames(client),
             middleName: client.middleName ?? "",
             phone: client.phone,
             email: client.email ?? "",
@@ -121,6 +131,7 @@ export default function ClientEditorModal({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             ...form,
+            fullName: [form.firstName.trim(), form.lastName.trim()].filter(Boolean).join(" "),
             marketing: undefined,
             photos: undefined,
             portfolio: undefined,
@@ -179,15 +190,23 @@ export default function ClientEditorModal({
           </button>
         </div>
 
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        {/* First name, last name and father's name each in its own field (Aren, Jan 2027). */}
+        <div className="mt-5 grid gap-4 sm:grid-cols-3">
           <label>
-            <span className="field-label">{t.clients.fullName}</span>
-            <input className="field-control" value={form.fullName} onChange={(event) => update("fullName", event.target.value)} />
+            <span className="field-label">{t.clients.firstName}</span>
+            <input className="field-control" value={form.firstName} onChange={(event) => update("firstName", event.target.value)} autoComplete="off" required data-testid="client-first-name" />
+          </label>
+          <label>
+            <span className="field-label">{t.clients.lastName}</span>
+            <input className="field-control" value={form.lastName} onChange={(event) => update("lastName", event.target.value)} autoComplete="off" data-testid="client-last-name" />
           </label>
           <label>
             <span className="field-label">{t.clients.middleName}</span>
-            <input className="field-control" value={form.middleName} onChange={(event) => update("middleName", event.target.value)} data-testid="client-middle-name" />
+            <input className="field-control" value={form.middleName} onChange={(event) => update("middleName", event.target.value)} autoComplete="off" data-testid="client-middle-name" />
           </label>
+        </div>
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <label>
             <span className="field-label">{t.clients.phone}</span>
             <input className="field-control" value={form.phone} onChange={(event) => update("phone", event.target.value)} />
